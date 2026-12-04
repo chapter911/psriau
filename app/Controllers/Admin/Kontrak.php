@@ -400,7 +400,7 @@ class Kontrak extends BaseController
             return redirect()->to(site_url('admin/kontrak/ki/' . $paketId))->with('error', 'File import tidak valid.');
         }
 
-        $ext = strtolower((string) $file->getExtension());
+        $ext = strtolower((string) ($file->getClientExtension() ?: $file->getExtension()));
         if (! in_array($ext, ['xls', 'xlsx'], true)) {
             return redirect()->to(site_url('admin/kontrak/ki/' . $paketId))->with('error', 'Format file harus .xls atau .xlsx.');
         }
@@ -441,16 +441,17 @@ class Kontrak extends BaseController
         }
 
         $textFields = [
-            'kode_personil', 'alamat', 'nik', 'npwp', 'jabatan', 'durasi_pelaksanaan',
+            'kode_personil', 'alamat', 'npwp', 'jabatan', 'durasi_pelaksanaan',
             'nomor_dipa', 'mata_anggaran', 'nomor_surat_undangan_pengadaan',
             'nomor_surat_berita_acara_pengadaan', 'nomor_surat_penawaran', 'nomor_undangan',
-            'tahun_anggaran', 'no_sppbj', 'pejabat_ppk', 'nip_pejabat_ppk',
+            'no_sppbj', 'pejabat_ppk', 'nip_pejabat_ppk',
             'kedudukan_pejabat_ppk', 'nomor_surat_keputusan_menteri',
             'nomor_perubahan_keputusan_menteri', 'bank_nomor_rekening', 'bank_nama',
             'bank_atas_nama', 'bank_pembayaran', 'kategori', 'nomor_telefon_ki', 'email_ki',
             'nomor_spmk', 'nomor_baphp', 'nomor_surat_permohonan', 'nama_pekerjaan',
             'jenis_pembayaran', 'nomor_bast', 'pendidikan', 'sertifikat',
         ];
+        $nullableIntFields = ['nik', 'tahun_anggaran'];
         $dateFields = [
             'tanggal_kontrak', 'tanggal_dipa', 'tanggal_surat_undangan_pengadaan',
             'tanggal_surat_berita_acara_pengadaan', 'tanggal_surat_penawaran',
@@ -463,6 +464,8 @@ class Kontrak extends BaseController
         $inserted = 0;
         $updated = 0;
         $skipped = 0;
+        $conflictOtherPaket = 0;
+        $firstError = '';
 
         foreach ($rows as $row) {
             if (! is_array($row)) {
@@ -491,6 +494,13 @@ class Kontrak extends BaseController
             foreach ($textFields as $field) {
                 if ($this->tableHasColumn('trn_kontrak_ki', $field)) {
                     $payload[$field] = trim((string) ($rowData[$field] ?? ''));
+                }
+            }
+
+            foreach ($nullableIntFields as $field) {
+                if ($this->tableHasColumn('trn_kontrak_ki', $field)) {
+                    $digits = preg_replace('/[^0-9]/', '', (string) ($rowData[$field] ?? '')) ?? '';
+                    $payload[$field] = $digits === '' ? null : $digits;
                 }
             }
 
@@ -524,11 +534,30 @@ class Kontrak extends BaseController
                     $payload['updated_at'] = date('Y-m-d H:i:s');
                 }
 
-                if ($db->table('trn_kontrak_ki')->where('id', (int) $existing['id'])->update($payload)) {
-                    $updated++;
-                } else {
+                try {
+                    if ($db->table('trn_kontrak_ki')->where('id', (int) $existing['id'])->update($payload)) {
+                        $updated++;
+                    } else {
+                        $skipped++;
+                    }
+                } catch (\Throwable $e) {
+                    if ($firstError === '') {
+                        $firstError = $e->getMessage();
+                    }
+                    log_message('error', 'importKi update failed for {nk}: {msg}', ['nk' => $nomorKontrak, 'msg' => $e->getMessage()]);
                     $skipped++;
                 }
+                continue;
+            }
+
+            $duplicateOther = $db->table('trn_kontrak_ki')
+                ->select('id, paket')
+                ->where('nomor_kontrak', $nomorKontrak)
+                ->get()
+                ->getRowArray();
+            if (is_array($duplicateOther)) {
+                $conflictOtherPaket++;
+                $skipped++;
                 continue;
             }
 
@@ -542,18 +571,35 @@ class Kontrak extends BaseController
                 $payload['created_at'] = date('Y-m-d H:i:s');
             }
 
-            if ($db->table('trn_kontrak_ki')->insert($payload)) {
-                $inserted++;
-            } else {
+            try {
+                if ($db->table('trn_kontrak_ki')->insert($payload)) {
+                    $inserted++;
+                } else {
+                    $skipped++;
+                }
+            } catch (\Throwable $e) {
+                if ($firstError === '') {
+                    $firstError = $e->getMessage();
+                }
+                log_message('error', 'importKi insert failed for {nk}: {msg}', ['nk' => $nomorKontrak, 'msg' => $e->getMessage()]);
                 $skipped++;
             }
         }
 
         if ($inserted === 0 && $updated === 0) {
-            return redirect()->to(site_url('admin/kontrak/ki/' . $paketId))->with('error', 'Tidak ada data yang diproses. Pastikan kolom minimal: nomor_kontrak, nama.');
+            $errMsg = 'Tidak ada data yang diproses. Pastikan kolom minimal: nomor_kontrak, nama.';
+            if ($conflictOtherPaket > 0) {
+                $errMsg = 'Tidak ada data yang diproses karena ' . $conflictOtherPaket . ' nomor kontrak sudah terdaftar di paket lain.';
+            } elseif ($firstError !== '') {
+                $errMsg = 'Import gagal diproses: ' . $firstError;
+            }
+            return redirect()->to(site_url('admin/kontrak/ki/' . $paketId))->with('error', $errMsg);
         }
 
         $message = 'Import selesai. Insert: ' . $inserted . ', Update: ' . $updated . ', Dilewati: ' . $skipped . '.';
+        if ($conflictOtherPaket > 0) {
+            $message .= ' (' . $conflictOtherPaket . ' nomor kontrak sudah terdaftar di paket lain).';
+        }
         return redirect()->to(site_url('admin/kontrak/ki/' . $paketId))->with('success', $message);
     }
 

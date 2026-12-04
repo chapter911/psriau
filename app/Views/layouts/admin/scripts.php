@@ -13,6 +13,13 @@
         if (typeof bsCustomFileInput !== 'undefined') {
             bsCustomFileInput.init();
         }
+
+        // Prevent Chromium "Blocked aria-hidden on an element because its descendant retained focus" warning
+        $(document).on('hide.bs.modal', '.modal', function () {
+            if (document.activeElement && this.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        });
     });
 
     (() => {
@@ -388,6 +395,10 @@
                 if (typeof Swal === 'undefined') {
                     fallbackConfirm();
                     return;
+                }
+
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
                 }
 
                 Swal.fire(config).then((result) => {

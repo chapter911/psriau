@@ -568,7 +568,7 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <form id="formImportKi" action="<?= site_url('admin/kontrak/ki/' . (int) ($paket['id'] ?? 0) . '/import'); ?>" method="post" enctype="multipart/form-data">
+            <form id="formImportKi" action="<?= site_url('admin/kontrak/ki/' . (int) ($paket['id'] ?? 0) . '/import'); ?>" method="post" enctype="multipart/form-data" data-skip-confirm="1">
                 <?= csrf_field(); ?>
                 <div class="modal-body">
                     <div class="alert alert-info mb-3">
@@ -1092,16 +1092,31 @@
         });
     })();
 
-    // SweetAlert loading untuk form Import (tetap gunakan submit event biasa)
+    // SweetAlert loading untuk form Import
     (() => {
         if (typeof $ === 'undefined') return;
 
         const $formImport = $('#formImportKi');
         if (! $formImport.length) return;
 
-        $formImport.on('submit', function () {
+        $formImport.on('submit', function (e) {
+            e.preventDefault();
+
+            const fileInput = this.querySelector('input[name="file_excel"]');
+            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Silakan pilih file Excel (.xls/.xlsx) terlebih dahulu.', confirmButtonText: 'OK' });
+                } else {
+                    alert('Silakan pilih file Excel (.xls/.xlsx) terlebih dahulu.');
+                }
+                return;
+            }
+
             const $btn = $(this).find('button[type="submit"]');
             $btn.prop('disabled', true);
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: 'Memproses Import',
@@ -1111,6 +1126,11 @@
                     didOpen: () => Swal.showLoading()
                 });
             }
+
+            const formEl = this;
+            setTimeout(() => {
+                HTMLFormElement.prototype.submit.call(formEl);
+            }, 50);
         });
     })();
     // Handler Modal Export Batch KI
