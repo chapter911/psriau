@@ -2255,15 +2255,33 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const selectedSet = new Set((selectedNpsns || []).map(String));
         selectEl.innerHTML = '';
+
+        // Kelompokkan sekolah berdasarkan Kabupaten/Kota
+        const groupedByKab = new Map();
         ((allData && allData.all_schools) || []).forEach(sc => {
-            const opt = document.createElement('option');
-            opt.value = String(sc.npsn);
-            const usedTag = usedByMap[sc.npsn] ? ` [di ${usedByMap[sc.npsn].join(', ')}]` : ' [Belum Terjadwal]';
-            opt.textContent = `${sc.nama} — ${sc.kabupaten}${usedTag}`;
-            if (selectedSet.has(String(sc.npsn))) {
-                opt.selected = true;
+            const kab = String(sc.kabupaten || 'Lainnya').trim();
+            if (!groupedByKab.has(kab)) {
+                groupedByKab.set(kab, []);
             }
-            selectEl.appendChild(opt);
+            groupedByKab.get(kab).push(sc);
+        });
+
+        groupedByKab.forEach((schools, kab) => {
+            const og = document.createElement('optgroup');
+            og.label = kab;
+            schools.forEach(sc => {
+                const opt = document.createElement('option');
+                opt.value = String(sc.npsn);
+                const kec = String(sc.kecamatan || '-').trim();
+                const usedTag = usedByMap[sc.npsn] ? ` [di ${usedByMap[sc.npsn].join(', ')}]` : ' [Belum Terjadwal]';
+                opt.textContent = `${sc.nama} — Kec. ${kec}, ${kab}${usedTag}`;
+                opt.setAttribute('data-search', `${sc.nama || ''} ${kec} ${kab} ${sc.npsn || ''} ${sc.nama_paket || ''} ${usedTag}`.toLowerCase());
+                if (selectedSet.has(String(sc.npsn))) {
+                    opt.selected = true;
+                }
+                og.appendChild(opt);
+            });
+            selectEl.appendChild(og);
         });
 
         if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
@@ -2274,9 +2292,34 @@ document.addEventListener('DOMContentLoaded', function() {
             $el.select2({
                 theme: 'bootstrap4',
                 width: '100%',
-                placeholder: 'Pilih satu atau beberapa sekolah sasaran...',
+                placeholder: 'Cari nama sekolah, kecamatan, kabupaten, atau NPSN...',
                 closeOnSelect: false,
-                dropdownParent: window.jQuery('#modalEditPekanRab')
+                dropdownParent: window.jQuery('#modalEditPekanRab'),
+                matcher: function(params, data) {
+                    const term = (params.term || '').trim().toLowerCase();
+                    if (!term) return data;
+                    const tokens = term.split(/\s+/).filter(Boolean);
+
+                    // Tangani optgroup (rekursif ke children)
+                    if (Array.isArray(data.children)) {
+                        const matchedChildren = [];
+                        data.children.forEach(child => {
+                            const hay = ((child.element && child.element.getAttribute('data-search')) || child.text || '').toLowerCase();
+                            if (tokens.every(tk => hay.includes(tk))) {
+                                matchedChildren.push(child);
+                            }
+                        });
+                        if (matchedChildren.length > 0) {
+                            const copy = Object.assign({}, data);
+                            copy.children = matchedChildren;
+                            return copy;
+                        }
+                        return null;
+                    }
+
+                    const hay = ((data.element && data.element.getAttribute('data-search')) || data.text || '').toLowerCase();
+                    return tokens.every(tk => hay.includes(tk)) ? data : null;
+                }
             });
             $el.val(Array.from(selectedSet)).trigger('change.select2');
         }
