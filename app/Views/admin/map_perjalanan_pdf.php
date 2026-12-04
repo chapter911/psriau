@@ -182,13 +182,13 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             <td>
                 <div class="summary-label">Uang Harian (SBM Riau)</div>
                 <div class="summary-value"><?= $rp($sum['total_uang_harian'] ?? 0) ?></div>
-                <div class="summary-sub"><?= $personil ?> org &times; <?= (int) ($sum['total_hari'] ?? 0) ?> hari (<?= $personil * (int) ($sum['total_hari'] ?? 0) ?> OH)</div>
+                <div class="summary-sub"><?= (int) ($sum['total_hari'] ?? 0) ?> hari dinas &bull; <?= (int) ($sum['total_oh'] ?? ($personil * (int) ($sum['total_hari'] ?? 0))) ?> OH</div>
             </td>
             <td>
                 <?php $kamar = (int) ($cfg['jumlah_kamar'] ?? 2); ?>
                 <div class="summary-label">Penginapan (2 Org / 1 Kamar)</div>
                 <div class="summary-value"><?= $rp($sum['total_penginapan'] ?? 0) ?></div>
-                <div class="summary-sub"><?= $kamar ?> kamar &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $kamar * (int) ($sum['total_malam'] ?? 0) ?> kamar-malam)</div>
+                <div class="summary-sub"><?= (int) ($sum['total_malam'] ?? 0) ?> malam inap &bull; <?= (int) ($sum['total_kamar_malam'] ?? ($kamar * (int) ($sum['total_malam'] ?? 0))) ?> kamar-malam</div>
             </td>
             <td>
                 <div class="summary-label">Transport, Sewa &amp; Travel</div>
@@ -211,7 +211,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 15%;">Pekan &amp; Wilayah</th>
+                <th style="width: 16%;">Pekan, Wilayah &amp; Tim</th>
                 <th style="width: 9%;">Periode</th>
                 <th class="text-center" style="width: 6%;">Hr/Mlm</th>
                 <th class="text-right" style="width: 9%;">Uang Harian</th>
@@ -220,12 +220,14 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <th class="text-right" style="width: 8%;">BBM &amp; Tol</th>
                 <th class="text-right" style="width: 9%;">Speedboat/RORO</th>
                 <th class="text-right" style="width: 10%;">Subtotal RAB</th>
-                <th style="width: 16%;">Rincian Transportasi</th>
+                <th style="width: 15%;">Rincian Transportasi</th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($pekanList as $p):
                 $r = $p['rab'] ?? [];
+                $anggotaList = is_array($r['anggota'] ?? null) ? $r['anggota'] : ($p['anggota'] ?? []);
+                $personilPekan = (int) ($r['jumlah_personil'] ?? ($anggotaList !== [] ? count($anggotaList) : $personil));
                 $sewaTravel = ((int) ($r['sewa_kendaraan'] ?? 0)) + ((int) ($r['travel_total'] ?? 0));
                 $bbmTol = ((int) ($r['bbm'] ?? 0)) + ((int) ($r['tol'] ?? 0));
                 $airLokal = ((int) ($r['penyeberangan'] ?? 0)) + ((int) ($r['transport_lokal'] ?? 0));
@@ -235,6 +237,9 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                     <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">P<?= (int) $p['id'] ?></span>
                     <strong><?= esc(preg_replace('/^Pekan \d+:\s*/', '', (string) ($p['label'] ?? ''))) ?></strong><br>
                     <span class="text-muted"><?= (int) ($p['total_sekolah'] ?? 0) ?> sekolah &bull; <?= number_format((int) ($p['total_aset'] ?? 0), 0, ',', '.') ?> aset</span>
+                    <?php if ($anggotaList !== []): ?>
+                        <br><span class="text-muted"><strong>Tim (<?= $personilPekan ?> org):</strong> <?= esc(implode(', ', $anggotaList)) ?></span>
+                    <?php endif; ?>
                 </td>
                 <td><?= esc($p['periode'] ?? '') ?></td>
                 <td class="text-center"><strong><?= (int) ($r['hari_dinas'] ?? 0) ?></strong> hr / <strong><?= (int) ($r['malam_inap'] ?? 0) ?></strong> mlm</td>

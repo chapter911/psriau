@@ -450,6 +450,17 @@
                         Memuat info pekan...
                     </div>
 
+                    <div class="form-group mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="small font-weight-bold mb-0" for="editPekanAnggota">
+                                <i class="fas fa-users text-primary mr-1"></i> Anggota / Tim yang Berangkat
+                            </label>
+                            <span class="badge badge-primary" id="editPekanPersonilBadge">4 Personil • 2 Kamar</span>
+                        </div>
+                        <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
+                        <small class="text-muted">Pilih beberapa pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian, Penginapan (2 org/kamar), Travel &amp; Transport Lokal otomatis menyesuaikan jumlah anggota.</small>
+                    </div>
+
                     <div class="form-row">
                         <div class="form-group col-md-4">
                             <label class="small font-weight-bold mb-1">Periode Tanggal</label>
@@ -579,8 +590,9 @@
                     </div>
 
                     <div class="form-group mb-0">
-                        <label class="small font-weight-bold mb-1">Daftar Nama Tim Pelaksana (pisahkan dengan koma)</label>
-                        <input type="text" class="form-control form-control-sm" name="tim_inti" id="editGlobalTim" placeholder="Hendrick Bastiar, Agung Justika, Jefri Gusra, Imam Z.">
+                        <label class="small font-weight-bold mb-1" for="editGlobalTim">Daftar Tim Pelaksana Default (Multi-Select)</label>
+                        <select class="form-control form-control-sm no-select2" name="tim_inti[]" id="editGlobalTim" multiple></select>
+                        <small class="text-muted">Digunakan sebagai tim default semua pekan (dapat disesuaikan per pekan lewat tombol Edit).</small>
                     </div>
                 </div>
                 <div class="modal-footer py-2 px-3 d-flex justify-content-between">
@@ -1416,6 +1428,10 @@ document.addEventListener('DOMContentLoaded', function() {
             const rabSubtotalHtml = p.rab
                 ? `<span class="badge badge-success ml-1" title="Estimasi RAB Pekan ${p.id}">${formatRupiah(p.rab.subtotal)}</span>`
                 : '';
+            const anggotaList = (p.rab && Array.isArray(p.rab.anggota) ? p.rab.anggota : (Array.isArray(p.anggota) ? p.anggota : []));
+            const anggotaTimelineHtml = anggotaList.length > 0
+                ? `<div style="font-weight: normal; font-size: 10px; color: #0f766e; margin-top: 2px;"><i class="fas fa-users mr-1"></i> Tim (${anggotaList.length} org): ${anggotaList.map(escapeHtml).join(', ')}</div>`
+                : '';
 
             // Header Pekan
             const headerDiv = document.createElement('div');
@@ -1438,6 +1454,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div style="font-weight: normal; font-size: 10px; color: #64748b; margin-top: 2px;">
                     <i class="fas fa-route mr-1"></i> Koridor: ${p.koridor}
                 </div>
+                ${anggotaTimelineHtml}
             `;
             container.appendChild(headerDiv);
 
@@ -1478,6 +1495,65 @@ document.addEventListener('DOMContentLoaded', function() {
     const rabSaveUrl = '<?= site_url("admin/dashboard/map-perjalanan-rab-save"); ?>';
     const rabResetUrl = '<?= site_url("admin/dashboard/map-perjalanan-rab-reset"); ?>';
 
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function populateMemberMultiSelect(selectId, modalSelector, selectedList) {
+        const selectEl = document.getElementById(selectId);
+        if (!selectEl) return;
+
+        const selected = Array.isArray(selectedList)
+            ? selectedList.map(v => String(v || '').trim()).filter(Boolean)
+            : [];
+        const optionsMap = new Map();
+
+        ((allData && allData.pegawai_options) || []).forEach(opt => {
+            const nm = typeof opt === 'string' ? opt.trim() : String(opt.nama || '').trim();
+            const jenis = typeof opt === 'object' && opt && opt.jenis_pegawai ? String(opt.jenis_pegawai).trim() : '';
+            if (nm && !optionsMap.has(nm)) {
+                optionsMap.set(nm, jenis);
+            }
+        });
+        selected.forEach(nm => {
+            if (!optionsMap.has(nm)) {
+                optionsMap.set(nm, '');
+            }
+        });
+
+        selectEl.innerHTML = '';
+        optionsMap.forEach((jenis, nm) => {
+            const opt = document.createElement('option');
+            opt.value = nm;
+            opt.textContent = jenis ? `${nm} (${jenis})` : nm;
+            if (selected.includes(nm)) {
+                opt.selected = true;
+            }
+            selectEl.appendChild(opt);
+        });
+
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            const $el = window.jQuery(selectEl);
+            if ($el.data('select2')) {
+                $el.select2('destroy');
+            }
+            $el.select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                tags: true,
+                placeholder: 'Pilih atau ketik nama anggota...',
+                closeOnSelect: false,
+                dropdownParent: window.jQuery(modalSelector)
+            });
+            $el.val(selected).trigger('change.select2');
+        }
+    }
+
     function renderRab(data, filteredPekan) {
         if (!data || !data.pekan) return;
         const cfg = data.rab_config || {};
@@ -1486,7 +1562,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const timNames = (cfg.tim_inti || []).join(', ');
 
         document.getElementById('rabParamInfo').innerHTML =
-            `<strong>${personil} Personil</strong> (${timNames}) • ` +
+            `<strong>Default ${personil} Personil</strong> (${escapeHtml(timNames)}) • ` +
             `Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan ${formatRupiah(cfg.tarif_penginapan)}/kmr/mlm (${kamar} kmr) • ` +
             `Sewa Kendaraan ${formatRupiah(cfg.tarif_sewa_kendaraan)}/hr • Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
 
@@ -1499,10 +1575,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const tfoot = document.getElementById('rabTableFoot');
         tbody.innerHTML = '';
 
-        let sumHari = 0, sumMalam = 0, sumHariSewa = 0, sumHarian = 0, sumInap = 0, sumSewa = 0, sumTravel = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
+        let sumHari = 0, sumMalam = 0, sumOh = 0, sumKamarMalam = 0, sumHariSewa = 0, sumHarian = 0, sumInap = 0, sumSewa = 0, sumTravel = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
 
         filteredPekan.forEach(p => {
             const r = p.rab || {};
+            const anggotaList = Array.isArray(r.anggota) ? r.anggota : (Array.isArray(p.anggota) ? p.anggota : (cfg.tim_inti || []));
+            const personilPekan = Number(r.jumlah_personil ?? (anggotaList.length || personil));
+            const kamarPekan = Number(r.jumlah_kamar ?? Math.ceil(personilPekan / 2));
             const sewaVal = r.sewa_kendaraan || 0;
             const travelVal = r.travel_total || 0;
             const sewaTravel = sewaVal + travelVal;
@@ -1520,6 +1599,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
             sumHari += (r.hari_dinas || 0);
             sumMalam += (r.malam_inap || 0);
+            sumOh += (personilPekan * (r.hari_dinas || 0));
+            sumKamarMalam += (kamarPekan * (r.malam_inap || 0));
             sumHariSewa += (r.hari_sewa || 0);
             sumHarian += (r.uang_harian || 0);
             sumInap += (r.penginapan || 0);
@@ -1529,12 +1610,17 @@ document.addEventListener('DOMContentLoaded', function() {
             sumAirLokal += airLokal;
             sumTotal += (r.subtotal || 0);
 
+            const anggotaHtml = anggotaList.length > 0
+                ? `<div class="text-primary mt-1" style="font-size:10px; line-height:1.35;"><i class="fas fa-users mr-1"></i> <strong>${personilPekan} org:</strong> ${anggotaList.map(escapeHtml).join(', ')}</div>`
+                : '';
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>
                     <span class="badge mr-1" style="background:${p.color}; color:#fff;">P${p.id}</span>
                     <strong>${p.label.replace(/^Pekan \d+:\s*/, '')}</strong>
                     <div class="text-muted" style="font-size:10px;">${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset</div>
+                    ${anggotaHtml}
                 </td>
                 <td>${p.periode}</td>
                 <td class="text-center"><strong>${r.hari_dinas || 0}</strong> hr / <strong>${r.malam_inap || 0}</strong> mlm</td>
@@ -1577,10 +1663,10 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
 
         document.getElementById('rabCardHarian').innerText = formatRupiah(sumHarian);
-        document.getElementById('rabCardHarianSub').innerText = `${personil} org × ${sumHari} hari (${personil * sumHari} OH)`;
+        document.getElementById('rabCardHarianSub').innerText = `${sumHari} hari dinas • ${sumOh} OH`;
 
         document.getElementById('rabCardPenginapan').innerText = formatRupiah(sumInap);
-        document.getElementById('rabCardPenginapanSub').innerText = `${kamar} kamar × ${sumMalam} malam (${kamar * sumMalam} kamar-malam)`;
+        document.getElementById('rabCardPenginapanSub').innerText = `${sumMalam} malam inap • ${sumKamarMalam} kamar-malam`;
 
         document.getElementById('rabCardTransport').innerText = formatRupiah(totalTransport);
         const cardTransportParts = [`Sewa ${formatRupiah(sumSewa)}`];
@@ -1592,9 +1678,9 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardTransportSub').innerText = cardTransportParts.join(' • ');
 
         document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
-        let scopeText = `Total ${filteredPekan.length} Pekan (${personil} Personil)`;
+        let scopeText = `Total ${filteredPekan.length} Pekan (${sumOh} OH)`;
         if (currentFilteredPekan !== 'all') {
-            scopeText = `Filter Pekan ${currentFilteredPekan} (${personil} Personil)`;
+            scopeText = `Filter Pekan ${currentFilteredPekan} (${sumOh} OH)`;
         } else if (currentFilteredBulan !== 'all') {
             const bOpt = (data.bulan_options || []).find(b => b.kode === currentFilteredBulan);
             scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Pekan)`;
@@ -1639,11 +1725,32 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    function getSelectedPekanMembers() {
+        const el = document.getElementById('editPekanAnggota');
+        if (!el) return [];
+        if (window.jQuery) {
+            const vals = window.jQuery(el).val();
+            return Array.isArray(vals) ? vals.map(v => String(v || '').trim()).filter(Boolean) : [];
+        }
+        return Array.from(el.selectedOptions || []).map(o => String(o.value || '').trim()).filter(Boolean);
+    }
+
     function updateEditPekanLiveTotal() {
         if (!allData) return;
         const cfg = allData.rab_config || {};
-        const personil = Number(cfg.jumlah_personil ?? 4);
-        const kamar = Number(cfg.jumlah_kamar ?? 2);
+        const globalPersonil = Number(cfg.jumlah_personil ?? 4);
+        const globalKamar = Number(cfg.jumlah_kamar ?? 2);
+        const selectedMembers = getSelectedPekanMembers();
+        const personil = selectedMembers.length > 0 ? selectedMembers.length : globalPersonil;
+        const kamar = (selectedMembers.length > 0 && personil !== globalPersonil)
+            ? Math.ceil(personil / 2)
+            : globalKamar;
+
+        const badgeEl = document.getElementById('editPekanPersonilBadge');
+        if (badgeEl) {
+            badgeEl.innerText = `${personil} Personil • ${kamar} Kamar`;
+        }
+
         const tHarian = Number(cfg.tarif_harian ?? 370000);
         const tInap = Number(cfg.tarif_penginapan ?? 852000);
         const tSewa = Number(cfg.tarif_sewa_kendaraan ?? 950000);
@@ -1709,10 +1816,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const p = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
         if (!p) return;
         const r = p.rab || {};
+        const cfg = allData.rab_config || {};
+        const anggotaInit = Array.isArray(r.anggota) && r.anggota.length > 0
+            ? r.anggota
+            : (Array.isArray(p.anggota) && p.anggota.length > 0 ? p.anggota : (cfg.tim_inti || []));
 
         document.getElementById('editPekanId').value = p.id;
         document.getElementById('editPekanHeaderInfo').innerHTML =
             `<strong>${p.label}</strong> (${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset BMN)`;
+        populateMemberMultiSelect('editPekanAnggota', '#modalEditPekanRab', anggotaInit);
         document.getElementById('editPekanPeriode').value = p.periode || '';
         document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
         document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
@@ -1734,6 +1846,19 @@ document.addEventListener('DOMContentLoaded', function() {
         inp.addEventListener('input', updateEditPekanLiveTotal);
     });
 
+    if (window.jQuery) {
+        window.jQuery('#editPekanAnggota').on('change', updateEditPekanLiveTotal);
+        window.jQuery('#editGlobalTim').on('change', function() {
+            const vals = window.jQuery(this).val();
+            if (Array.isArray(vals) && vals.length > 0) {
+                document.getElementById('editGlobalPersonil').value = vals.length;
+                document.getElementById('editGlobalKamar').value = Math.ceil(vals.length / 2);
+            }
+        });
+    } else {
+        document.getElementById('editPekanAnggota').addEventListener('change', updateEditPekanLiveTotal);
+    }
+
     document.getElementById('btnOpenGlobalRabModal').addEventListener('click', function() {
         if (!allData || !allData.rab_config) return;
         const cfg = allData.rab_config;
@@ -1743,7 +1868,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editGlobalHarian').value = cfg.tarif_harian ?? 370000;
         document.getElementById('editGlobalPenginapan').value = cfg.tarif_penginapan ?? 852000;
         document.getElementById('editGlobalLokal').value = cfg.tarif_transport_lokal ?? 99000;
-        document.getElementById('editGlobalTim').value = (cfg.tim_inti || []).join(', ');
+        populateMemberMultiSelect('editGlobalTim', '#modalEditGlobalRab', cfg.tim_inti || []);
         if (window.jQuery) {
             window.jQuery('#modalEditGlobalRab').modal('show');
         }
