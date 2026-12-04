@@ -495,9 +495,15 @@
                         <textarea class="form-control form-control-sm bg-light text-muted" rows="2" id="editPekanKet" readonly></textarea>
                     </div>
 
-                    <div class="p-2 border rounded bg-light small d-flex flex-wrap justify-content-between align-items-center" id="editPekanLivePreview">
-                        <span>Estimasi Subtotal Pekan Ini:</span>
-                        <strong class="text-success" style="font-size: 1rem;" id="editPekanLiveTotal">Rp 0</strong>
+                    <div class="p-2 border rounded bg-light small" id="editPekanLivePreview">
+                        <div class="font-weight-bold text-dark mb-1">
+                            <i class="fas fa-calculator text-primary mr-1"></i> Rincian Perhitungan (Kali-kalian) Pekan Ini:
+                        </div>
+                        <div id="editPekanLiveBreakdown" class="text-muted mb-2" style="font-size: 11.5px; line-height: 1.55;"></div>
+                        <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                            <span class="font-weight-bold text-dark">Estimasi Subtotal Pekan Ini:</span>
+                            <strong class="text-success" style="font-size: 1.05rem;" id="editPekanLiveTotal">Rp 0</strong>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer py-2 px-3">
@@ -1618,25 +1624,47 @@ document.addEventListener('DOMContentLoaded', function() {
         const air = Math.max(0, Number(document.getElementById('editPekanAir').value || 0));
         const lokalKali = Math.max(0, Number(document.getElementById('editPekanLokalKali').value || 0));
 
+        const harianTotal = personil * hari * tHarian;
+        const inapTotal = kamar * malam * tInap;
         const sewaTotal = hariSewa * tSewa;
         const lokalTotal = personil * lokalKali * tLokal;
-        const sub = (personil * hari * tHarian)
-            + (kamar * malam * tInap)
-            + sewaTotal + bbm + tol + air + lokalTotal;
+        const sub = harianTotal + inapTotal + sewaTotal + bbm + tol + air + lokalTotal;
+
+        const airLabel = (routeType === 'inhil' || routeType === 'meranti')
+            ? 'Speedboat'
+            : ((routeType === 'dumai_rupat' || routeType === 'bengkalis') ? 'Kapal RORO KMP' : 'Speedboat/RORO');
 
         const parts = [];
-        if (hariSewa > 0 && sewaTotal > 0) parts.push(`Sewa Kendaraan (${hariSewa} hr: ${formatRupiah(sewaTotal)})`);
+        if (hariSewa > 0 && sewaTotal > 0) parts.push(`Sewa Kendaraan (${hariSewa} hr × ${formatRupiah(tSewa)} = ${formatRupiah(sewaTotal)})`);
         if (bbm > 0) parts.push(`BBM (${formatRupiah(bbm)})`);
         if (tol > 0) parts.push(`Tol (${formatRupiah(tol)})`);
-        if (air > 0) {
-            const airLabel = (routeType === 'inhil' || routeType === 'meranti')
-                ? 'Speedboat'
-                : ((routeType === 'dumai_rupat' || routeType === 'bengkalis') ? 'Kapal RORO KMP' : 'Speedboat/RORO');
-            parts.push(`${airLabel} (${formatRupiah(air)})`);
-        }
-        if (lokalKali > 0 && lokalTotal > 0) parts.push(`Transport Lokal (${personil} org × ${lokalKali}x: ${formatRupiah(lokalTotal)})`);
+        if (air > 0) parts.push(`${airLabel} (${formatRupiah(air)})`);
+        if (lokalKali > 0 && lokalTotal > 0) parts.push(`Transport Lokal (${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)} = ${formatRupiah(lokalTotal)})`);
 
         document.getElementById('editPekanKet').value = parts.length > 0 ? parts.join(', ') : '-';
+
+        const breakdownRows = [
+            `<div class="d-flex justify-content-between"><span>• Uang Harian: ${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</span><strong class="text-dark">${formatRupiah(harianTotal)}</strong></div>`,
+            `<div class="d-flex justify-content-between"><span>• Penginapan: ${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</span><strong class="text-dark">${formatRupiah(inapTotal)}</strong></div>`,
+            `<div class="d-flex justify-content-between"><span>• Sewa Kendaraan: ${hariSewa} hr × ${formatRupiah(tSewa)}</span><strong class="text-dark">${formatRupiah(sewaTotal)}</strong></div>`,
+        ];
+        if (bbm > 0) {
+            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• BBM</span><strong class="text-dark">${formatRupiah(bbm)}</strong></div>`);
+        }
+        if (tol > 0) {
+            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• Tol</span><strong class="text-dark">${formatRupiah(tol)}</strong></div>`);
+        }
+        if (air > 0) {
+            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• ${airLabel}</span><strong class="text-dark">${formatRupiah(air)}</strong></div>`);
+        }
+        if (lokalKali > 0 && lokalTotal > 0) {
+            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• Transport Lokal: ${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)}</span><strong class="text-dark">${formatRupiah(lokalTotal)}</strong></div>`);
+        }
+
+        const bdEl = document.getElementById('editPekanLiveBreakdown');
+        if (bdEl) {
+            bdEl.innerHTML = breakdownRows.join('');
+        }
         document.getElementById('editPekanLiveTotal').innerText = formatRupiah(sub);
     }
 

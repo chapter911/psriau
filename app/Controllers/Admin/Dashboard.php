@@ -1224,12 +1224,14 @@ class Dashboard extends BaseController
             $ketTransport   = $this->buildAutoKetTransport(
                 (string) ($p['route_type'] ?? 'darat'),
                 $hariSewa,
+                $tarifSewaKendaraan,
                 $sewaKendaraan,
                 $bbm,
                 $tol,
                 $penyeberangan,
                 $lokalKali,
                 $jumlahPersonil,
+                $tarifTransportLokal,
                 $transportLokal
             );
 
@@ -1790,19 +1792,21 @@ class Dashboard extends BaseController
     private function buildAutoKetTransport(
         string $routeType,
         int $hariSewa,
+        int $tarifSewa,
         int $sewaKendaraan,
         int $bbm,
         int $tol,
         int $penyeberangan,
         int $lokalKali,
         int $jumlahPersonil,
+        int $tarifLokal,
         int $transportLokal
     ): string {
         $fmt = static fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
         $parts = [];
 
         if ($hariSewa > 0 && $sewaKendaraan > 0) {
-            $parts[] = 'Sewa Kendaraan (' . $hariSewa . ' hr: ' . $fmt($sewaKendaraan) . ')';
+            $parts[] = 'Sewa Kendaraan (' . $hariSewa . ' hr × ' . $fmt($tarifSewa) . ' = ' . $fmt($sewaKendaraan) . ')';
         }
         if ($bbm > 0) {
             $parts[] = 'BBM (' . $fmt($bbm) . ')';
@@ -1817,7 +1821,7 @@ class Dashboard extends BaseController
             $parts[] = $airLabel . ' (' . $fmt($penyeberangan) . ')';
         }
         if ($lokalKali > 0 && $transportLokal > 0) {
-            $parts[] = 'Transport Lokal (' . $jumlahPersonil . ' org × ' . $lokalKali . 'x: ' . $fmt($transportLokal) . ')';
+            $parts[] = 'Transport Lokal (' . $jumlahPersonil . ' org × ' . $lokalKali . 'x × ' . $fmt($tarifLokal) . ' = ' . $fmt($transportLokal) . ')';
         }
 
         return $parts !== [] ? implode(', ', $parts) : '-';
