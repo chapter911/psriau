@@ -110,71 +110,11 @@
         vertical-align: middle;
         border-radius: 2px;
     }
-    /* Compact horizontal pill styling for member multi-select inside RAB modals */
-    #modalEditPekanRab .select2-container--bootstrap4 .select2-selection--multiple,
-    #modalEditGlobalRab .select2-container--bootstrap4 .select2-selection--multiple {
-        min-height: 36px !important;
-        padding: 3px 6px !important;
-        border-color: #cbd5e1 !important;
-        border-radius: 6px !important;
-        background: #ffffff !important;
-    }
-    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__rendered,
-    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__rendered {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        gap: 5px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__choice,
-    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__choice {
-        display: inline-flex !important;
-        align-items: center !important;
-        flex-direction: row-reverse !important;
-        width: auto !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 2px 9px !important;
-        border-radius: 999px !important;
-        background: #eff6ff !important;
-        border: 1px solid #bfdbfe !important;
-        color: #1e3a8a !important;
-        font-size: 12px !important;
-        font-weight: 500 !important;
-        line-height: 1.4 !important;
-    }
-    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__choice__remove,
-    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__choice__remove {
-        position: static !important;
-        margin: 0 0 0 6px !important;
-        padding: 0 2px !important;
-        color: #dc2626 !important;
-        font-weight: 700 !important;
-        font-size: 13px !important;
-        line-height: 1 !important;
-        border: none !important;
-        background: transparent !important;
-        float: none !important;
-    }
-    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-search--inline,
-    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-search--inline {
-        flex: 1 1 120px !important;
-        margin: 0 !important;
-    }
-    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-search__field,
-    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-search__field {
-        margin: 0 !important;
-        padding: 2px 4px !important;
-        height: 24px !important;
-        font-size: 12px !important;
-    }
     .rab-edit-section {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
-        padding: 10px 12px 4px 12px;
+        padding: 10px 12px 6px 12px;
         margin-bottom: 10px;
     }
     .rab-edit-section-title {
@@ -509,7 +449,7 @@
 
 <!-- Modal Edit Rincian Jadwal & RAB per Pekan -->
 <div class="modal fade" id="modalEditPekanRab" tabindex="-1" role="dialog" aria-labelledby="modalEditPekanRabLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 960px;">
         <div class="modal-content">
             <form id="formEditPekanRab">
                 <div class="modal-header py-2 px-3 bg-light">
@@ -523,6 +463,7 @@
                 <div class="modal-body p-3">
                     <input type="hidden" name="mode" value="pekan">
                     <input type="hidden" name="pekan_id" id="editPekanId">
+                    <input type="hidden" name="has_transport_items" value="1">
 
                     <div class="alert alert-info py-2 px-3 small mb-2" id="editPekanHeaderInfo">
                         Memuat info pekan...
@@ -535,18 +476,18 @@
                         </div>
                         <div class="form-group mb-2">
                             <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
-                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Jumlah personil &amp; kamar otomatis menyesuaikan.</small>
+                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian &amp; Penginapan (2 org/kamar) otomatis menyesuaikan.</small>
                         </div>
                         <div class="form-row">
-                            <div class="form-group col-md-6 mb-2">
+                            <div class="form-group col-md-6 mb-1">
                                 <label class="small font-weight-bold mb-1">Periode Tanggal</label>
                                 <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="mis. 14 - 17 Des 2026" required>
                             </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
+                            <div class="form-group col-md-3 col-6 mb-1">
                                 <label class="small font-weight-bold mb-1">Hari Dinas</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
                             </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
+                            <div class="form-group col-md-3 col-6 mb-1">
                                 <label class="small font-weight-bold mb-1">Malam Inap</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
                             </div>
@@ -555,49 +496,45 @@
 
                     <div class="rab-edit-section">
                         <div class="rab-edit-section-title">
-                            <span><i class="fas fa-car-side text-success mr-1"></i> 2. Transportasi (Sewa / Travel) &amp; Logistik</span>
-                            <span class="text-muted font-weight-normal" style="text-transform: none; font-size: 11px;">Set Hari Sewa = 0 jika naik travel</span>
+                            <span><i class="fas fa-list-ul text-success mr-1"></i> 2. Rincian Biaya Transportasi &amp; Logistik</span>
+                            <button type="button" class="btn btn-success btn-xs" id="btnAddTransportRow">
+                                <i class="fas fa-plus mr-1"></i> Tambah Item
+                            </button>
                         </div>
-                        <div class="form-row">
-                            <div class="form-group col-md-4 col-4 mb-2">
-                                <label class="small font-weight-bold mb-1">Hari Sewa Mobil</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
-                            </div>
-                            <div class="form-group col-md-4 col-4 mb-2">
-                                <label class="small font-weight-bold mb-1">Tarif Travel / Org (Rp)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_tarif" id="editPekanTravelTarif" placeholder="0">
-                            </div>
-                            <div class="form-group col-md-4 col-4 mb-2">
-                                <label class="small font-weight-bold mb-1">Travel (Kali: 1/2=PP)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_kali" id="editPekanTravelKali" placeholder="0">
-                            </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-1 bg-white" id="tblEditTransportItems" style="font-size: 12px;">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th style="width: 17%;">Kategori</th>
+                                        <th style="width: 28%;">Uraian / Keterangan</th>
+                                        <th class="text-center" style="width: 10%;">Qty / Org</th>
+                                        <th class="text-center" style="width: 10%;">Kali / Hr</th>
+                                        <th class="text-right" style="width: 16%;">Harga (Rp)</th>
+                                        <th class="text-right" style="width: 14%;">Subtotal</th>
+                                        <th class="text-center" style="width: 5%;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="editTransportItemsBody"></tbody>
+                                <tfoot>
+                                    <tr style="background: #f1f5f9;">
+                                        <td colspan="5" class="text-right font-weight-bold">Total Transportasi &amp; Logistik</td>
+                                        <td class="text-right font-weight-bold text-primary" id="editTransportItemsTotal">Rp 0</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
                         </div>
-                        <div class="form-row">
-                            <div class="form-group col-md-3 col-6 mb-2">
-                                <label class="small font-weight-bold mb-1">BBM (Rp)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" placeholder="0">
-                            </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
-                                <label class="small font-weight-bold mb-1">Tol (Rp)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" placeholder="0">
-                            </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
-                                <label class="small font-weight-bold mb-1">Speedboat / RORO (Rp)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" placeholder="0">
-                            </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
-                                <label class="small font-weight-bold mb-1">Lokal (Kali/Org)</label>
-                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" placeholder="0">
-                            </div>
-                        </div>
+                        <small class="text-muted d-block mb-1" style="font-size: 11px;">
+                            Contoh breakdown Travel: tambah baris <strong>Travel Pku–Duri</strong> (4 org × 1x × Rp 150.000) dan baris <strong>Travel Duri–Dumai</strong> (4 org × 2x × Rp 100.000), lalu hapus baris Sewa Kendaraan jika tidak dipakai.
+                        </small>
                     </div>
 
                     <div class="table-responsive" id="editPekanLivePreview">
                         <table class="table table-sm table-bordered mb-0 bg-white" style="font-size: 12px;">
                             <thead class="thead-light">
                                 <tr>
-                                    <th style="width: 30%;">Komponen Biaya</th>
-                                    <th>Rincian Perhitungan (Kali-kalian)</th>
+                                    <th style="width: 30%;">Ringkasan Komponen RAB</th>
+                                    <th>Rincian Perhitungan</th>
                                     <th class="text-right" style="width: 24%;">Jumlah (Rp)</th>
                                 </tr>
                             </thead>
@@ -1805,6 +1742,16 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    const TRANSPORT_CAT_OPTIONS = [
+        { value: 'sewa', label: 'Sewa Kendaraan' },
+        { value: 'travel', label: 'Travel' },
+        { value: 'bbm', label: 'BBM' },
+        { value: 'tol', label: 'Tol' },
+        { value: 'penyeberangan', label: 'Speedboat / RORO' },
+        { value: 'lokal', label: 'Transport Lokal' },
+        { value: 'lainnya', label: 'Lainnya' },
+    ];
+
     function getSelectedPekanMembers() {
         const el = document.getElementById('editPekanAnggota');
         if (!el) return [];
@@ -1813,6 +1760,100 @@ document.addEventListener('DOMContentLoaded', function() {
             return Array.isArray(vals) ? vals.map(v => String(v || '').trim()).filter(Boolean) : [];
         }
         return Array.from(el.selectedOptions || []).map(o => String(o.value || '').trim()).filter(Boolean);
+    }
+
+    function addTransportItemRow(item, shouldFocus) {
+        const tbody = document.getElementById('editTransportItemsBody');
+        if (!tbody) return;
+        const cfg = (allData && allData.rab_config) || {};
+        const selectedMembers = getSelectedPekanMembers();
+        const curPersonil = selectedMembers.length > 0 ? selectedMembers.length : Number(cfg.jumlah_personil ?? 4);
+
+        const cat = (item && item.kategori) ? String(item.kategori) : 'travel';
+        const uraian = (item && item.uraian !== undefined) ? String(item.uraian) : '';
+        const qty = (item && item.qty !== undefined) ? Number(item.qty) : (cat === 'travel' || cat === 'lokal' ? curPersonil : 1);
+        const kali = (item && item.kali !== undefined) ? Number(item.kali) : 1;
+        const harga = (item && item.harga !== undefined) ? Number(item.harga) : 0;
+
+        const catOptsHtml = TRANSPORT_CAT_OPTIONS.map(o =>
+            `<option value="${o.value}"${o.value === cat ? ' selected' : ''}>${o.label}</option>`
+        ).join('');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="p-1">
+                <select name="item_kategori[]" class="form-control form-control-sm no-select2 js-tr-cat">
+                    ${catOptsHtml}
+                </select>
+            </td>
+            <td class="p-1">
+                <input type="text" name="item_uraian[]" class="form-control form-control-sm js-tr-uraian" value="${escapeHtml(uraian)}" placeholder="mis. Travel Pku - Dumai PP">
+            </td>
+            <td class="p-1">
+                <input type="number" min="0" step="1" name="item_qty[]" class="form-control form-control-sm text-center js-tr-calc js-tr-qty" value="${qty}">
+            </td>
+            <td class="p-1">
+                <input type="number" min="0" step="1" name="item_kali[]" class="form-control form-control-sm text-center js-tr-calc js-tr-kali" value="${kali}">
+            </td>
+            <td class="p-1">
+                <input type="number" min="0" step="1" name="item_harga[]" class="form-control form-control-sm text-right js-tr-calc js-tr-harga" value="${harga}" placeholder="0">
+            </td>
+            <td class="p-1 align-middle text-right font-weight-bold js-tr-sub">Rp 0</td>
+            <td class="p-1 align-middle text-center">
+                <button type="button" class="btn btn-outline-danger btn-xs js-tr-remove" title="Hapus baris">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
+        `;
+
+        const catSelect = tr.querySelector('.js-tr-cat');
+        const uraianInp = tr.querySelector('.js-tr-uraian');
+        const qtyInp = tr.querySelector('.js-tr-qty');
+        const kaliInp = tr.querySelector('.js-tr-kali');
+        const hargaInp = tr.querySelector('.js-tr-harga');
+
+        catSelect.addEventListener('change', function() {
+            const c = this.value;
+            const membersNow = getSelectedPekanMembers();
+            const pNow = membersNow.length > 0 ? membersNow.length : Number(cfg.jumlah_personil ?? 4);
+            if (!uraianInp.value.trim()) {
+                const found = TRANSPORT_CAT_OPTIONS.find(o => o.value === c);
+                if (found) uraianInp.placeholder = 'mis. ' + found.label;
+            }
+            if (c === 'sewa') {
+                qtyInp.value = 1;
+                if (Number(hargaInp.value || 0) === 0) {
+                    hargaInp.value = Number(cfg.tarif_sewa_kendaraan ?? 950000);
+                }
+            } else if (c === 'travel') {
+                qtyInp.value = pNow;
+                if (Number(kaliInp.value || 0) === 0) kaliInp.value = 2;
+            } else if (c === 'lokal') {
+                qtyInp.value = pNow;
+                if (Number(hargaInp.value || 0) === 0) {
+                    hargaInp.value = Number(cfg.tarif_transport_lokal ?? 99000);
+                }
+            } else {
+                qtyInp.value = 1;
+                kaliInp.value = 1;
+            }
+            updateEditPekanLiveTotal();
+        });
+
+        tr.querySelectorAll('.js-tr-calc').forEach(inp => {
+            inp.addEventListener('input', updateEditPekanLiveTotal);
+        });
+
+        tr.querySelector('.js-tr-remove').addEventListener('click', function() {
+            tr.remove();
+            updateEditPekanLiveTotal();
+        });
+
+        tbody.appendChild(tr);
+        updateEditPekanLiveTotal();
+        if (shouldFocus && uraianInp) {
+            uraianInp.focus();
+        }
     }
 
     function updateEditPekanLiveTotal() {
@@ -1833,56 +1874,41 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const tHarian = Number(cfg.tarif_harian ?? 370000);
         const tInap = Number(cfg.tarif_penginapan ?? 852000);
-        const tSewa = Number(cfg.tarif_sewa_kendaraan ?? 950000);
-        const tLokal = Number(cfg.tarif_transport_lokal ?? 99000);
-
-        const pekanId = document.getElementById('editPekanId').value;
-        const pekanObj = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
-        const routeType = pekanObj ? (pekanObj.route_type || 'darat') : 'darat';
 
         const hari = Math.max(0, Number(document.getElementById('editPekanHari').value || 0));
         const malam = Math.max(0, Number(document.getElementById('editPekanMalam').value || 0));
-        const hariSewa = Math.max(0, Number(document.getElementById('editPekanHariSewa').value || 0));
-        const travelTarif = Math.max(0, Number(document.getElementById('editPekanTravelTarif').value || 0));
-        const travelKali = Math.max(0, Number(document.getElementById('editPekanTravelKali').value || 0));
-        const bbm = Math.max(0, Number(document.getElementById('editPekanBbm').value || 0));
-        const tol = Math.max(0, Number(document.getElementById('editPekanTol').value || 0));
-        const air = Math.max(0, Number(document.getElementById('editPekanAir').value || 0));
-        const lokalKali = Math.max(0, Number(document.getElementById('editPekanLokalKali').value || 0));
 
         const harianTotal = personil * hari * tHarian;
         const inapTotal = kamar * malam * tInap;
-        const sewaTotal = hariSewa * tSewa;
-        const travelTotal = personil * travelKali * travelTarif;
-        const lokalTotal = personil * lokalKali * tLokal;
-        const sub = harianTotal + inapTotal + sewaTotal + travelTotal + bbm + tol + air + lokalTotal;
 
-        const airLabel = (routeType === 'inhil' || routeType === 'meranti')
-            ? 'Speedboat'
-            : ((routeType === 'dumai_rupat' || routeType === 'bengkalis') ? 'Kapal RORO KMP' : 'Speedboat/RORO');
+        let transportTotal = 0;
+        let itemCount = 0;
+        const rows = document.querySelectorAll('#editTransportItemsBody tr');
+        rows.forEach(tr => {
+            const q = Math.max(0, Number(tr.querySelector('.js-tr-qty')?.value || 0));
+            const k = Math.max(0, Number(tr.querySelector('.js-tr-kali')?.value || 0));
+            const h = Math.max(0, Number(tr.querySelector('.js-tr-harga')?.value || 0));
+            const rowSub = q * k * h;
+            const subCell = tr.querySelector('.js-tr-sub');
+            if (subCell) {
+                subCell.innerText = formatRupiah(rowSub);
+            }
+            transportTotal += rowSub;
+            if (rowSub > 0) itemCount++;
+        });
+
+        const trTotalEl = document.getElementById('editTransportItemsTotal');
+        if (trTotalEl) {
+            trTotalEl.innerText = formatRupiah(transportTotal);
+        }
+
+        const sub = harianTotal + inapTotal + transportTotal;
 
         const breakdownRows = [
             `<tr><td>Uang Harian</td><td class="text-muted">${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</td><td class="text-right font-weight-bold">${formatRupiah(harianTotal)}</td></tr>`,
             `<tr><td>Penginapan</td><td class="text-muted">${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</td><td class="text-right font-weight-bold">${formatRupiah(inapTotal)}</td></tr>`,
+            `<tr><td>Transportasi &amp; Logistik</td><td class="text-muted">${itemCount} item rincian pada tabel di atas</td><td class="text-right font-weight-bold">${formatRupiah(transportTotal)}</td></tr>`,
         ];
-        if (hariSewa > 0 || travelTotal === 0) {
-            breakdownRows.push(`<tr><td>Sewa Kendaraan</td><td class="text-muted">${hariSewa} hr × ${formatRupiah(tSewa)}</td><td class="text-right font-weight-bold">${formatRupiah(sewaTotal)}</td></tr>`);
-        }
-        if (travelKali > 0 && travelTotal > 0) {
-            breakdownRows.push(`<tr><td>Travel</td><td class="text-muted">${personil} org × ${travelKali}x × ${formatRupiah(travelTarif)}</td><td class="text-right font-weight-bold">${formatRupiah(travelTotal)}</td></tr>`);
-        }
-        if (bbm > 0) {
-            breakdownRows.push(`<tr><td>BBM</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(bbm)}</td></tr>`);
-        }
-        if (tol > 0) {
-            breakdownRows.push(`<tr><td>Tol</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(tol)}</td></tr>`);
-        }
-        if (air > 0) {
-            breakdownRows.push(`<tr><td>${airLabel}</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(air)}</td></tr>`);
-        }
-        if (lokalKali > 0 && lokalTotal > 0) {
-            breakdownRows.push(`<tr><td>Transport Lokal</td><td class="text-muted">${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)}</td><td class="text-right font-weight-bold">${formatRupiah(lokalTotal)}</td></tr>`);
-        }
 
         const bdEl = document.getElementById('editPekanLiveBreakdown');
         if (bdEl) {
@@ -1908,18 +1934,34 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanPeriode').value = p.periode || '';
         document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
         document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
-        document.getElementById('editPekanHariSewa').value = r.hari_sewa ?? (r.hari_dinas ?? 0);
-        document.getElementById('editPekanTravelTarif').value = r.travel_tarif ?? 0;
-        document.getElementById('editPekanTravelKali').value = r.travel_kali ?? 0;
-        document.getElementById('editPekanBbm').value = r.bbm ?? 0;
-        document.getElementById('editPekanTol').value = r.tol ?? 0;
-        document.getElementById('editPekanAir').value = r.penyeberangan ?? 0;
-        document.getElementById('editPekanLokalKali').value = r.lokal_kali ?? 0;
+
+        const tbody = document.getElementById('editTransportItemsBody');
+        if (tbody) {
+            tbody.innerHTML = '';
+            const items = Array.isArray(r.transport_items) ? r.transport_items : [];
+            items.forEach(it => addTransportItemRow(it, false));
+        }
 
         updateEditPekanLiveTotal();
         if (window.jQuery) {
             window.jQuery('#modalEditPekanRab').modal('show');
         }
+    }
+
+    const btnAddTransportRowEl = document.getElementById('btnAddTransportRow');
+    if (btnAddTransportRowEl) {
+        btnAddTransportRowEl.addEventListener('click', function() {
+            const cfg = (allData && allData.rab_config) || {};
+            const members = getSelectedPekanMembers();
+            const curPersonil = members.length > 0 ? members.length : Number(cfg.jumlah_personil ?? 4);
+            addTransportItemRow({
+                kategori: 'travel',
+                uraian: '',
+                qty: curPersonil,
+                kali: 2,
+                harga: 0
+            }, true);
+        });
     }
 
     document.querySelectorAll('.js-pekan-calc').forEach(inp => {

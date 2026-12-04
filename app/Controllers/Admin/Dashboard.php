@@ -1118,6 +1118,32 @@ class Dashboard extends BaseController
                     $pCfg['anggota'] = $cleanAnggota;
                 }
             }
+            if (array_key_exists('transport_items', $ov) && is_array($ov['transport_items'])) {
+                $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
+                $cleanItems = [];
+                foreach ($ov['transport_items'] as $it) {
+                    if (! is_array($it)) {
+                        continue;
+                    }
+                    $cat = in_array((string) ($it['kategori'] ?? ''), $validCats, true) ? (string) $it['kategori'] : 'lainnya';
+                    $uraian = trim((string) ($it['uraian'] ?? ''));
+                    $qty = max(0, (int) ($it['qty'] ?? 0));
+                    $kali = max(0, (int) ($it['kali'] ?? 0));
+                    $harga = max(0, (int) ($it['harga'] ?? 0));
+                    if ($uraian === '' && $harga === 0) {
+                        continue;
+                    }
+                    $cleanItems[] = [
+                        'kategori' => $cat,
+                        'uraian'   => $uraian !== '' ? $uraian : ucfirst($cat),
+                        'qty'      => $qty,
+                        'kali'     => $kali,
+                        'harga'    => $harga,
+                    ];
+                }
+                $pCfg['transport_items'] = $cleanItems;
+                $pCfg['has_custom_transport_items'] = true;
+            }
             if (isset($ov['ket_transport'])) {
                 $pCfg['ket_transport'] = trim((string) $ov['ket_transport']);
             }
@@ -1264,39 +1290,99 @@ class Dashboard extends BaseController
                 ? (int) ceil($personilPekan / 2)
                 : $jumlahKamar;
 
-            // Kalkulasi RAB per Pekan (Personil, Kamar 2 org/1 kmr, Sewa Kendaraan/hari, Travel org×kali)
-            $hariDinas      = (int) $p['hari_dinas'];
-            $malamInap      = (int) $p['malam_inap'];
-            $hariSewa       = (int) ($p['hari_sewa'] ?? $hariDinas);
-            $travelTarif    = (int) ($p['travel_tarif'] ?? 0);
-            $travelKali     = (int) ($p['travel_kali'] ?? 0);
-            $lokalKali      = (int) $p['lokal_kali'];
-            $uangHarian     = $personilPekan * $hariDinas * $tarifHarian;
-            $penginapan     = $kamarPekan * $malamInap * $tarifPenginapan;
-            $sewaKendaraan  = $hariSewa * $tarifSewaKendaraan;
-            $travelTotal    = $personilPekan * $travelKali * $travelTarif;
-            $bbm            = (int) $p['bbm'];
-            $tol            = (int) $p['tol'];
-            $penyeberangan  = (int) $p['penyeberangan'];
-            $transportLokal = $personilPekan * $lokalKali * $tarifTransportLokal;
+            // Kalkulasi RAB per Pekan (Uang Harian, Penginapan, dan Rincian Item Transportasi Dinamis)
+            $hariDinas  = (int) $p['hari_dinas'];
+            $malamInap  = (int) $p['malam_inap'];
+            $uangHarian = $personilPekan * $hariDinas * $tarifHarian;
+            $penginapan = $kamarPekan * $malamInap * $tarifPenginapan;
+
+            if (! empty($p['has_custom_transport_items'])) {
+                $rawItems = is_array($p['transport_items'] ?? null) ? $p['transport_items'] : [];
+            } else {
+                // Bangun default transport_items dari konfigurasi bawaan pekan
+                $rawItems = [];
+                $defHariSewa = (int) ($p['hari_sewa'] ?? $hariDinas);
+                $defTravelTarif = (int) ($p['travel_tarif'] ?? 0);
+                $defTravelKali = (int) ($p['travel_kali'] ?? 0);
+                $defBbm = (int) ($p['bbm'] ?? 0);
+                $defTol = (int) ($p['tol'] ?? 0);
+                $defAir = (int) ($p['penyeberangan'] ?? 0);
+                $defLokalKali = (int) ($p['lokal_kali'] ?? 0);
+                $routeType = (string) ($p['route_type'] ?? 'darat');
+                $airLabel = in_array($routeType, ['inhil', 'meranti'], true)
+                    ? 'Speedboat'
+                    : (in_array($routeType, ['dumai_rupat', 'bengkalis'], true) ? 'Kapal RORO KMP' : 'Speedboat/RORO');
+
+                if ($defHariSewa > 0 && $tarifSewaKendaraan > 0) {
+                    $rawItems[] = ['kategori' => 'sewa', 'uraian' => 'Sewa Kendaraan', 'qty' => 1, 'kali' => $defHariSewa, 'harga' => $tarifSewaKendaraan];
+                }
+                if ($defTravelKali > 0 && $defTravelTarif > 0) {
+                    $rawItems[] = ['kategori' => 'travel', 'uraian' => 'Travel', 'qty' => $personilPekan, 'kali' => $defTravelKali, 'harga' => $defTravelTarif];
+                }
+                if ($defBbm > 0) {
+                    $rawItems[] = ['kategori' => 'bbm', 'uraian' => 'BBM', 'qty' => 1, 'kali' => 1, 'harga' => $defBbm];
+                }
+                if ($defTol > 0) {
+                    $rawItems[] = ['kategori' => 'tol', 'uraian' => 'Tol', 'qty' => 1, 'kali' => 1, 'harga' => $defTol];
+                }
+                if ($defAir > 0) {
+                    $rawItems[] = ['kategori' => 'penyeberangan', 'uraian' => $airLabel, 'qty' => 1, 'kali' => 1, 'harga' => $defAir];
+                }
+                if ($defLokalKali > 0 && $tarifTransportLokal > 0) {
+                    $rawItems[] = ['kategori' => 'lokal', 'uraian' => 'Transport Lokal', 'qty' => $personilPekan, 'kali' => $defLokalKali, 'harga' => $tarifTransportLokal];
+                }
+            }
+
+            $transportItems = [];
+            $hariSewa       = 0;
+            $travelKali     = 0;
+            $travelTarif    = 0;
+            $lokalKali      = 0;
+            $sewaKendaraan  = 0;
+            $travelTotal    = 0;
+            $bbm            = 0;
+            $tol            = 0;
+            $penyeberangan  = 0;
+            $transportLokal = 0;
+
+            foreach ($rawItems as $it) {
+                $cat   = (string) ($it['kategori'] ?? 'lainnya');
+                $qty   = max(0, (int) ($it['qty'] ?? 0));
+                $kali  = max(0, (int) ($it['kali'] ?? 0));
+                $harga = max(0, (int) ($it['harga'] ?? 0));
+                $sub   = $qty * $kali * $harga;
+                $transportItems[] = [
+                    'kategori' => $cat,
+                    'uraian'   => (string) ($it['uraian'] ?? ucfirst($cat)),
+                    'qty'      => $qty,
+                    'kali'     => $kali,
+                    'harga'    => $harga,
+                    'subtotal' => $sub,
+                ];
+                if ($cat === 'sewa') {
+                    $sewaKendaraan += $sub;
+                    $hariSewa += ($qty * $kali);
+                } elseif ($cat === 'travel') {
+                    $travelTotal += $sub;
+                    $travelKali += $kali;
+                    if ($travelTarif === 0 && $harga > 0) {
+                        $travelTarif = $harga;
+                    }
+                } elseif ($cat === 'bbm') {
+                    $bbm += $sub;
+                } elseif ($cat === 'tol') {
+                    $tol += $sub;
+                } elseif ($cat === 'lokal') {
+                    $transportLokal += $sub;
+                    $lokalKali += $kali;
+                } else {
+                    $penyeberangan += $sub;
+                }
+            }
+
             $totalTransport = $sewaKendaraan + $travelTotal + $bbm + $tol + $penyeberangan + $transportLokal;
             $subtotalPekan  = $uangHarian + $penginapan + $totalTransport;
-            $ketTransport   = $this->buildAutoKetTransport(
-                (string) ($p['route_type'] ?? 'darat'),
-                $hariSewa,
-                $tarifSewaKendaraan,
-                $sewaKendaraan,
-                $travelKali,
-                $travelTarif,
-                $travelTotal,
-                $bbm,
-                $tol,
-                $penyeberangan,
-                $lokalKali,
-                $personilPekan,
-                $tarifTransportLokal,
-                $transportLokal
-            );
+            $ketTransport   = $this->buildKetTransportFromItems($transportItems);
 
             $rabTotals['total_hari']           += $hariDinas;
             $rabTotals['total_malam']          += $malamInap;
@@ -1349,6 +1435,7 @@ class Dashboard extends BaseController
                     'total_transport' => $totalTransport,
                     'subtotal'        => $subtotalPekan,
                     'ket_transport'   => $ketTransport,
+                    'transport_items' => $transportItems,
                 ],
             ];
         }
@@ -1860,19 +1947,55 @@ class Dashboard extends BaseController
                 $anggotaArr = array_values(array_unique(array_filter(array_map('trim', $anggotaPost), static fn ($v) => $v !== '')));
             }
 
-            $overrides['pekan'][(string) $pekanId] = [
-                'periode'       => trim((string) $this->request->getPost('periode')),
-                'anggota'       => $anggotaArr,
-                'hari_dinas'    => max(0, (int) $this->request->getPost('hari_dinas')),
-                'malam_inap'    => max(0, (int) $this->request->getPost('malam_inap')),
-                'hari_sewa'     => max(0, (int) $this->request->getPost('hari_sewa')),
-                'travel_tarif'  => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('travel_tarif'))),
-                'travel_kali'   => max(0, (int) $this->request->getPost('travel_kali')),
-                'bbm'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('bbm'))),
-                'tol'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tol'))),
-                'penyeberangan' => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('penyeberangan'))),
-                'lokal_kali'    => max(0, (int) $this->request->getPost('lokal_kali')),
+            $pekanPayload = [
+                'periode'    => trim((string) $this->request->getPost('periode')),
+                'anggota'    => $anggotaArr,
+                'hari_dinas' => max(0, (int) $this->request->getPost('hari_dinas')),
+                'malam_inap' => max(0, (int) $this->request->getPost('malam_inap')),
             ];
+
+            if ((string) $this->request->getPost('has_transport_items') === '1') {
+                $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
+                $cats   = $this->request->getPost('item_kategori');
+                $urais  = $this->request->getPost('item_uraian');
+                $qtys   = $this->request->getPost('item_qty');
+                $kalis  = $this->request->getPost('item_kali');
+                $hargas = $this->request->getPost('item_harga');
+
+                $items = [];
+                if (is_array($cats)) {
+                    $count = count($cats);
+                    for ($i = 0; $i < $count; $i++) {
+                        $catRaw = (string) ($cats[$i] ?? 'lainnya');
+                        $cat = in_array($catRaw, $validCats, true) ? $catRaw : 'lainnya';
+                        $uraian = trim((string) ($urais[$i] ?? ''));
+                        $qty = max(0, (int) ($qtys[$i] ?? 0));
+                        $kali = max(0, (int) ($kalis[$i] ?? 0));
+                        $harga = max(0, (int) preg_replace('/\D/', '', (string) ($hargas[$i] ?? '0')));
+                        if ($uraian === '' && $harga === 0) {
+                            continue;
+                        }
+                        $items[] = [
+                            'kategori' => $cat,
+                            'uraian'   => $uraian !== '' ? $uraian : ucfirst($cat),
+                            'qty'      => $qty,
+                            'kali'     => $kali,
+                            'harga'    => $harga,
+                        ];
+                    }
+                }
+                $pekanPayload['transport_items'] = $items;
+            } else {
+                $pekanPayload['hari_sewa']     = max(0, (int) $this->request->getPost('hari_sewa'));
+                $pekanPayload['travel_tarif']  = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('travel_tarif')));
+                $pekanPayload['travel_kali']   = max(0, (int) $this->request->getPost('travel_kali'));
+                $pekanPayload['bbm']           = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('bbm')));
+                $pekanPayload['tol']           = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tol')));
+                $pekanPayload['penyeberangan'] = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('penyeberangan')));
+                $pekanPayload['lokal_kali']    = max(0, (int) $this->request->getPost('lokal_kali'));
+            }
+
+            $overrides['pekan'][(string) $pekanId] = $pekanPayload;
             $msg = 'Rincian jadwal & RAB Pekan ' . $pekanId . ' berhasil disimpan.';
         } else {
             return $this->response->setStatusCode(422)->setJSON([
@@ -1892,45 +2015,30 @@ class Dashboard extends BaseController
         ]);
     }
 
-    private function buildAutoKetTransport(
-        string $routeType,
-        int $hariSewa,
-        int $tarifSewa,
-        int $sewaKendaraan,
-        int $travelKali,
-        int $travelTarif,
-        int $travelTotal,
-        int $bbm,
-        int $tol,
-        int $penyeberangan,
-        int $lokalKali,
-        int $jumlahPersonil,
-        int $tarifLokal,
-        int $transportLokal
-    ): string {
+    private function buildKetTransportFromItems(array $items): string
+    {
         $fmt = static fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
         $parts = [];
 
-        if ($hariSewa > 0 && $sewaKendaraan > 0) {
-            $parts[] = 'Sewa Kendaraan (' . $hariSewa . ' hr × ' . $fmt($tarifSewa) . ' = ' . $fmt($sewaKendaraan) . ')';
-        }
-        if ($travelKali > 0 && $travelTotal > 0) {
-            $parts[] = 'Travel (' . $jumlahPersonil . ' org × ' . $travelKali . 'x × ' . $fmt($travelTarif) . ' = ' . $fmt($travelTotal) . ')';
-        }
-        if ($bbm > 0) {
-            $parts[] = 'BBM (' . $fmt($bbm) . ')';
-        }
-        if ($tol > 0) {
-            $parts[] = 'Tol (' . $fmt($tol) . ')';
-        }
-        if ($penyeberangan > 0) {
-            $airLabel = in_array($routeType, ['inhil', 'meranti'], true)
-                ? 'Speedboat'
-                : (in_array($routeType, ['dumai_rupat', 'bengkalis'], true) ? 'Kapal RORO KMP' : 'Speedboat/RORO');
-            $parts[] = $airLabel . ' (' . $fmt($penyeberangan) . ')';
-        }
-        if ($lokalKali > 0 && $transportLokal > 0) {
-            $parts[] = 'Transport Lokal (' . $jumlahPersonil . ' org × ' . $lokalKali . 'x × ' . $fmt($tarifLokal) . ' = ' . $fmt($transportLokal) . ')';
+        foreach ($items as $it) {
+            $sub = (int) ($it['subtotal'] ?? 0);
+            if ($sub <= 0) {
+                continue;
+            }
+            $uraian = trim((string) ($it['uraian'] ?? 'Item'));
+            $qty = (int) ($it['qty'] ?? 1);
+            $kali = (int) ($it['kali'] ?? 1);
+            $harga = (int) ($it['harga'] ?? 0);
+
+            if ($qty > 1 && $kali > 1) {
+                $parts[] = $uraian . ' (' . $qty . ' × ' . $kali . ' × ' . $fmt($harga) . ' = ' . $fmt($sub) . ')';
+            } elseif ($qty > 1) {
+                $parts[] = $uraian . ' (' . $qty . ' × ' . $fmt($harga) . ' = ' . $fmt($sub) . ')';
+            } elseif ($kali > 1) {
+                $parts[] = $uraian . ' (' . $kali . ' × ' . $fmt($harga) . ' = ' . $fmt($sub) . ')';
+            } else {
+                $parts[] = $uraian . ' (' . $fmt($sub) . ')';
+            }
         }
 
         return $parts !== [] ? implode("\n", $parts) : '-';
