@@ -137,8 +137,8 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
     </style>
 </head>
 <body>
-    <div class="text-center" style="margin-bottom: 5px;">
-        <?= kop_surat_img_tag('', 'max-width: 100%; height: auto; max-height: 90px;', 'Kop Surat', isset($data->kop_surat_id) ? (int) $data->kop_surat_id : null); ?>
+    <div class="text-center" style="width: 100%; margin-bottom: 6px;">
+        <?= kop_surat_img_tag('', 'width: 100%; height: auto; display: block;', 'Kop Surat', isset($data->kop_surat_id) ? (int) $data->kop_surat_id : null); ?>
     </div>
 
     <div class="text-center bold" style="font-size: 11pt; margin-bottom: 2px;">BERITA ACARA SERAH TERIMA PERTAMA HASIL PEKERJAAN (BAST)</div>
