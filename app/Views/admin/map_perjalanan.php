@@ -117,14 +117,17 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap">
             <div>
                 <h4 class="m-0 text-dark font-weight-bold">
-                    <i class="fas fa-route text-primary mr-2"></i> Peta Rencana Perjalanan Labelisasi Aset BMN
+                    <i class="fas fa-route text-primary mr-2"></i> Peta Rencana Perjalanan &amp; RAB Labelisasi Aset BMN
                 </h4>
-                <p class="text-muted small m-0">Rute Spasial Mengikuti Jalan Raya (OSRM), Koridor Laut RORO/Speedboat, dan 29 Titik Sekolah (Pra-Ramadan 1448 H)</p>
+                <p class="text-muted small m-0" id="subtitleJadwal">Rute Spasial Jalan Raya (OSRM), Koridor Laut RORO/Speedboat, dan RAB Perjalanan Dinas (Mulai 14 Des 2026 dari Indragiri Hilir • Tuntas Pra-Lebaran)</p>
             </div>
             <div class="mt-2 mt-md-0">
                 <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm mr-1">
                     <i class="fas fa-school mr-1"></i> Peta Sebaran Sekolah
                 </a>
+                <button type="button" id="btnExportRabCsvTop" class="btn btn-primary btn-sm mr-1">
+                    <i class="fas fa-file-csv mr-1"></i> Unduh RAB (CSV)
+                </button>
                 <a href="<?= site_url('Rencana_Monitoring_dan_Labelisasi_BMN_Riau.xlsx'); ?>" class="btn btn-success btn-sm">
                     <i class="fas fa-file-excel mr-1"></i> Unduh Jadwal Excel
                 </a>
@@ -142,8 +145,8 @@
                     <span class="info-box-icon bg-info"><i class="fas fa-calendar-alt"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Durasi Pelaksanaan</span>
-                        <span class="info-box-number" style="font-size: 1.1rem;">8 Pekan Dinas</span>
-                        <small class="text-success font-weight-bold">01 Des 2026 – 04 Feb 2027</small>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricDurasi">8 Pekan Dinas</span>
+                        <small class="text-success font-weight-bold" id="metricPeriode">14 Des 2026 – 19 Feb 2027</small>
                     </div>
                 </div>
             </div>
@@ -152,8 +155,8 @@
                     <span class="info-box-icon bg-primary"><i class="fas fa-school"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Sekolah Sasaran</span>
-                        <span class="info-box-number" style="font-size: 1.1rem;">29 Sekolah</span>
-                        <small class="text-muted">Riau 2, 5, 6, 7, 8</small>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricSekolah">29 Sekolah</span>
+                        <small class="text-muted">PHTC Riau 2, 5, 6, 7, 8</small>
                     </div>
                 </div>
             </div>
@@ -162,18 +165,18 @@
                     <span class="info-box-icon bg-success"><i class="fas fa-boxes"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Estimasi Aset BMN</span>
-                        <span class="info-box-number" style="font-size: 1.1rem;">11.455 Aset</span>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricAset">11.455 Aset</span>
                         <small class="text-muted">Target Labelisasi</small>
                     </div>
                 </div>
             </div>
             <div class="col-md-3 col-6">
                 <div class="info-box bg-light elevation-1">
-                    <span class="info-box-icon bg-danger"><i class="fas fa-moon"></i></span>
+                    <span class="info-box-icon bg-warning text-white"><i class="fas fa-calculator"></i></span>
                     <div class="info-box-content">
-                        <span class="info-box-text text-muted">Batas Akhir (Ramadan)</span>
-                        <span class="info-box-number" style="font-size: 1.1rem;">04 Feb 2027</span>
-                        <small class="text-danger font-weight-bold">Tuntas Sebelum Puasa</small>
+                        <span class="info-box-text text-muted">Estimasi Total RAB</span>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricRabTotal">Rp 135.780.000</span>
+                        <small class="text-primary font-weight-bold" id="metricRabMeta">4 Tim Inti • Pra-Lebaran</small>
                     </div>
                 </div>
             </div>
@@ -186,15 +189,7 @@
                     <div class="col-md-4 mb-2 mb-md-0">
                         <label class="small text-muted font-weight-bold mb-1">Pilih Filter Pekan / Koridor:</label>
                         <select id="selectPekan" class="form-control form-control-sm">
-                            <option value="all">Tampilkan Semua Pekan (1 s/d 8) - 29 Sekolah</option>
-                            <option value="1">Pekan 1: Kampar (Tol Bangkinang - PP)</option>
-                            <option value="2">Pekan 2: Kampar Kiri & Kuantan Singingi (Lintas Tengah)</option>
-                            <option value="3">Pekan 3: Dumai & Pulau Rupat (Tol & RORO KMP)</option>
-                            <option value="4">Pekan 4: Rokan Hulu (Kepenuhan & Tambusai)</option>
-                            <option value="5">Pekan 5: Kepulauan Meranti (Speedboat & Pompong)</option>
-                            <option value="6">Pekan 6: Indragiri Hilir (Tembilahan & Mandah)</option>
-                            <option value="7">Pekan 7: Pulau Bengkalis Kota (KMP RORO)</option>
-                            <option value="8">Pekan 8: Pulau Bengkalis Bantan & Muntai</option>
+                            <option value="all">Tampilkan Semua Pekan (1 s/d 8)</option>
                         </select>
                     </div>
                     <div class="col-md-5 mb-2 mb-md-0 d-flex align-items-center flex-wrap">
@@ -263,12 +258,93 @@
             <div class="col-lg-4 mb-3">
                 <div class="card itinerary-card h-100">
                     <div class="card-header bg-white py-2 px-3 border-bottom d-flex justify-content-between align-items-center">
-                        <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-list-ol mr-1 text-primary"></i> Rincian Titik & Rute Kunjungan</h6>
-                        <span id="badgeCount" class="badge badge-primary">29 Titik</span>
+                        <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-list-ol mr-1 text-primary"></i> Rincian Titik &amp; Rute Kunjungan</h6>
+                        <span id="badgeCount" class="badge badge-primary">0 Titik</span>
                     </div>
                     <div class="card-body p-0" style="max-height: 70vh; overflow-y: auto;" id="timelineContainer">
-                        <div class="p-3 text-center text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data rute & jalan...</div>
+                        <div class="p-3 text-center text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data rute &amp; jalan...</div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Ringkasan & Rincian RAB Perjalanan Dinas -->
+        <div class="card itinerary-card mt-2" id="rabSectionCard">
+            <div class="card-header bg-white py-2 px-3 border-bottom d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h6 class="m-0 font-weight-bold text-dark">
+                        <i class="fas fa-file-invoice-dollar text-success mr-1"></i> Rencana Anggaran Biaya (RAB) Perjalanan Dinas Labelisasi BMN
+                    </h6>
+                    <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <button type="button" id="btnExportRabCsv" class="btn btn-outline-success btn-sm mr-1">
+                        <i class="fas fa-file-csv mr-1"></i> Unduh CSV
+                    </button>
+                    <button type="button" id="btnPrintRab" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-print mr-1"></i> Cetak RAB
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-3">
+                <div class="alert alert-light border small mb-3 py-2 px-3" id="rabCatatanJadwal">
+                    <i class="fas fa-info-circle text-info mr-1"></i> Memuat catatan jadwal...
+                </div>
+
+                <!-- 4 Ringkasan Komponen RAB -->
+                <div class="row mb-3">
+                    <div class="col-md-3 col-6 mb-2">
+                        <div class="p-2 border rounded bg-light h-100">
+                            <div class="small text-muted">Uang Harian (SBM Riau)</div>
+                            <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardHarian">Rp 0</div>
+                            <div class="small text-muted" id="rabCardHarianSub">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <div class="p-2 border rounded bg-light h-100">
+                            <div class="small text-muted">Penginapan Penuh (Es. IV)</div>
+                            <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardPenginapan">Rp 0</div>
+                            <div class="small text-muted" id="rabCardPenginapanSub">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <div class="p-2 border rounded bg-light h-100">
+                            <div class="small text-muted">Transport &amp; Logistik</div>
+                            <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardTransport">Rp 0</div>
+                            <div class="small text-muted" id="rabCardTransportSub">BBM, Tol, RORO, Speedboat, Lokal</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <div class="p-2 border rounded h-100" style="background: #ecfdf5; border-color: #10b981 !important;">
+                            <div class="small text-success font-weight-bold">Total Estimasi RAB</div>
+                            <div class="font-weight-bold text-success" style="font-size: 1.15rem;" id="rabCardGrandTotal">Rp 0</div>
+                            <div class="small text-muted" id="rabCardGrandSub">Seluruh Pekan Terpilih</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Rincian RAB per Pekan -->
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover mb-0" style="font-size: 12px;">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="min-width: 190px;">Pekan &amp; Wilayah</th>
+                                <th style="min-width: 115px;">Periode</th>
+                                <th class="text-center" style="width: 75px;">Hari / Malam</th>
+                                <th class="text-right" style="min-width: 110px;">Uang Harian</th>
+                                <th class="text-right" style="min-width: 110px;">Penginapan</th>
+                                <th class="text-right" style="min-width: 95px;">BBM &amp; Tol</th>
+                                <th class="text-right" style="min-width: 110px;">Air &amp; Lokal</th>
+                                <th class="text-right" style="min-width: 120px;">Subtotal RAB</th>
+                                <th style="min-width: 220px;">Rincian Transportasi &amp; Logistik</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rabTableBody">
+                            <tr><td colspan="9" class="text-center text-muted py-3">Memuat rincian RAB...</td></tr>
+                        </tbody>
+                        <tfoot id="rabTableFoot" class="font-weight-bold" style="background: #f8fafc;">
+                        </tfoot>
+                    </table>
                 </div>
             </div>
         </div>
@@ -303,6 +379,34 @@ document.addEventListener('DOMContentLoaded', function() {
     // Cache rute jalan OSRM agar tidak berulang kali request
     const osrmRouteCache = {};
 
+    function formatRupiah(num) {
+        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function populateHeaderAndFilter(data) {
+        if (data.periode_global) {
+            document.getElementById('metricPeriode').innerText = data.periode_global;
+        }
+        document.getElementById('metricDurasi').innerText = `${data.total_pekan || 0} Pekan Dinas`;
+        document.getElementById('metricSekolah').innerText = `${data.total_sekolah || 0} Sekolah`;
+        document.getElementById('metricAset').innerText = `${Number(data.total_aset || 0).toLocaleString('id-ID')} Aset`;
+        if (data.rab_summary) {
+            document.getElementById('metricRabTotal').innerText = formatRupiah(data.rab_summary.grand_total);
+        }
+        if (data.rab_config) {
+            document.getElementById('metricRabMeta').innerText = `${data.rab_config.jumlah_personil} Tim Inti • Pra-Lebaran`;
+        }
+
+        const selectEl = document.getElementById('selectPekan');
+        selectEl.innerHTML = `<option value="all">Tampilkan Semua Pekan (1 s/d ${data.total_pekan}) - ${data.total_sekolah} Sekolah</option>`;
+        (data.pekan || []).forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = String(p.id);
+            opt.textContent = `${p.label} (${p.periode})`;
+            selectEl.appendChild(opt);
+        });
+    }
+
     // Fetch data rencana perjalanan dari backend
     fetch('<?= site_url("admin/dashboard/map-perjalanan-data"); ?>')
         .then(response => response.json())
@@ -312,10 +416,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             allData = data;
+            populateHeaderAndFilter(data);
             renderBasecamp(data.basecamp);
             renderTransitHubs(data.transit_hubs);
             renderMapData(data.pekan, 'all');
             renderTimeline(data.pekan, 'all');
+            renderRab(data, 'all');
         })
         .catch(err => {
             console.error('Error fetching itinerary data:', err);
@@ -508,9 +614,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!basecamp || schools.length === 0) return legs;
 
         const basecampCoord = [basecamp.latitude, basecamp.longitude];
+        const routeType = p.route_type || 'darat';
 
-        if (p.id === 1) {
-            // Pekan 1: Kampar via Tol Bangkinang
+        if (routeType === 'darat') {
+            // Jalur Darat Langsung (Kampar, Kampar Kiri & Kuansing, Rokan Hulu)
             let prevCoord = basecampCoord;
             let prevName = basecamp.nama;
             schools.forEach(s => {
@@ -533,34 +640,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 mode: 'mobil',
                 isWater: false
             });
-        } else if (p.id === 2) {
-            // Pekan 2: Kampar Kiri & Kuansing
-            let prevCoord = basecampCoord;
-            let prevName = basecamp.nama;
-            schools.forEach(s => {
-                legs.push({
-                    fromName: prevName,
-                    toName: s.nama,
-                    fromCoord: prevCoord,
-                    toCoord: [s.latitude, s.longitude],
-                    mode: 'mobil',
-                    isWater: false
-                });
-                prevCoord = [s.latitude, s.longitude];
-                prevName = s.nama;
-            });
-            legs.push({
-                fromName: prevName,
-                toName: basecamp.nama,
-                fromCoord: prevCoord,
-                toCoord: basecampCoord,
-                mode: 'mobil',
-                isWater: false
-            });
-        } else if (p.id === 3) {
-            // Pekan 3: Dumai & Pulau Rupat
-            const dumaiSchool = schools.find(s => !s.kabupaten.includes('Rupat')) || schools[0];
-            const rupatSchool = schools.find(s => s.kabupaten.includes('Rupat')) || schools[1] || dumaiSchool;
+        } else if (routeType === 'dumai_rupat') {
+            // Dumai & Pulau Rupat (Tol Permai + RORO KMP)
+            const dumaiSchool = schools.find(s => !s.kabupaten.includes('Rupat') && !s.kecamatan.includes('Rupat')) || schools[0];
+            const rupatSchool = schools.find(s => s.kabupaten.includes('Rupat') || s.kecamatan.includes('Rupat')) || schools[1] || dumaiSchool;
 
             // 1. Basecamp -> Sekolah Dumai (Tol Permai)
             legs.push({
@@ -627,32 +710,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 mode: 'mobil',
                 isWater: false
             });
-        } else if (p.id === 4) {
-            // Pekan 4: Rokan Hulu
-            let prevCoord = basecampCoord;
-            let prevName = basecamp.nama;
-            schools.forEach(s => {
-                legs.push({
-                    fromName: prevName,
-                    toName: s.nama,
-                    fromCoord: prevCoord,
-                    toCoord: [s.latitude, s.longitude],
-                    mode: 'mobil',
-                    isWater: false
-                });
-                prevCoord = [s.latitude, s.longitude];
-                prevName = s.nama;
-            });
-            legs.push({
-                fromName: prevName,
-                toName: basecamp.nama,
-                fromCoord: prevCoord,
-                toCoord: basecampCoord,
-                mode: 'mobil',
-                isWater: false
-            });
-        } else if (p.id === 5) {
-            // Pekan 5: Kepulauan Meranti
+        } else if (routeType === 'meranti') {
+            // Kepulauan Meranti (Buton + Speedboat + Pompong + Bentor)
             const tebingSchool = schools.find(s => s.kecamatan.includes('Tebing')) || schools[0];
             const rangsangSchool = schools.find(s => s.kecamatan.includes('Rangsang')) || schools[1] || tebingSchool;
 
@@ -748,8 +807,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 mode: 'mobil',
                 isWater: false
             });
-        } else if (p.id === 6) {
-            // Pekan 6: Indragiri Hilir / Mandah
+        } else if (routeType === 'inhil') {
+            // Indragiri Hilir / Mandah
             // 1. Basecamp -> Pelabuhan Tembilahan (Darat Lintas Timur)
             legs.push({
                 fromName: basecamp.nama,
@@ -812,8 +871,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 mode: 'mobil',
                 isWater: false
             });
-        } else if (p.id === 7 || p.id === 8) {
-            // Pekan 7 & 8: Pulau Bengkalis
+        } else if (routeType === 'bengkalis') {
+            // Pulau Bengkalis (Kota Bengkalis & Bantan/Muntai)
             // 1. Basecamp -> Pelabuhan Roro Sei Pakning (Tol Permai)
             legs.push({
                 fromName: basecamp.nama,
@@ -917,7 +976,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     iconAnchor: [14, 14]
                 });
 
-                const isWaterSchool = (p.id === 5 || p.id === 6 || p.id === 7 || p.id === 8 || (p.id === 3 && s.kabupaten.includes('Rupat')));
+                const isWaterSchool = (p.route_type === 'inhil' || p.route_type === 'meranti' || p.route_type === 'bengkalis' || (p.route_type === 'dumai_rupat' && (s.kabupaten.includes('Rupat') || s.kecamatan.includes('Rupat'))));
                 const transportBadgeHtml = isWaterSchool
                     ? `<span class="badge badge-warning text-dark"><i class="fas fa-ship mr-1"></i> ${p.moda}</span>`
                     : `<span class="badge badge-primary"><i class="fas fa-car-side mr-1"></i> ${p.moda}</span>`;
@@ -1037,8 +1096,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            const isWater = (p.id === 3 || p.id === 5 || p.id === 6 || p.id === 7 || p.id === 8);
+            const isWater = (p.route_type && p.route_type !== 'darat');
             const transportIconClass = isWater ? 'fa-ship text-warning' : 'fa-car-side text-primary';
+            const rabSubtotalHtml = p.rab
+                ? `<span class="badge badge-success ml-1" title="Estimasi RAB Pekan ${p.id}">${formatRupiah(p.rab.subtotal)}</span>`
+                : '';
 
             // Header Pekan
             const headerDiv = document.createElement('div');
@@ -1048,9 +1110,12 @@ document.addEventListener('DOMContentLoaded', function() {
             headerDiv.style.fontWeight = 'bold';
             headerDiv.style.fontSize = '12px';
             headerDiv.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
                     <span style="color: ${p.color};">${p.label}</span>
-                    <span class="badge badge-light border">${p.periode}</span>
+                    <div>
+                        <span class="badge badge-light border">${p.periode}</span>
+                        ${rabSubtotalHtml}
+                    </div>
                 </div>
                 <div style="font-weight: normal; font-size: 11px; color: #475569; margin-top: 3px;">
                     <i class="fas ${transportIconClass} mr-1"></i> ${p.moda}
@@ -1093,12 +1158,159 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    function renderRab(data, filterPekanId) {
+        if (!data || !data.pekan) return;
+        const cfg = data.rab_config || {};
+        const personil = cfg.jumlah_personil || 4;
+        const timNames = (cfg.tim_inti || []).join(', ');
+
+        document.getElementById('rabParamInfo').innerHTML =
+            `<strong>${personil} Personil Tim Inti</strong> (${timNames}) • ${cfg.golongan || 'Eselon IV / Gol. III-II-I'} • ` +
+            `Uang Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan Penuh ${formatRupiah(cfg.tarif_penginapan)}/malam • Transport Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
+
+        if (data.catatan_jadwal) {
+            document.getElementById('rabCatatanJadwal').innerHTML =
+                `<i class="fas fa-info-circle text-info mr-1"></i> <strong>Ketentuan Jadwal &amp; Anggaran:</strong> ${data.catatan_jadwal}`;
+        }
+
+        const filteredPekan = data.pekan.filter(p => filterPekanId === 'all' || String(p.id) === String(filterPekanId));
+        const tbody = document.getElementById('rabTableBody');
+        const tfoot = document.getElementById('rabTableFoot');
+        tbody.innerHTML = '';
+
+        let sumHari = 0, sumMalam = 0, sumHarian = 0, sumInap = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
+
+        filteredPekan.forEach(p => {
+            const r = p.rab || {};
+            const bbmTol = (r.bbm || 0) + (r.tol || 0);
+            const airLokal = (r.penyeberangan || 0) + (r.transport_lokal || 0);
+
+            sumHari += (r.hari_dinas || 0);
+            sumMalam += (r.malam_inap || 0);
+            sumHarian += (r.uang_harian || 0);
+            sumInap += (r.penginapan || 0);
+            sumBbmTol += bbmTol;
+            sumAirLokal += airLokal;
+            sumTotal += (r.subtotal || 0);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <span class="badge mr-1" style="background:${p.color}; color:#fff;">P${p.id}</span>
+                    <strong>${p.label.replace(/^Pekan \d+:\s*/, '')}</strong>
+                    <div class="text-muted" style="font-size:10px;">${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset</div>
+                </td>
+                <td>${p.periode}</td>
+                <td class="text-center"><strong>${r.hari_dinas || 0}</strong> hr / <strong>${r.malam_inap || 0}</strong> mlm</td>
+                <td class="text-right">${formatRupiah(r.uang_harian)}</td>
+                <td class="text-right">${formatRupiah(r.penginapan)}</td>
+                <td class="text-right">${formatRupiah(bbmTol)}</td>
+                <td class="text-right">${formatRupiah(airLokal)}</td>
+                <td class="text-right font-weight-bold text-success">${formatRupiah(r.subtotal)}</td>
+                <td class="text-muted" style="font-size:11px;">${r.ket_transport || '-'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const totalTransport = sumBbmTol + sumAirLokal;
+        tfoot.innerHTML = `
+            <tr>
+                <td colspan="2" class="text-right">TOTAL (${filteredPekan.length} Pekan Terpilih)</td>
+                <td class="text-center">${sumHari} hr / ${sumMalam} mlm</td>
+                <td class="text-right">${formatRupiah(sumHarian)}</td>
+                <td class="text-right">${formatRupiah(sumInap)}</td>
+                <td class="text-right">${formatRupiah(sumBbmTol)}</td>
+                <td class="text-right">${formatRupiah(sumAirLokal)}</td>
+                <td class="text-right text-success" style="font-size:13px;">${formatRupiah(sumTotal)}</td>
+                <td class="text-muted" style="font-size:11px;">Total Transport &amp; Logistik: ${formatRupiah(totalTransport)}</td>
+            </tr>
+        `;
+
+        document.getElementById('rabCardHarian').innerText = formatRupiah(sumHarian);
+        document.getElementById('rabCardHarianSub').innerText = `${personil} org × ${sumHari} hari (${personil * sumHari} OH)`;
+
+        document.getElementById('rabCardPenginapan').innerText = formatRupiah(sumInap);
+        document.getElementById('rabCardPenginapanSub').innerText = `${personil} org × ${sumMalam} malam (${personil * sumMalam} OH)`;
+
+        document.getElementById('rabCardTransport').innerText = formatRupiah(totalTransport);
+        document.getElementById('rabCardTransportSub').innerText = `BBM/Tol ${formatRupiah(sumBbmTol)} • Air/Lokal ${formatRupiah(sumAirLokal)}`;
+
+        document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
+        document.getElementById('rabCardGrandSub').innerText =
+            filterPekanId === 'all' ? `Total ${filteredPekan.length} Pekan (${personil} Tim Inti)` : `Filter Pekan ${filterPekanId} (${personil} Tim Inti)`;
+    }
+
+    function exportRabCsv() {
+        if (!allData || !allData.pekan) return;
+        const cfg = allData.rab_config || {};
+        const filteredPekan = allData.pekan.filter(p => currentFilteredPekan === 'all' || String(p.id) === String(currentFilteredPekan));
+
+        const rows = [
+            ['RAB PERJALANAN DINAS MONITORING & LABELISASI ASET BMN - SATKER PPS RIAU'],
+            ['Periode', allData.periode_global || '14 Des 2026 - 19 Feb 2027'],
+            ['Tim Pelaksana', `${cfg.jumlah_personil || 4} Orang Tim Inti (${(cfg.tim_inti || []).join(', ')})`],
+            ['Standar Biaya', `Uang Harian Rp ${cfg.tarif_harian || 370000}/OH | Penginapan Penuh Eselon IV Rp ${cfg.tarif_penginapan || 852000}/malam | Transport Lokal Rp ${cfg.tarif_transport_lokal || 99000}/OK`],
+            [],
+            ['Pekan', 'Wilayah / Koridor', 'Periode', 'Sekolah', 'Hari Dinas', 'Malam Inap', 'Uang Harian (Rp)', 'Penginapan (Rp)', 'BBM (Rp)', 'Tol (Rp)', 'Penyeberangan/Air (Rp)', 'Transport Lokal (Rp)', 'Subtotal RAB (Rp)', 'Keterangan Transportasi']
+        ];
+
+        let tHari = 0, tMalam = 0, tHarian = 0, tInap = 0, tBbm = 0, tTol = 0, tAir = 0, tLokal = 0, tSub = 0, tSek = 0;
+
+        filteredPekan.forEach(p => {
+            const r = p.rab || {};
+            tSek += (p.total_sekolah || 0);
+            tHari += (r.hari_dinas || 0);
+            tMalam += (r.malam_inap || 0);
+            tHarian += (r.uang_harian || 0);
+            tInap += (r.penginapan || 0);
+            tBbm += (r.bbm || 0);
+            tTol += (r.tol || 0);
+            tAir += (r.penyeberangan || 0);
+            tLokal += (r.transport_lokal || 0);
+            tSub += (r.subtotal || 0);
+
+            rows.push([
+                `Pekan ${p.id}`,
+                p.label,
+                p.periode,
+                p.total_sekolah,
+                r.hari_dinas || 0,
+                r.malam_inap || 0,
+                r.uang_harian || 0,
+                r.penginapan || 0,
+                r.bbm || 0,
+                r.tol || 0,
+                r.penyeberangan || 0,
+                r.transport_lokal || 0,
+                r.subtotal || 0,
+                r.ket_transport || ''
+            ]);
+        });
+
+        rows.push(['TOTAL', '', '', tSek, tHari, tMalam, tHarian, tInap, tBbm, tTol, tAir, tLokal, tSub, '']);
+
+        const csvContent = '\uFEFF' + rows.map(row =>
+            row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+        ).join('\r\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `RAB_Perjalanan_Labelisasi_BMN_Riau_${currentFilteredPekan === 'all' ? 'Semua_Pekan' : 'Pekan_' + currentFilteredPekan}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
     // Filter Change Event
     document.getElementById('selectPekan').addEventListener('change', function(e) {
         currentFilteredPekan = e.target.value;
         if (allData) {
             renderMapData(allData.pekan, currentFilteredPekan);
             renderTimeline(allData.pekan, currentFilteredPekan);
+            renderRab(allData, currentFilteredPekan);
         }
     });
 
@@ -1135,7 +1347,15 @@ document.addEventListener('DOMContentLoaded', function() {
         if (allData) {
             renderMapData(allData.pekan, 'all');
             renderTimeline(allData.pekan, 'all');
+            renderRab(allData, 'all');
         }
+    });
+
+    // Export RAB CSV & Print Buttons
+    document.getElementById('btnExportRabCsv').addEventListener('click', exportRabCsv);
+    document.getElementById('btnExportRabCsvTop').addEventListener('click', exportRabCsv);
+    document.getElementById('btnPrintRab').addEventListener('click', function() {
+        window.print();
     });
 });
 </script>

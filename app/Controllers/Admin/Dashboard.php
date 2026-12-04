@@ -818,116 +818,222 @@ class Dashboard extends BaseController
             ],
         ];
 
-        // Definisi 8 Pekan Perjalanan (Target Tuntas Sebelum Ramadan 1448 H)
+        // Ambil tarif SBM Provinsi Riau (kode 14) dari tabel master biaya (fallback ke standar SBM Riau)
+        $tarifHarian = 370000;
+        $tarifPenginapan = 852000;
+        $tarifTransportLokal = 99000;
+
+        if ($db->tableExists('mst_biaya_harian')) {
+            $rowHarian = $db->table('mst_biaya_harian')
+                ->where('provinsi_kode', '14')
+                ->get()
+                ->getRowArray();
+            if ($rowHarian && (int) ($rowHarian['luar_kota'] ?? 0) > 0) {
+                $tarifHarian = (int) $rowHarian['luar_kota'];
+            }
+        }
+        if ($db->tableExists('mst_biaya_penginapan')) {
+            $rowPenginapan = $db->table('mst_biaya_penginapan')
+                ->where('provinsi_kode', '14')
+                ->get()
+                ->getRowArray();
+            if ($rowPenginapan && (int) ($rowPenginapan['tarif_eselon4'] ?? 0) > 0) {
+                $tarifPenginapan = (int) $rowPenginapan['tarif_eselon4'];
+            }
+        }
+        if ($db->tableExists('mst_biaya_transportasi')) {
+            $rowTransport = $db->table('mst_biaya_transportasi')
+                ->where('provinsi_kode', '14')
+                ->get()
+                ->getRowArray();
+            if ($rowTransport && (int) ($rowTransport['besaran'] ?? 0) > 0) {
+                $tarifTransportLokal = (int) $rowTransport['besaran'];
+            }
+        }
+
+        // Komposisi Tim Inti BMN (4 Personil, Eselon IV / Gol. III-II-I)
+        $timInti = [
+            'Hendrick Bastiar',
+            'Agung Justika',
+            'Jefri Gusra',
+            'Imam Z.',
+        ];
+        $jumlahPersonil = count($timInti);
+
+        // Definisi 8 Pekan Perjalanan (Mulai Senin, 14 Des 2026 dari Indragiri Hilir; Ramadan tetap bekerja, tuntas sebelum Lebaran)
         $pekanConfig = [
             1 => [
-                'id'       => 1,
-                'label'    => 'Pekan 1: Kampar (PP Pekanbaru)',
-                'periode'  => '01 - 04 Des 2026',
-                'koridor'  => 'Tol Pekanbaru - Bangkinang (PP Hari yang Sama)',
-                'moda'     => 'Mobil Dinas via Jalan Tol',
-                'color'    => '#1E88E5',
-                'npsn_list' => [
-                    '60704423' => ['tgl' => 'Selasa, 01 Des 2026', 'aset' => 459, 'inap' => 'PP Pekanbaru'],
-                    '10499101' => ['tgl' => 'Rabu, 02 Des 2026', 'aset' => 326, 'inap' => 'PP Pekanbaru'],
-                    '10499119' => ['tgl' => 'Jumat, 04 Des 2026', 'aset' => 482, 'inap' => 'PP Pekanbaru'],
+                'id'           => 1,
+                'route_type'   => 'inhil',
+                'label'        => 'Pekan 1: Indragiri Hilir / Mandah (PHTC Riau 8)',
+                'periode'      => '14 - 17 Des 2026',
+                'koridor'      => 'Lintas Timur ke Tembilahan - Speedboat Muara Sungai ke Mandah',
+                'moda'         => 'Mobil Dinas ke Tembilahan + Speedboat Carter + Pompong',
+                'color'        => '#D81B60',
+                'hari_dinas'   => 4,
+                'malam_inap'   => 3,
+                'bbm'          => 900000,
+                'tol'          => 0,
+                'penyeberangan'=> 3000000,
+                'lokal_kali'   => 2,
+                'ket_transport'=> 'BBM Pku-Tembilahan PP (Rp 900rb), Carter Speedboat Tembilahan-Mandah PP (Rp 2,5jt), Pompong lokal (Rp 400rb), Parkir inap (Rp 100rb), Transport lokal 2 hari',
+                'npsn_list'    => [
+                    '60704328' => ['tgl' => 'Selasa, 15 Des 2026', 'aset' => 635, 'inap' => 'Inap Mandah / Tembilahan'],
+                    '10310974' => ['tgl' => 'Rabu, 16 Des 2026', 'aset' => 634, 'inap' => 'Inap Kota Tembilahan'],
                 ],
             ],
             2 => [
-                'id'       => 2,
-                'label'    => 'Pekan 2: Kampar Kiri & Kuantan Singingi',
-                'periode'  => '08 - 12 Des 2026',
-                'koridor'  => 'Lintas Tengah (Lipat Kain - Singingi)',
-                'moda'     => 'Mobil Dinas Operasional',
-                'color'    => '#43A047',
-                'npsn_list' => [
-                    '10499113' => ['tgl' => 'Senin, 08 Des 2026', 'aset' => 573, 'inap' => 'Inap Teluk Kuantan'],
-                    '69993794' => ['tgl' => 'Selasa, 09 Des 2026', 'aset' => 500, 'inap' => 'Inap Teluk Kuantan'],
+                'id'           => 2,
+                'route_type'   => 'darat',
+                'label'        => 'Pekan 2: Kampar (Tol Bangkinang - PP)',
+                'periode'      => '06 - 08 Jan 2027',
+                'koridor'      => 'Tol Pekanbaru - Bangkinang (PP Hari yang Sama, Pasca Isra Mikraj)',
+                'moda'         => 'Mobil Dinas via Jalan Tol (PP)',
+                'color'        => '#1E88E5',
+                'hari_dinas'   => 3,
+                'malam_inap'   => 0,
+                'bbm'          => 550000,
+                'tol'          => 210000,
+                'penyeberangan'=> 0,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM 3x PP Pekanbaru-Kampar (Rp 550rb), Tol Pekanbaru-Bangkinang 3x PP (Rp 210rb), Tanpa Menginap',
+                'npsn_list'    => [
+                    '60704423' => ['tgl' => 'Rabu, 06 Jan 2027', 'aset' => 459, 'inap' => 'PP Pekanbaru'],
+                    '10499101' => ['tgl' => 'Kamis, 07 Jan 2027', 'aset' => 326, 'inap' => 'PP Pekanbaru'],
+                    '10499119' => ['tgl' => 'Jumat, 08 Jan 2027', 'aset' => 482, 'inap' => 'PP Pekanbaru'],
                 ],
             ],
             3 => [
-                'id'       => 3,
-                'label'    => 'Pekan 3: Dumai & Pulau Rupat',
-                'periode'  => '15 - 19 Des 2026',
-                'koridor'  => 'Tol Permai & Kapal RORO Dumai - P. Rupat',
-                'moda'     => 'Mobil Dinas + Kapal RORO KMP',
-                'color'    => '#FB8C00',
-                'npsn_list' => [
-                    '60704559' => ['tgl' => 'Selasa, 16 Des 2026', 'aset' => 500, 'inap' => 'Inap Kota Dumai'],
-                    '69725370' => ['tgl' => 'Rabu, 17 Des 2026', 'aset' => 500, 'inap' => 'Inap Pulau Rupat'],
+                'id'           => 3,
+                'route_type'   => 'meranti',
+                'label'        => 'Pekan 3: Kepulauan Meranti (PHTC Riau 8 Tuntas)',
+                'periode'      => '11 - 14 Jan 2027',
+                'koridor'      => 'Pelabuhan Buton - Speedboat ke Selatpanjang - Pompong Rangsang',
+                'moda'         => 'Mobil ke Buton + Speedboat + Pompong + Bentor',
+                'color'        => '#00ACC1',
+                'hari_dinas'   => 4,
+                'malam_inap'   => 3,
+                'bbm'          => 500000,
+                'tol'          => 0,
+                'penyeberangan'=> 1600000,
+                'lokal_kali'   => 2,
+                'ket_transport'=> 'BBM Pku-Buton PP (Rp 500rb), Tiket Speedboat 4 org PP (Rp 1,2jt), Pompong Rangsang PP (Rp 300rb), Parkir inap Buton (Rp 100rb), Bentor/Lokal 2 hari',
+                'npsn_list'    => [
+                    '60725148' => ['tgl' => 'Selasa, 12 Jan 2027', 'aset' => 635, 'inap' => 'Inap Selatpanjang'],
+                    '69994792' => ['tgl' => 'Rabu, 13 Jan 2027', 'aset' => 634, 'inap' => 'Inap Selatpanjang'],
                 ],
             ],
             4 => [
-                'id'       => 4,
-                'label'    => 'Pekan 4: Rokan Hulu',
-                'periode'  => '06 - 08 Jan 2027',
-                'koridor'  => 'Lintas Petapahan - Ujung Batu - Pasir Pengaraian',
-                'moda'     => 'Mobil Dinas Operasional',
-                'color'    => '#8E24AA',
-                'npsn_list' => [
-                    '10499209' => ['tgl' => 'Rabu, 06 Jan 2027', 'aset' => 376, 'inap' => 'Inap Pasir Pengaraian'],
-                    '69994814' => ['tgl' => 'Kamis, 07 Jan 2027', 'aset' => 630, 'inap' => 'Inap Ujung Batu / Duri'],
+                'id'           => 4,
+                'route_type'   => 'darat',
+                'label'        => 'Pekan 4: Kampar Kiri & Kuantan Singingi',
+                'periode'      => '18 - 20 Jan 2027',
+                'koridor'      => 'Lintas Tengah (Lipat Kain - Teluk Kuantan - Singingi)',
+                'moda'         => 'Mobil Dinas Operasional',
+                'color'        => '#43A047',
+                'hari_dinas'   => 3,
+                'malam_inap'   => 2,
+                'bbm'          => 550000,
+                'tol'          => 0,
+                'penyeberangan'=> 0,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM Mobil Dinas Lintas Tengah Pekanbaru - Kampar Kiri - Teluk Kuantan PP (Rp 550rb)',
+                'npsn_list'    => [
+                    '10499113' => ['tgl' => 'Senin, 18 Jan 2027', 'aset' => 573, 'inap' => 'Inap Teluk Kuantan'],
+                    '69993794' => ['tgl' => 'Selasa, 19 Jan 2027', 'aset' => 500, 'inap' => 'Inap Teluk Kuantan'],
                 ],
             ],
             5 => [
-                'id'       => 5,
-                'label'    => 'Pekan 5: Kepulauan Meranti (PHTC Riau 8)',
-                'periode'  => '11 - 15 Jan 2027',
-                'koridor'  => 'Pelabuhan Buton - Speedboat ke Selatpanjang - Pompong Rangsang',
-                'moda'     => 'Mobil ke Buton + Speedboat + Pompong + Bentor',
-                'color'    => '#00ACC1',
-                'npsn_list' => [
-                    '60725148' => ['tgl' => 'Senin-Selasa, 11-12 Jan 2027', 'aset' => 635, 'inap' => 'Inap Selatpanjang'],
-                    '69994792' => ['tgl' => 'Selasa, 12 Jan 2027', 'aset' => 634, 'inap' => 'Inap Selatpanjang'],
+                'id'           => 5,
+                'route_type'   => 'darat',
+                'label'        => 'Pekan 5: Rokan Hulu (PHTC Riau 2 Tuntas)',
+                'periode'      => '25 - 28 Jan 2027',
+                'koridor'      => 'Lintas Petapahan - Ujung Batu - Pasir Pengaraian - Tambusai',
+                'moda'         => 'Mobil Dinas Operasional',
+                'color'        => '#8E24AA',
+                'hari_dinas'   => 4,
+                'malam_inap'   => 3,
+                'bbm'          => 700000,
+                'tol'          => 0,
+                'penyeberangan'=> 0,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM Mobil Dinas Pekanbaru - Pasir Pengaraian - Kepenuhan - Tambusai Utara PP (Rp 700rb)',
+                'npsn_list'    => [
+                    '10499209' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 376, 'inap' => 'Inap Pasir Pengaraian'],
+                    '69994814' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 630, 'inap' => 'Inap Ujung Batu / Pasir Pengaraian'],
                 ],
             ],
             6 => [
-                'id'       => 6,
-                'label'    => 'Pekan 6: Indragiri Hilir / Mandah (PHTC Riau 8)',
-                'periode'  => '18 - 22 Jan 2027',
-                'koridor'  => 'Lintas Timur ke Tembilahan - Speedboat Muara Sungai ke Mandah',
-                'moda'     => 'Mobil Dinas ke Tembilahan + Speedboat Carter',
-                'color'    => '#D81B60',
-                'npsn_list' => [
-                    '60704328' => ['tgl' => 'Selasa, 19 Jan 2027', 'aset' => 635, 'inap' => 'Inap Mandah / Tembilahan'],
-                    '10310974' => ['tgl' => 'Rabu, 20 Jan 2027', 'aset' => 634, 'inap' => 'Inap Kota Tembilahan'],
+                'id'           => 6,
+                'route_type'   => 'dumai_rupat',
+                'label'        => 'Pekan 6: Dumai & Pulau Rupat (Tol & RORO)',
+                'periode'      => '01 - 04 Feb 2027',
+                'koridor'      => 'Tol Permai & Kapal RORO Dumai - P. Rupat (Selesai Sebelum Imlek)',
+                'moda'         => 'Mobil Dinas + Kapal RORO KMP',
+                'color'        => '#FB8C00',
+                'hari_dinas'   => 4,
+                'malam_inap'   => 3,
+                'bbm'          => 650000,
+                'tol'          => 350000,
+                'penyeberangan'=> 300000,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM Pku-Dumai-Rupat PP (Rp 650rb), Tol Permai PP (Rp 350rb), Tiket RORO KMP Dumai-Tanjung Kapal PP (Rp 300rb)',
+                'npsn_list'    => [
+                    '60704559' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Dumai'],
+                    '69725370' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 500, 'inap' => 'Inap Pulau Rupat / Dumai'],
                 ],
             ],
             7 => [
-                'id'       => 7,
-                'label'    => 'Pekan 7: Pulau Bengkalis Bagian 1 (Kota Bengkalis)',
-                'periode'  => '25 - 29 Jan 2027',
-                'koridor'  => 'Tol Permai - Roro Sungai Pakning ke Air Putih Bengkalis',
-                'moda'     => 'Mobil Dinas Masuk Kapal RORO KMP',
-                'color'    => '#3949AB',
-                'npsn_list' => [
-                    '60725197' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730135' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730128' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725477' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730134' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730133' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725478' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
+                'id'           => 7,
+                'route_type'   => 'bengkalis',
+                'label'        => 'Pekan 7: Pulau Bengkalis Bag. 1 (Kota Bengkalis)',
+                'periode'      => '08 - 12 Feb 2027',
+                'koridor'      => 'Tol Permai - RORO Sungai Pakning ke Air Putih Bengkalis (Awal Ramadan)',
+                'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
+                'color'        => '#3949AB',
+                'hari_dinas'   => 5,
+                'malam_inap'   => 4,
+                'bbm'          => 700000,
+                'tol'          => 250000,
+                'penyeberangan'=> 300000,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM Pku-Pakning-Kota Bengkalis PP (Rp 700rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
+                'npsn_list'    => [
+                    '60725197' => ['tgl' => 'Selasa, 09 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730135' => ['tgl' => 'Selasa, 09 Feb 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730128' => ['tgl' => 'Rabu, 10 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725477' => ['tgl' => 'Rabu, 10 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730134' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730133' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725478' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
                 ],
             ],
             8 => [
-                'id'       => 8,
-                'label'    => 'Pekan 8: Pulau Bengkalis Bagian 2 (Bantan & Muntai)',
-                'periode'  => '01 - 04 Feb 2027',
-                'koridor'  => 'Pulau Bengkalis - Selatbaru - Bantan - Komplek Muntai (TUNTAS PRA-RAMADAN)',
-                'moda'     => 'Mobil Dinas Operasional di Pulau',
-                'color'    => '#E53935',
-                'npsn_list' => [
-                    '60725101' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '60725151' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725480' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730126' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60729635' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730125' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725290' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730132' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730131' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725486' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                'id'           => 8,
+                'route_type'   => 'bengkalis',
+                'label'        => 'Pekan 8: Pulau Bengkalis Bag. 2 (Bantan & Muntai)',
+                'periode'      => '15 - 19 Feb 2027',
+                'koridor'      => 'Pulau Bengkalis - Selatbaru - Bantan - Komplek Muntai (TUNTAS PRA-LEBARAN)',
+                'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
+                'color'        => '#E53935',
+                'hari_dinas'   => 5,
+                'malam_inap'   => 4,
+                'bbm'          => 750000,
+                'tol'          => 250000,
+                'penyeberangan'=> 300000,
+                'lokal_kali'   => 0,
+                'ket_transport'=> 'BBM Pku-Pakning-Bantan-Muntai PP (Rp 750rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
+                'npsn_list'    => [
+                    '60725101' => ['tgl' => 'Selasa, 16 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '60725151' => ['tgl' => 'Selasa, 16 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725480' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730126' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60729635' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730125' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725290' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730132' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730131' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725486' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
                 ],
             ],
         ];
@@ -950,10 +1056,23 @@ class Dashboard extends BaseController
             $sekolahByNpsn[$row['npsn']] = $row;
         }
 
-        // Susun data per pekan
+        // Susun data per pekan & hitung RAB
         $pekanData = [];
         $totalAsetAll = 0;
         $totalSekolahAll = 0;
+
+        $rabTotals = [
+            'total_hari'          => 0,
+            'total_malam'         => 0,
+            'total_uang_harian'   => 0,
+            'total_penginapan'    => 0,
+            'total_bbm'           => 0,
+            'total_tol'           => 0,
+            'total_penyeberangan' => 0,
+            'total_lokal'         => 0,
+            'total_transport'     => 0,
+            'grand_total'         => 0,
+        ];
 
         foreach ($pekanConfig as $pId => $p) {
             $sekolahs = [];
@@ -973,25 +1092,49 @@ class Dashboard extends BaseController
 
                 $pekanAset += $meta['aset'];
                 $sekolahs[] = [
-                    'npsn'        => $npsn,
-                    'nama'        => $dbSekolah['nama'],
-                    'kabupaten'   => $dbSekolah['kabupaten'],
-                    'kecamatan'   => $dbSekolah['kecamatan'],
-                    'paket_id'    => (int) $dbSekolah['paket_id'],
-                    'nama_paket'  => $dbSekolah['nama_paket'] ?? ('PHTC Riau ' . $dbSekolah['paket_id']),
-                    'latitude'    => $lat,
-                    'longitude'   => $lng,
-                    'jadwal_tgl'  => $meta['tgl'],
+                    'npsn'          => $npsn,
+                    'nama'          => $dbSekolah['nama'],
+                    'kabupaten'     => $dbSekolah['kabupaten'],
+                    'kecamatan'     => $dbSekolah['kecamatan'],
+                    'paket_id'      => (int) $dbSekolah['paket_id'],
+                    'nama_paket'    => $dbSekolah['nama_paket'] ?? ('PHTC Riau ' . $dbSekolah['paket_id']),
+                    'latitude'      => $lat,
+                    'longitude'     => $lng,
+                    'jadwal_tgl'    => $meta['tgl'],
                     'estimasi_aset' => $meta['aset'],
-                    'status_inap' => $meta['inap'],
+                    'status_inap'   => $meta['inap'],
                 ];
             }
 
             $totalAsetAll += $pekanAset;
             $totalSekolahAll += count($sekolahs);
 
+            // Kalkulasi RAB per Pekan (4 Personil Tim Inti, Eselon IV / Gol. III-II-I)
+            $hariDinas     = (int) $p['hari_dinas'];
+            $malamInap     = (int) $p['malam_inap'];
+            $uangHarian    = $jumlahPersonil * $hariDinas * $tarifHarian;
+            $penginapan    = $jumlahPersonil * $malamInap * $tarifPenginapan;
+            $bbm           = (int) $p['bbm'];
+            $tol           = (int) $p['tol'];
+            $penyeberangan = (int) $p['penyeberangan'];
+            $transportLokal = $jumlahPersonil * (int) $p['lokal_kali'] * $tarifTransportLokal;
+            $totalTransport = $bbm + $tol + $penyeberangan + $transportLokal;
+            $subtotalPekan  = $uangHarian + $penginapan + $totalTransport;
+
+            $rabTotals['total_hari']          += $hariDinas;
+            $rabTotals['total_malam']         += $malamInap;
+            $rabTotals['total_uang_harian']   += $uangHarian;
+            $rabTotals['total_penginapan']    += $penginapan;
+            $rabTotals['total_bbm']           += $bbm;
+            $rabTotals['total_tol']           += $tol;
+            $rabTotals['total_penyeberangan'] += $penyeberangan;
+            $rabTotals['total_lokal']         += $transportLokal;
+            $rabTotals['total_transport']     += $totalTransport;
+            $rabTotals['grand_total']         += $subtotalPekan;
+
             $pekanData[] = [
                 'id'            => $pId,
+                'route_type'    => $p['route_type'],
                 'label'         => $p['label'],
                 'periode'       => $p['periode'],
                 'koridor'       => $p['koridor'],
@@ -1000,6 +1143,19 @@ class Dashboard extends BaseController
                 'total_sekolah' => count($sekolahs),
                 'total_aset'    => $pekanAset,
                 'sekolah'       => $sekolahs,
+                'rab'           => [
+                    'hari_dinas'     => $hariDinas,
+                    'malam_inap'     => $malamInap,
+                    'uang_harian'    => $uangHarian,
+                    'penginapan'     => $penginapan,
+                    'bbm'            => $bbm,
+                    'tol'            => $tol,
+                    'penyeberangan'  => $penyeberangan,
+                    'transport_lokal'=> $transportLokal,
+                    'total_transport'=> $totalTransport,
+                    'subtotal'       => $subtotalPekan,
+                    'ket_transport'  => $p['ket_transport'],
+                ],
             ];
         }
 
@@ -1007,9 +1163,21 @@ class Dashboard extends BaseController
             'status'         => 'ok',
             'basecamp'       => $basecamp,
             'transit_hubs'   => $transitHubs,
+            'periode_global' => '14 Des 2026 – 19 Feb 2027',
+            'catatan_jadwal' => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; jeda tutup buku 21 Des 2026 – 3 Jan 2027 & Isra Mikraj 5 Jan 2027; Ramadan tetap bekerja; tuntas sebelum Lebaran 1448 H.',
             'total_pekan'    => count($pekanData),
             'total_sekolah'  => $totalSekolahAll,
             'total_aset'     => $totalAsetAll,
+            'rab_config'     => [
+                'jumlah_personil'       => $jumlahPersonil,
+                'tim_inti'              => $timInti,
+                'golongan'              => 'Eselon IV / Gol. III-II-I',
+                'tarif_harian'          => $tarifHarian,
+                'tarif_penginapan'      => $tarifPenginapan,
+                'tarif_transport_lokal' => $tarifTransportLokal,
+                'metode_penginapan'     => 'Penuh sesuai Pagu SBM Provinsi Riau (Hotel/At Cost Maksimal)',
+            ],
+            'rab_summary'    => $rabTotals,
             'pekan'          => $pekanData,
         ]);
     }
