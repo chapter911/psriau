@@ -248,15 +248,15 @@
                                 <span class="font-weight-bold mr-2 text-dark"><i class="fas fa-info-circle text-primary mr-1"></i> Legenda Moda Transportasi:</span>
                                 <span class="mr-3">
                                     <span class="legend-indicator" style="background: #1e40af;"></span>
-                                    <i class="fas fa-car-side text-primary mr-1"></i> <strong>Jalur Darat / Tol</strong> (Mobil Dinas)
+                                    <i class="fas fa-car-side text-primary mr-1"></i> <strong>Jalur Darat / Tol</strong> (Kendaraan Sewa)
                                 </span>
                                 <span class="mr-3">
                                     <span class="legend-indicator" style="background: #c2410c; border-top: 2px dashed #c2410c; height: 0;"></span>
-                                    <i class="fas fa-ship text-warning mr-1"></i> <strong>Kapal RORO KMP</strong> (Mobil Masuk Kapal)
+                                    <i class="fas fa-ship text-warning mr-1"></i> <strong>Kapal RORO KMP</strong> (Kendaraan Masuk Kapal)
                                 </span>
                                 <span class="mr-3">
                                     <span class="legend-indicator" style="background: #0e7490; border-top: 2px dotted #0e7490; height: 0;"></span>
-                                    <i class="fas fa-water text-info mr-1"></i> <strong>Speedboat / Pompong</strong> (Mobil Dititip di Pelabuhan)
+                                    <i class="fas fa-water text-info mr-1"></i> <strong>Speedboat</strong> (Penyeberangan Perairan)
                                 </span>
                             </div>
                             <div class="text-muted">
@@ -292,6 +292,9 @@
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap" style="gap: 6px;">
+                    <button type="button" class="btn btn-warning btn-sm font-weight-bold" id="btnOpenGlobalRabModal" title="Edit Tarif SBM, Jumlah Personil, Kamar & Tarif Sewa Kendaraan">
+                        <i class="fas fa-sliders-h mr-1"></i> Pengaturan RAB
+                    </button>
                     <div class="btn-group btn-group-sm" role="group" aria-label="Orientasi Export RAB">
                         <button type="button" class="btn btn-dark active js-orient-btn" data-orientation="landscape" title="Export Landscape A4">
                             <i class="fas fa-arrows-alt-h mr-1"></i> Landscape
@@ -334,9 +337,9 @@
                     </div>
                     <div class="col-md-3 col-6 mb-2">
                         <div class="p-2 border rounded bg-light h-100">
-                            <div class="small text-muted">Transport &amp; Logistik</div>
+                            <div class="small text-muted">Transport &amp; Sewa Kendaraan</div>
                             <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardTransport">Rp 0</div>
-                            <div class="small text-muted" id="rabCardTransportSub">BBM, Tol, RORO, Speedboat, Lokal</div>
+                            <div class="small text-muted" id="rabCardTransportSub">Sewa Kendaraan, BBM, Tol, Speedboat/RORO</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-6 mb-2">
@@ -353,19 +356,21 @@
                     <table class="table table-sm table-bordered table-hover mb-0" style="font-size: 12px;">
                         <thead class="thead-light">
                             <tr>
-                                <th style="min-width: 190px;">Pekan &amp; Wilayah</th>
-                                <th style="min-width: 115px;">Periode</th>
+                                <th style="min-width: 175px;">Pekan &amp; Wilayah</th>
+                                <th style="min-width: 110px;">Periode</th>
                                 <th class="text-center" style="width: 75px;">Hari / Malam</th>
-                                <th class="text-right" style="min-width: 110px;">Uang Harian</th>
-                                <th class="text-right" style="min-width: 110px;">Penginapan</th>
-                                <th class="text-right" style="min-width: 95px;">BBM &amp; Tol</th>
-                                <th class="text-right" style="min-width: 110px;">Air &amp; Lokal</th>
-                                <th class="text-right" style="min-width: 120px;">Subtotal RAB</th>
-                                <th style="min-width: 220px;">Rincian Transportasi &amp; Logistik</th>
+                                <th class="text-right" style="min-width: 100px;">Uang Harian</th>
+                                <th class="text-right" style="min-width: 100px;">Penginapan</th>
+                                <th class="text-right" style="min-width: 105px;">Sewa Kendaraan</th>
+                                <th class="text-right" style="min-width: 90px;">BBM &amp; Tol</th>
+                                <th class="text-right" style="min-width: 105px;">Speedboat / RORO</th>
+                                <th class="text-right" style="min-width: 110px;">Subtotal RAB</th>
+                                <th style="min-width: 200px;">Rincian Transportasi &amp; Logistik</th>
+                                <th class="text-center" style="width: 65px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="rabTableBody">
-                            <tr><td colspan="9" class="text-center text-muted py-3">Memuat rincian RAB...</td></tr>
+                            <tr><td colspan="11" class="text-center text-muted py-3">Memuat rincian RAB...</td></tr>
                         </tbody>
                         <tfoot id="rabTableFoot" class="font-weight-bold" style="background: #f8fafc;">
                         </tfoot>
@@ -414,6 +419,154 @@
                 </div>
                 <iframe id="iframePreviewPdf" title="Preview PDF Jadwal dan RAB" style="width: 100%; height: 100%; border: 0; display: block;"></iframe>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Rincian Jadwal & RAB per Pekan -->
+<div class="modal fade" id="modalEditPekanRab" tabindex="-1" role="dialog" aria-labelledby="modalEditPekanRabLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <form id="formEditPekanRab">
+                <div class="modal-header py-2 px-3 bg-light">
+                    <h6 class="modal-title font-weight-bold text-dark" id="modalEditPekanRabLabel">
+                        <i class="fas fa-edit text-primary mr-1"></i> Edit Jadwal &amp; Rincian RAB Pekan
+                    </h6>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" name="mode" value="pekan">
+                    <input type="hidden" name="pekan_id" id="editPekanId">
+
+                    <div class="alert alert-info py-2 px-3 small mb-3" id="editPekanHeaderInfo">
+                        Memuat info pekan...
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold mb-1">Periode Tanggal</label>
+                            <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="mis. 14 - 17 Des 2026" required>
+                        </div>
+                        <div class="form-group col-md-2 col-4">
+                            <label class="small font-weight-bold mb-1">Hari Dinas</label>
+                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
+                        </div>
+                        <div class="form-group col-md-3 col-4">
+                            <label class="small font-weight-bold mb-1">Malam Inap</label>
+                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
+                        </div>
+                        <div class="form-group col-md-3 col-4">
+                            <label class="small font-weight-bold mb-1">Hari Sewa Kendaraan</label>
+                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">BBM (Rp)</label>
+                            <input type="number" min="0" step="10000" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" required>
+                        </div>
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">Tol (Rp)</label>
+                            <input type="number" min="0" step="10000" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" required>
+                        </div>
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">Speedboat / RORO (Rp)</label>
+                            <input type="number" min="0" step="50000" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" required>
+                        </div>
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">Transport Lokal (Kali/Org)</label>
+                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Keterangan Rincian Transportasi &amp; Logistik</label>
+                        <textarea class="form-control form-control-sm" rows="2" name="ket_transport" id="editPekanKet"></textarea>
+                    </div>
+
+                    <div class="p-2 border rounded bg-light small d-flex flex-wrap justify-content-between align-items-center" id="editPekanLivePreview">
+                        <span>Estimasi Subtotal Pekan Ini:</span>
+                        <strong class="text-success" style="font-size: 1rem;" id="editPekanLiveTotal">Rp 0</strong>
+                    </div>
+                </div>
+                <div class="modal-footer py-2 px-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnSavePekanRab">
+                        <i class="fas fa-save mr-1"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pengaturan Global RAB (Tarif SBM, Personil, Kamar, Tarif Sewa Kendaraan) -->
+<div class="modal fade" id="modalEditGlobalRab" tabindex="-1" role="dialog" aria-labelledby="modalEditGlobalRabLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <form id="formEditGlobalRab">
+                <div class="modal-header py-2 px-3 bg-light">
+                    <h6 class="modal-title font-weight-bold text-dark" id="modalEditGlobalRabLabel">
+                        <i class="fas fa-sliders-h text-warning mr-1"></i> Pengaturan Global RAB &amp; Standar Tarif
+                    </h6>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" name="mode" value="global">
+
+                    <div class="form-row">
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">Jumlah Personil</label>
+                            <input type="number" min="1" class="form-control form-control-sm" name="jumlah_personil" id="editGlobalPersonil" required>
+                        </div>
+                        <div class="form-group col-md-3 col-6">
+                            <label class="small font-weight-bold mb-1">Jumlah Kamar / Malam</label>
+                            <input type="number" min="1" class="form-control form-control-sm" name="jumlah_kamar" id="editGlobalKamar" required>
+                            <small class="text-muted">Mis. 4 org = 2 kamar</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold mb-1">Tarif Sewa Kendaraan / Hari (Rp)</label>
+                            <input type="number" min="0" step="50000" class="form-control form-control-sm" name="tarif_sewa_kendaraan" id="editGlobalSewa" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold mb-1">Uang Harian / OH (Rp)</label>
+                            <input type="number" min="0" step="10000" class="form-control form-control-sm" name="tarif_harian" id="editGlobalHarian" required>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold mb-1">Penginapan / Kamar / Mlm (Rp)</label>
+                            <input type="number" min="0" step="10000" class="form-control form-control-sm" name="tarif_penginapan" id="editGlobalPenginapan" required>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold mb-1">Transport Lokal / OK (Rp)</label>
+                            <input type="number" min="0" step="5000" class="form-control form-control-sm" name="tarif_transport_lokal" id="editGlobalLokal" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold mb-1">Daftar Nama Tim Pelaksana (pisahkan dengan koma)</label>
+                        <input type="text" class="form-control form-control-sm" name="tim_inti" id="editGlobalTim" placeholder="Hendrick Bastiar, Agung Justika, Jefri Gusra, Imam Z.">
+                    </div>
+                </div>
+                <div class="modal-footer py-2 px-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="btnResetRabDefault">
+                        <i class="fas fa-history mr-1"></i> Reset ke Default
+                    </button>
+                    <div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm mr-1" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnSaveGlobalRab">
+                            <i class="fas fa-save mr-1"></i> Simpan Pengaturan
+                        </button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -1132,12 +1285,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     let pillIcon = 'fa-ship';
                     let pillText = 'Kapal RORO';
 
-                    if (leg.mode === 'speedboat') {
+                    if (leg.mode === 'speedboat' || leg.mode === 'pompong') {
                         pillIcon = 'fa-ferry';
                         pillText = 'Speedboat';
-                    } else if (leg.mode === 'pompong') {
-                        pillIcon = 'fa-water';
-                        pillText = 'Pompong';
                     }
 
                     const shipPillIcon = L.divIcon({
@@ -1165,7 +1315,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     roadLine.bindTooltip(`🚗 Jalur Darat: ${leg.fromName} ➔ ${leg.toName}`, { sticky: true });
                     routesLayer.addLayer(roadLine);
 
-                    // Pasang Ikon Mobil / Motor di tengah rute jika ruas signifikan
+                    // Pasang Ikon Kendaraan di tengah rute jika ruas signifikan
                     if (roadCoords.length > 5 || (!followRoads && Math.hypot(leg.fromCoord[0] - leg.toCoord[0], leg.fromCoord[1] - leg.toCoord[1]) > 0.1)) {
                         const midIndex = Math.floor(roadCoords.length / 2);
                         const midPoint = roadCoords[midIndex];
@@ -1173,12 +1323,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         const isBentor = (leg.mode === 'bentor');
                         const carPillIcon = L.divIcon({
                             className: 'transport-pill-wrapper',
-                            html: `<div class="transport-pill-icon transport-pill-car"><i class="fas ${isBentor ? 'fa-motorcycle' : 'fa-car-side'}"></i> ${isBentor ? 'Bentor / Motor' : 'Mobil Dinas'}</div>`,
-                            iconSize: [105, 24],
-                            iconAnchor: [52, 12]
+                            html: `<div class="transport-pill-icon transport-pill-car"><i class="fas ${isBentor ? 'fa-motorcycle' : 'fa-car-side'}"></i> ${isBentor ? 'Transport Lokal' : 'Kendaraan Sewa'}</div>`,
+                            iconSize: [115, 24],
+                            iconAnchor: [57, 12]
                         });
                         const carMarker = L.marker(midPoint, { icon: carPillIcon })
-                            .bindPopup(`<strong>Rute Jalan Darat</strong><br>Moda: ${isBentor ? 'Bentor / Sepeda Motor Lokal' : 'Mobil Operasional Satker'}<br>Dari: ${leg.fromName}<br>Menuju: ${leg.toName}`);
+                            .bindPopup(`<strong>Rute Jalan Darat</strong><br>Moda: ${isBentor ? 'Transport Lokal' : 'Kendaraan Sewa'}<br>Dari: ${leg.fromName}<br>Menuju: ${leg.toName}`);
                         badgesLayer.addLayer(carMarker);
                     }
                 }
@@ -1260,6 +1410,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    const csrfTokenName = '<?= csrf_token(); ?>';
+    let csrfTokenValue = <?= json_encode(csrf_hash(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+    const rabSaveUrl = '<?= site_url("admin/dashboard/map-perjalanan-rab-save"); ?>';
+    const rabResetUrl = '<?= site_url("admin/dashboard/map-perjalanan-rab-reset"); ?>';
+
     function renderRab(data, filteredPekan) {
         if (!data || !data.pekan) return;
         const cfg = data.rab_config || {};
@@ -1268,8 +1423,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const timNames = (cfg.tim_inti || []).join(', ');
 
         document.getElementById('rabParamInfo').innerHTML =
-            `<strong>${personil} Personil Tim Inti</strong> (${timNames}) • ${cfg.golongan || 'Eselon IV / Gol. III-II-I'} • ` +
-            `Uang Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan ${formatRupiah(cfg.tarif_penginapan)}/kamar/malam (2 org/1 kamar = ${kamar} kamar) • Transport Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
+            `<strong>${personil} Personil</strong> (${timNames}) • ` +
+            `Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan ${formatRupiah(cfg.tarif_penginapan)}/kmr/mlm (${kamar} kmr) • ` +
+            `Sewa Kendaraan ${formatRupiah(cfg.tarif_sewa_kendaraan)}/hr • Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
 
         if (data.catatan_jadwal) {
             document.getElementById('rabCatatanJadwal').innerHTML =
@@ -1280,7 +1436,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const tfoot = document.getElementById('rabTableFoot');
         tbody.innerHTML = '';
 
-        let sumHari = 0, sumMalam = 0, sumHarian = 0, sumInap = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
+        let sumHari = 0, sumMalam = 0, sumHariSewa = 0, sumHarian = 0, sumInap = 0, sumSewa = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
 
         filteredPekan.forEach(p => {
             const r = p.rab || {};
@@ -1289,8 +1445,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
             sumHari += (r.hari_dinas || 0);
             sumMalam += (r.malam_inap || 0);
+            sumHariSewa += (r.hari_sewa || 0);
             sumHarian += (r.uang_harian || 0);
             sumInap += (r.penginapan || 0);
+            sumSewa += (r.sewa_kendaraan || 0);
             sumBbmTol += bbmTol;
             sumAirLokal += airLokal;
             sumTotal += (r.subtotal || 0);
@@ -1306,25 +1464,35 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td class="text-center"><strong>${r.hari_dinas || 0}</strong> hr / <strong>${r.malam_inap || 0}</strong> mlm</td>
                 <td class="text-right">${formatRupiah(r.uang_harian)}</td>
                 <td class="text-right">${formatRupiah(r.penginapan)}</td>
+                <td class="text-right">
+                    ${formatRupiah(r.sewa_kendaraan)}
+                    <div class="text-muted" style="font-size:10px;">${r.hari_sewa || 0} hari</div>
+                </td>
                 <td class="text-right">${formatRupiah(bbmTol)}</td>
                 <td class="text-right">${formatRupiah(airLokal)}</td>
                 <td class="text-right font-weight-bold text-success">${formatRupiah(r.subtotal)}</td>
                 <td class="text-muted" style="font-size:11px;">${r.ket_transport || '-'}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Jadwal & RAB Pekan ${p.id}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </td>
             `;
             tbody.appendChild(tr);
         });
 
-        const totalTransport = sumBbmTol + sumAirLokal;
+        const totalTransport = sumSewa + sumBbmTol + sumAirLokal;
         tfoot.innerHTML = `
             <tr>
                 <td colspan="2" class="text-right">TOTAL (${filteredPekan.length} Pekan Terpilih)</td>
                 <td class="text-center">${sumHari} hr / ${sumMalam} mlm</td>
                 <td class="text-right">${formatRupiah(sumHarian)}</td>
                 <td class="text-right">${formatRupiah(sumInap)}</td>
+                <td class="text-right">${formatRupiah(sumSewa)}<div class="text-muted font-weight-normal" style="font-size:10px;">${sumHariSewa} hari</div></td>
                 <td class="text-right">${formatRupiah(sumBbmTol)}</td>
                 <td class="text-right">${formatRupiah(sumAirLokal)}</td>
                 <td class="text-right text-success" style="font-size:13px;">${formatRupiah(sumTotal)}</td>
-                <td class="text-muted" style="font-size:11px;">Total Transport &amp; Logistik: ${formatRupiah(totalTransport)}</td>
+                <td colspan="2" class="text-muted" style="font-size:11px;">Total Transport &amp; Sewa: ${formatRupiah(totalTransport)}</td>
             </tr>
         `;
 
@@ -1335,18 +1503,203 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardPenginapanSub').innerText = `${kamar} kamar × ${sumMalam} malam (${kamar * sumMalam} kamar-malam)`;
 
         document.getElementById('rabCardTransport').innerText = formatRupiah(totalTransport);
-        document.getElementById('rabCardTransportSub').innerText = `BBM/Tol ${formatRupiah(sumBbmTol)} • Air/Lokal ${formatRupiah(sumAirLokal)}`;
+        document.getElementById('rabCardTransportSub').innerText = `Sewa ${formatRupiah(sumSewa)} • BBM/Tol ${formatRupiah(sumBbmTol)} • Speedboat/RORO ${formatRupiah(sumAirLokal)}`;
 
         document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
-        let scopeText = `Total ${filteredPekan.length} Pekan (${personil} Tim Inti)`;
+        let scopeText = `Total ${filteredPekan.length} Pekan (${personil} Personil)`;
         if (currentFilteredPekan !== 'all') {
-            scopeText = `Filter Pekan ${currentFilteredPekan} (${personil} Tim Inti)`;
+            scopeText = `Filter Pekan ${currentFilteredPekan} (${personil} Personil)`;
         } else if (currentFilteredBulan !== 'all') {
             const bOpt = (data.bulan_options || []).find(b => b.kode === currentFilteredBulan);
             scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Pekan)`;
         }
         document.getElementById('rabCardGrandSub').innerText = scopeText;
+
+        // Bind tombol Edit per pekan
+        tbody.querySelectorAll('.js-edit-pekan-rab').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const pId = this.getAttribute('data-pekan-id');
+                openEditPekanModal(pId);
+            });
+        });
     }
+
+    function updateEditPekanLiveTotal() {
+        if (!allData) return;
+        const cfg = allData.rab_config || {};
+        const personil = Number(cfg.jumlah_personil || 4);
+        const kamar = Number(cfg.jumlah_kamar || 2);
+        const tHarian = Number(cfg.tarif_harian || 370000);
+        const tInap = Number(cfg.tarif_penginapan || 852000);
+        const tSewa = Number(cfg.tarif_sewa_kendaraan || 950000);
+        const tLokal = Number(cfg.tarif_transport_lokal || 99000);
+
+        const hari = Math.max(0, Number(document.getElementById('editPekanHari').value || 0));
+        const malam = Math.max(0, Number(document.getElementById('editPekanMalam').value || 0));
+        const hariSewa = Math.max(0, Number(document.getElementById('editPekanHariSewa').value || 0));
+        const bbm = Math.max(0, Number(document.getElementById('editPekanBbm').value || 0));
+        const tol = Math.max(0, Number(document.getElementById('editPekanTol').value || 0));
+        const air = Math.max(0, Number(document.getElementById('editPekanAir').value || 0));
+        const lokalKali = Math.max(0, Number(document.getElementById('editPekanLokalKali').value || 0));
+
+        const sub = (personil * hari * tHarian)
+            + (kamar * malam * tInap)
+            + (hariSewa * tSewa)
+            + bbm + tol + air
+            + (personil * lokalKali * tLokal);
+
+        document.getElementById('editPekanLiveTotal').innerText = formatRupiah(sub);
+    }
+
+    function openEditPekanModal(pekanId) {
+        if (!allData) return;
+        const p = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
+        if (!p) return;
+        const r = p.rab || {};
+
+        document.getElementById('editPekanId').value = p.id;
+        document.getElementById('editPekanHeaderInfo').innerHTML =
+            `<strong>${p.label}</strong> (${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset BMN)`;
+        document.getElementById('editPekanPeriode').value = p.periode || '';
+        document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
+        document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
+        document.getElementById('editPekanHariSewa').value = r.hari_sewa ?? (r.hari_dinas ?? 0);
+        document.getElementById('editPekanBbm').value = r.bbm ?? 0;
+        document.getElementById('editPekanTol').value = r.tol ?? 0;
+        document.getElementById('editPekanAir').value = r.penyeberangan ?? 0;
+        document.getElementById('editPekanLokalKali').value = r.lokal_kali ?? 0;
+        document.getElementById('editPekanKet').value = r.ket_transport || '';
+
+        updateEditPekanLiveTotal();
+        if (window.jQuery) {
+            window.jQuery('#modalEditPekanRab').modal('show');
+        }
+    }
+
+    document.querySelectorAll('.js-pekan-calc').forEach(inp => {
+        inp.addEventListener('input', updateEditPekanLiveTotal);
+    });
+
+    document.getElementById('btnOpenGlobalRabModal').addEventListener('click', function() {
+        if (!allData || !allData.rab_config) return;
+        const cfg = allData.rab_config;
+        document.getElementById('editGlobalPersonil').value = cfg.jumlah_personil ?? 4;
+        document.getElementById('editGlobalKamar').value = cfg.jumlah_kamar ?? 2;
+        document.getElementById('editGlobalSewa').value = cfg.tarif_sewa_kendaraan ?? 950000;
+        document.getElementById('editGlobalHarian').value = cfg.tarif_harian ?? 370000;
+        document.getElementById('editGlobalPenginapan').value = cfg.tarif_penginapan ?? 852000;
+        document.getElementById('editGlobalLokal').value = cfg.tarif_transport_lokal ?? 99000;
+        document.getElementById('editGlobalTim').value = (cfg.tim_inti || []).join(', ');
+        if (window.jQuery) {
+            window.jQuery('#modalEditGlobalRab').modal('show');
+        }
+    });
+
+    function applyUpdatedPayload(newData) {
+        allData = newData;
+        if (allData.rab_summary) {
+            document.getElementById('metricRabTotal').innerText = formatRupiah(allData.rab_summary.grand_total);
+        }
+        if (allData.rab_config) {
+            document.getElementById('metricRabMeta').innerText = `${allData.rab_config.jumlah_personil} Personil • ${allData.rab_config.jumlah_kamar} Kmr`;
+        }
+        // Update label periode pada dropdown pekan tanpa mereset filter aktif
+        const savedPekan = currentFilteredPekan;
+        populatePekanOptions(allData, currentFilteredBulan);
+        const selectPekanEl = document.getElementById('selectPekan');
+        if ([...selectPekanEl.options].some(o => o.value === String(savedPekan))) {
+            selectPekanEl.value = String(savedPekan);
+            currentFilteredPekan = String(savedPekan);
+            refreshSelect2(selectPekanEl);
+        } else {
+            currentFilteredPekan = 'all';
+        }
+        renderAllViews();
+    }
+
+    async function submitRabForm(formEl, submitBtnId, modalId) {
+        const btn = document.getElementById(submitBtnId);
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
+
+        try {
+            const fd = new FormData(formEl);
+            fd.append(csrfTokenName, csrfTokenValue);
+
+            const res = await fetch(rabSaveUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            });
+            const json = await res.json();
+            if (json.csrf_hash) {
+                csrfTokenValue = json.csrf_hash;
+            }
+            if (!res.ok || json.status !== 'ok') {
+                alert(json.message || 'Gagal menyimpan perubahan RAB.');
+                return;
+            }
+            if (json.data) {
+                applyUpdatedPayload(json.data);
+            }
+            if (window.jQuery) {
+                window.jQuery(modalId).modal('hide');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Terjadi kesalahan koneksi saat menyimpan RAB.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    document.getElementById('formEditPekanRab').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitRabForm(this, 'btnSavePekanRab', '#modalEditPekanRab');
+    });
+
+    document.getElementById('formEditGlobalRab').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitRabForm(this, 'btnSaveGlobalRab', '#modalEditGlobalRab');
+    });
+
+    document.getElementById('btnResetRabDefault').addEventListener('click', async function() {
+        if (!confirm('Kembalikan seluruh pengaturan & rincian RAB ke nilai default?')) return;
+        const btn = this;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Mereset...';
+
+        try {
+            const fd = new FormData();
+            fd.append(csrfTokenName, csrfTokenValue);
+            const res = await fetch(rabResetUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            });
+            const json = await res.json();
+            if (json.csrf_hash) {
+                csrfTokenValue = json.csrf_hash;
+            }
+            if (json.status === 'ok' && json.data) {
+                applyUpdatedPayload(json.data);
+                if (window.jQuery) {
+                    window.jQuery('#modalEditGlobalRab').modal('hide');
+                }
+            } else {
+                alert(json.message || 'Gagal mereset RAB.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Terjadi kesalahan saat mereset RAB.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    });
 
     const baseExportExcelUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-excel"); ?>';
     const baseExportPdfUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-pdf"); ?>';

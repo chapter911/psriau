@@ -169,9 +169,10 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
     <div class="meta-box">
         <strong>Tim Pelaksana:</strong> <?= $personil ?> Personil Tim Inti BMN (<?= esc($timStr) ?>) &bull;
         <strong>Golongan/Eselon:</strong> <?= esc($cfg['golongan'] ?? 'Eselon IV / Gol. III-II-I') ?> &bull;
-        <strong>Standar Biaya (SBM Provinsi Riau):</strong>
+        <strong>Standar Biaya:</strong>
         Uang Harian <?= $rp($cfg['tarif_harian'] ?? 370000) ?>/OH,
-        Penginapan <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/kamar/malam (2 org/1 kamar = <?= (int) ($cfg['jumlah_kamar'] ?? 2) ?> kamar),
+        Penginapan <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/kamar/mlm (<?= (int) ($cfg['jumlah_kamar'] ?? 2) ?> kamar),
+        Sewa Kendaraan <?= $rp($cfg['tarif_sewa_kendaraan'] ?? 950000) ?>/hr,
         Transport Lokal <?= $rp($cfg['tarif_transport_lokal'] ?? 99000) ?>/OK.<br>
         <strong>Ketentuan Jadwal:</strong> <?= esc($payload['catatan_jadwal'] ?? '') ?>
     </div>
@@ -190,11 +191,12 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <div class="summary-sub"><?= $kamar ?> kamar &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $kamar * (int) ($sum['total_malam'] ?? 0) ?> kamar-malam)</div>
             </td>
             <td>
-                <div class="summary-label">Transport &amp; Logistik</div>
+                <div class="summary-label">Transport &amp; Sewa Kendaraan</div>
                 <div class="summary-value"><?= $rp($sum['total_transport'] ?? 0) ?></div>
                 <div class="summary-sub">
+                    Sewa <?= $rp($sum['total_sewa_kendaraan'] ?? 0) ?> &bull;
                     BBM/Tol <?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?> &bull;
-                    Air/Lokal <?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?>
+                    Speedboat/RORO/Lokal <?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?>
                 </div>
             </td>
             <td class="highlight">
@@ -209,15 +211,16 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 17%;">Pekan &amp; Wilayah</th>
-                <th style="width: 10%;">Periode</th>
-                <th class="text-center" style="width: 7%;">Hari/Mlm</th>
-                <th class="text-right" style="width: 10%;">Uang Harian</th>
-                <th class="text-right" style="width: 10%;">Penginapan</th>
-                <th class="text-right" style="width: 9%;">BBM &amp; Tol</th>
-                <th class="text-right" style="width: 9%;">Air &amp; Lokal</th>
+                <th style="width: 15%;">Pekan &amp; Wilayah</th>
+                <th style="width: 9%;">Periode</th>
+                <th class="text-center" style="width: 6%;">Hr/Mlm</th>
+                <th class="text-right" style="width: 9%;">Uang Harian</th>
+                <th class="text-right" style="width: 9%;">Penginapan</th>
+                <th class="text-right" style="width: 9%;">Sewa Kend.</th>
+                <th class="text-right" style="width: 8%;">BBM &amp; Tol</th>
+                <th class="text-right" style="width: 9%;">Speedboat/RORO</th>
                 <th class="text-right" style="width: 10%;">Subtotal RAB</th>
-                <th style="width: 18%;">Rincian Transportasi &amp; Logistik</th>
+                <th style="width: 16%;">Rincian Transportasi</th>
             </tr>
         </thead>
         <tbody>
@@ -236,6 +239,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td class="text-center"><strong><?= (int) ($r['hari_dinas'] ?? 0) ?></strong> hr / <strong><?= (int) ($r['malam_inap'] ?? 0) ?></strong> mlm</td>
                 <td class="text-right"><?= $rp($r['uang_harian'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($r['penginapan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($r['sewa_kendaraan'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($bbmTol) ?></td>
                 <td class="text-right"><?= $rp($airLokal) ?></td>
                 <td class="text-right font-bold text-success"><?= $rp($r['subtotal'] ?? 0) ?></td>
@@ -249,6 +253,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td class="text-center"><?= (int) ($sum['total_hari'] ?? 0) ?> hr / <?= (int) ($sum['total_malam'] ?? 0) ?> mlm</td>
                 <td class="text-right"><?= $rp($sum['total_uang_harian'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($sum['total_penginapan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($sum['total_sewa_kendaraan'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?></td>
                 <td class="text-right"><?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?></td>
                 <td class="text-right text-success"><?= $rp($sum['grand_total'] ?? 0) ?></td>

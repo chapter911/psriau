@@ -771,7 +771,7 @@ class Dashboard extends BaseController
                 'icon'      => 'fas fa-anchor',
                 'latitude'  => 0.9125,
                 'longitude' => 102.2965,
-                'keterangan' => 'Titik Parkir Inap Mobil Dinas & Naik Speedboat ke Selatpanjang',
+                'keterangan' => 'Dermaga Transit & Naik Speedboat ke Selatpanjang',
             ],
             'pelabuhan_selatpanjang' => [
                 'nama'      => 'Pelabuhan Tanjung Harapan (Selatpanjang)',
@@ -779,15 +779,15 @@ class Dashboard extends BaseController
                 'icon'      => 'fas fa-ferry',
                 'latitude'  => 1.0125,
                 'longitude' => 102.7150,
-                'keterangan' => 'Pelabuhan Utama Kep. Meranti (Speedboat & Pompong)',
+                'keterangan' => 'Pelabuhan Utama Kep. Meranti (Speedboat)',
             ],
             'pelabuhan_rangsang' => [
                 'nama'      => 'Dermaga Peranggas (Pulau Rangsang Barat)',
-                'tipe'      => 'dermaga_pompong',
+                'tipe'      => 'dermaga_speedboat',
                 'icon'      => 'fas fa-water',
                 'latitude'  => 1.0450,
                 'longitude' => 102.7200,
-                'keterangan' => 'Dermaga Penyeberangan Pompong dari Selatpanjang',
+                'keterangan' => 'Dermaga Penyeberangan Speedboat dari Selatpanjang',
             ],
             'pelabuhan_pakning' => [
                 'nama'      => 'Pelabuhan Roro Sungai Pakning (Bukit Batu)',
@@ -795,7 +795,7 @@ class Dashboard extends BaseController
                 'icon'      => 'fas fa-ship',
                 'latitude'  => 1.3435,
                 'longitude' => 102.1558,
-                'keterangan' => 'Dermaga RORO KMP Daratan Riau ke Pulau Bengkalis (Mobil Ikut Menyeberang)',
+                'keterangan' => 'Dermaga RORO KMP Daratan Riau ke Pulau Bengkalis (Kendaraan Masuk Kapal)',
             ],
             'pelabuhan_air_putih' => [
                 'nama'      => 'Pelabuhan Roro Air Putih (Pulau Bengkalis)',
@@ -811,7 +811,7 @@ class Dashboard extends BaseController
                 'icon'      => 'fas fa-anchor',
                 'latitude'  => -0.3200,
                 'longitude' => 103.1550,
-                'keterangan' => 'Titik Titip Mobil Dinas & Naik Speedboat Carter Muara ke Mandah',
+                'keterangan' => 'Dermaga Transit & Naik Speedboat Menuju Mandah',
             ],
             'pelabuhan_mandah' => [
                 'nama'      => 'Dermaga Khairiah Mandah (Inhil)',
@@ -819,7 +819,7 @@ class Dashboard extends BaseController
                 'icon'      => 'fas fa-water',
                 'latitude'  => 0.0150,
                 'longitude' => 103.4900,
-                'keterangan' => 'Pintu Masuk Perairan Kecamatan Mandah via Speedboat Sungai',
+                'keterangan' => 'Pintu Masuk Perairan Kecamatan Mandah via Speedboat',
             ],
         ];
 
@@ -856,6 +856,9 @@ class Dashboard extends BaseController
             }
         }
 
+        // Default Tarif Sewa Kendaraan per hari (dapat diubah melalui modal Pengaturan RAB)
+        $tarifSewaKendaraan = 950000;
+
         // Komposisi Tim Inti BMN (4 Personil, Eselon IV / Gol. III-II-I)
         $timInti = [
             'Hendrick Bastiar',
@@ -864,6 +867,34 @@ class Dashboard extends BaseController
             'Imam Z.',
         ];
         $jumlahPersonil = count($timInti);
+        $jumlahKamarDefault = (int) ceil($jumlahPersonil / 2);
+
+        // Muat override tersimpan dari database (jika user pernah mengedit via modal)
+        $savedOverrides = $this->loadMapPerjalananOverrides($db);
+        $globalOv = is_array($savedOverrides['global'] ?? null) ? $savedOverrides['global'] : [];
+        $pekanOvMap = is_array($savedOverrides['pekan'] ?? null) ? $savedOverrides['pekan'] : [];
+
+        if (isset($globalOv['jumlah_personil']) && (int) $globalOv['jumlah_personil'] > 0) {
+            $jumlahPersonil = (int) $globalOv['jumlah_personil'];
+        }
+        $jumlahKamar = (isset($globalOv['jumlah_kamar']) && (int) $globalOv['jumlah_kamar'] > 0)
+            ? (int) $globalOv['jumlah_kamar']
+            : (int) ceil($jumlahPersonil / 2);
+        if (isset($globalOv['tarif_harian']) && (int) $globalOv['tarif_harian'] >= 0) {
+            $tarifHarian = (int) $globalOv['tarif_harian'];
+        }
+        if (isset($globalOv['tarif_penginapan']) && (int) $globalOv['tarif_penginapan'] >= 0) {
+            $tarifPenginapan = (int) $globalOv['tarif_penginapan'];
+        }
+        if (isset($globalOv['tarif_transport_lokal']) && (int) $globalOv['tarif_transport_lokal'] >= 0) {
+            $tarifTransportLokal = (int) $globalOv['tarif_transport_lokal'];
+        }
+        if (isset($globalOv['tarif_sewa_kendaraan']) && (int) $globalOv['tarif_sewa_kendaraan'] >= 0) {
+            $tarifSewaKendaraan = (int) $globalOv['tarif_sewa_kendaraan'];
+        }
+        if (isset($globalOv['tim_inti']) && is_array($globalOv['tim_inti']) && $globalOv['tim_inti'] !== []) {
+            $timInti = array_values(array_filter(array_map('trim', $globalOv['tim_inti']), static fn ($v) => $v !== ''));
+        }
 
         // Definisi 8 Pekan Perjalanan (Mulai Senin, 14 Des 2026 dari Indragiri Hilir; akhir tahun tetap masuk kerja, libur hanya Natal 25 Des, Tahun Baru 1 Jan & Isra Mikraj 5 Jan)
         $pekanConfig = [
@@ -875,15 +906,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 1: Indragiri Hilir / Mandah (PHTC Riau 8)',
                 'periode'      => '14 - 17 Des 2026',
                 'koridor'      => 'Lintas Timur ke Tembilahan - Speedboat Muara Sungai ke Mandah',
-                'moda'         => 'Mobil Dinas ke Tembilahan + Speedboat Carter + Pompong',
+                'moda'         => 'Kendaraan Sewa ke Tembilahan + Speedboat',
                 'color'        => '#D81B60',
                 'hari_dinas'   => 4,
                 'malam_inap'   => 3,
+                'hari_sewa'    => 4,
                 'bbm'          => 900000,
                 'tol'          => 0,
-                'penyeberangan'=> 3000000,
+                'penyeberangan'=> 2900000,
                 'lokal_kali'   => 2,
-                'ket_transport'=> 'BBM Pku-Tembilahan PP (Rp 900rb), Carter Speedboat Tembilahan-Mandah PP (Rp 2,5jt), Pompong lokal (Rp 400rb), Parkir inap (Rp 100rb), Transport lokal 2 hari',
+                'ket_transport'=> 'Sewa Kendaraan (4 hr), BBM Pku-Tembilahan PP (Rp 900rb), Speedboat Tembilahan-Mandah PP & antar sekolah (Rp 2,9jt), Transport lokal 2 hari',
                 'npsn_list'    => [
                     '60704328' => ['tgl' => 'Selasa, 15 Des 2026', 'aset' => 635, 'inap' => 'Inap Mandah / Tembilahan'],
                     '10310974' => ['tgl' => 'Rabu, 16 Des 2026', 'aset' => 634, 'inap' => 'Inap Kota Tembilahan'],
@@ -897,15 +929,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 2: Kampar (Tol Bangkinang - PP)',
                 'periode'      => '21 - 23 Des 2026',
                 'koridor'      => 'Tol Pekanbaru - Bangkinang (PP Hari yang Sama, Pra-Natal)',
-                'moda'         => 'Mobil Dinas via Jalan Tol (PP)',
+                'moda'         => 'Kendaraan Sewa via Jalan Tol (PP)',
                 'color'        => '#1E88E5',
                 'hari_dinas'   => 3,
                 'malam_inap'   => 0,
+                'hari_sewa'    => 3,
                 'bbm'          => 550000,
                 'tol'          => 210000,
                 'penyeberangan'=> 0,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM 3x PP Pekanbaru-Kampar (Rp 550rb), Tol Pekanbaru-Bangkinang 3x PP (Rp 210rb), Tanpa Menginap',
+                'ket_transport'=> 'Sewa Kendaraan (3 hr), BBM 3x PP Pekanbaru-Kampar (Rp 550rb), Tol Pekanbaru-Bangkinang 3x PP (Rp 210rb)',
                 'npsn_list'    => [
                     '60704423' => ['tgl' => 'Senin, 21 Des 2026', 'aset' => 459, 'inap' => 'PP Pekanbaru'],
                     '10499101' => ['tgl' => 'Selasa, 22 Des 2026', 'aset' => 326, 'inap' => 'PP Pekanbaru'],
@@ -919,16 +952,17 @@ class Dashboard extends BaseController
                 'route_type'   => 'meranti',
                 'label'        => 'Pekan 3: Kepulauan Meranti (PHTC Riau 8 Tuntas)',
                 'periode'      => '28 - 31 Des 2026',
-                'koridor'      => 'Pelabuhan Buton - Speedboat ke Selatpanjang - Pompong Rangsang',
-                'moda'         => 'Mobil ke Buton + Speedboat + Pompong + Bentor',
+                'koridor'      => 'Pelabuhan Buton - Speedboat ke Selatpanjang & Rangsang',
+                'moda'         => 'Kendaraan Sewa ke Buton + Speedboat + Transport Lokal',
                 'color'        => '#00ACC1',
                 'hari_dinas'   => 4,
                 'malam_inap'   => 3,
+                'hari_sewa'    => 4,
                 'bbm'          => 500000,
                 'tol'          => 0,
-                'penyeberangan'=> 1600000,
+                'penyeberangan'=> 1500000,
                 'lokal_kali'   => 2,
-                'ket_transport'=> 'BBM Pku-Buton PP (Rp 500rb), Tiket Speedboat 4 org PP (Rp 1,2jt), Pompong Rangsang PP (Rp 300rb), Parkir inap Buton (Rp 100rb), Bentor/Lokal 2 hari',
+                'ket_transport'=> 'Sewa Kendaraan (4 hr), BBM Pku-Buton PP (Rp 500rb), Speedboat Buton-Selatpanjang & Rangsang PP (Rp 1,5jt), Transport lokal 2 hari',
                 'npsn_list'    => [
                     '60725148' => ['tgl' => 'Selasa, 29 Des 2026', 'aset' => 635, 'inap' => 'Inap Selatpanjang'],
                     '69994792' => ['tgl' => 'Rabu, 30 Des 2026', 'aset' => 634, 'inap' => 'Inap Selatpanjang'],
@@ -942,15 +976,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 4: Kampar Kiri & Kuantan Singingi',
                 'periode'      => '06 - 08 Jan 2027',
                 'koridor'      => 'Lintas Tengah (Lipat Kain - Teluk Kuantan - Singingi, Pasca Isra Mikraj)',
-                'moda'         => 'Mobil Dinas Operasional',
+                'moda'         => 'Kendaraan Sewa Operasional',
                 'color'        => '#43A047',
                 'hari_dinas'   => 3,
                 'malam_inap'   => 2,
+                'hari_sewa'    => 3,
                 'bbm'          => 550000,
                 'tol'          => 0,
                 'penyeberangan'=> 0,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM Mobil Dinas Lintas Tengah Pekanbaru - Kampar Kiri - Teluk Kuantan PP (Rp 550rb)',
+                'ket_transport'=> 'Sewa Kendaraan (3 hr), BBM Lintas Tengah Pekanbaru - Kampar Kiri - Teluk Kuantan PP (Rp 550rb)',
                 'npsn_list'    => [
                     '10499113' => ['tgl' => 'Rabu, 06 Jan 2027', 'aset' => 573, 'inap' => 'Inap Teluk Kuantan'],
                     '69993794' => ['tgl' => 'Kamis, 07 Jan 2027', 'aset' => 500, 'inap' => 'Inap Teluk Kuantan'],
@@ -964,15 +999,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 5: Rokan Hulu (PHTC Riau 2 Tuntas)',
                 'periode'      => '11 - 14 Jan 2027',
                 'koridor'      => 'Lintas Petapahan - Ujung Batu - Pasir Pengaraian - Tambusai',
-                'moda'         => 'Mobil Dinas Operasional',
+                'moda'         => 'Kendaraan Sewa Operasional',
                 'color'        => '#8E24AA',
                 'hari_dinas'   => 4,
                 'malam_inap'   => 3,
+                'hari_sewa'    => 4,
                 'bbm'          => 700000,
                 'tol'          => 0,
                 'penyeberangan'=> 0,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM Mobil Dinas Pekanbaru - Pasir Pengaraian - Kepenuhan - Tambusai Utara PP (Rp 700rb)',
+                'ket_transport'=> 'Sewa Kendaraan (4 hr), BBM Pekanbaru - Pasir Pengaraian - Kepenuhan - Tambusai Utara PP (Rp 700rb)',
                 'npsn_list'    => [
                     '10499209' => ['tgl' => 'Selasa, 12 Jan 2027', 'aset' => 376, 'inap' => 'Inap Pasir Pengaraian'],
                     '69994814' => ['tgl' => 'Rabu, 13 Jan 2027', 'aset' => 630, 'inap' => 'Inap Ujung Batu / Pasir Pengaraian'],
@@ -986,15 +1022,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 6: Dumai & Pulau Rupat (Tol & RORO)',
                 'periode'      => '18 - 21 Jan 2027',
                 'koridor'      => 'Tol Permai & Kapal RORO Dumai - P. Rupat',
-                'moda'         => 'Mobil Dinas + Kapal RORO KMP',
+                'moda'         => 'Kendaraan Sewa + Kapal RORO KMP',
                 'color'        => '#FB8C00',
                 'hari_dinas'   => 4,
                 'malam_inap'   => 3,
+                'hari_sewa'    => 4,
                 'bbm'          => 650000,
                 'tol'          => 350000,
                 'penyeberangan'=> 300000,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM Pku-Dumai-Rupat PP (Rp 650rb), Tol Permai PP (Rp 350rb), Tiket RORO KMP Dumai-Tanjung Kapal PP (Rp 300rb)',
+                'ket_transport'=> 'Sewa Kendaraan (4 hr), BBM Pku-Dumai-Rupat PP (Rp 650rb), Tol Permai PP (Rp 350rb), Tiket RORO KMP Dumai-Tanjung Kapal PP (Rp 300rb)',
                 'npsn_list'    => [
                     '60704559' => ['tgl' => 'Selasa, 19 Jan 2027', 'aset' => 500, 'inap' => 'Inap Kota Dumai'],
                     '69725370' => ['tgl' => 'Rabu, 20 Jan 2027', 'aset' => 500, 'inap' => 'Inap Pulau Rupat / Dumai'],
@@ -1008,15 +1045,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 7: Pulau Bengkalis Bag. 1 (Kota Bengkalis)',
                 'periode'      => '25 - 29 Jan 2027',
                 'koridor'      => 'Tol Permai - RORO Sungai Pakning ke Air Putih Bengkalis',
-                'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
+                'moda'         => 'Kendaraan Sewa Masuk Kapal RORO KMP',
                 'color'        => '#3949AB',
                 'hari_dinas'   => 5,
                 'malam_inap'   => 4,
+                'hari_sewa'    => 5,
                 'bbm'          => 700000,
                 'tol'          => 250000,
                 'penyeberangan'=> 300000,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM Pku-Pakning-Kota Bengkalis PP (Rp 700rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
+                'ket_transport'=> 'Sewa Kendaraan (5 hr), BBM Pku-Pakning-Kota Bengkalis PP (Rp 700rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
                 'npsn_list'    => [
                     '60725197' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
                     '60730135' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
@@ -1035,15 +1073,16 @@ class Dashboard extends BaseController
                 'label'        => 'Pekan 8: Pulau Bengkalis Bag. 2 (Bantan & Muntai)',
                 'periode'      => '01 - 04 Feb 2027',
                 'koridor'      => 'Pulau Bengkalis - Selatbaru - Bantan - Komplek Muntai (TUNTAS PRA-IMLEK & RAMADAN)',
-                'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
+                'moda'         => 'Kendaraan Sewa Masuk Kapal RORO KMP',
                 'color'        => '#E53935',
                 'hari_dinas'   => 4,
                 'malam_inap'   => 3,
+                'hari_sewa'    => 4,
                 'bbm'          => 750000,
                 'tol'          => 250000,
                 'penyeberangan'=> 300000,
                 'lokal_kali'   => 0,
-                'ket_transport'=> 'BBM Pku-Pakning-Bantan-Muntai PP (Rp 750rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
+                'ket_transport'=> 'Sewa Kendaraan (4 hr), BBM Pku-Pakning-Bantan-Muntai PP (Rp 750rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
                 'npsn_list'    => [
                     '60725101' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
                     '60725151' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
@@ -1058,6 +1097,26 @@ class Dashboard extends BaseController
                 ],
             ],
         ];
+
+        // Terapkan override per pekan dari database (jika ada)
+        foreach ($pekanConfig as $pId => &$pCfg) {
+            $ov = $pekanOvMap[(string) $pId] ?? $pekanOvMap[$pId] ?? null;
+            if (! is_array($ov)) {
+                continue;
+            }
+            if (isset($ov['periode']) && trim((string) $ov['periode']) !== '') {
+                $pCfg['periode'] = trim((string) $ov['periode']);
+            }
+            foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
+                if (isset($ov[$intField]) && $ov[$intField] !== '') {
+                    $pCfg[$intField] = max(0, (int) $ov[$intField]);
+                }
+            }
+            if (isset($ov['ket_transport'])) {
+                $pCfg['ket_transport'] = trim((string) $ov['ket_transport']);
+            }
+        }
+        unset($pCfg);
 
         // Daftar pilihan bulan unik
         $bulanOptionsMap = [];
@@ -1093,16 +1152,18 @@ class Dashboard extends BaseController
         $totalSekolahAll = 0;
 
         $rabTotals = [
-            'total_hari'          => 0,
-            'total_malam'         => 0,
-            'total_uang_harian'   => 0,
-            'total_penginapan'    => 0,
-            'total_bbm'           => 0,
-            'total_tol'           => 0,
-            'total_penyeberangan' => 0,
-            'total_lokal'         => 0,
-            'total_transport'     => 0,
-            'grand_total'         => 0,
+            'total_hari'           => 0,
+            'total_malam'          => 0,
+            'total_hari_sewa'      => 0,
+            'total_uang_harian'    => 0,
+            'total_penginapan'     => 0,
+            'total_sewa_kendaraan' => 0,
+            'total_bbm'            => 0,
+            'total_tol'            => 0,
+            'total_penyeberangan'  => 0,
+            'total_lokal'          => 0,
+            'total_transport'      => 0,
+            'grand_total'          => 0,
         ];
 
         foreach ($pekanConfig as $pId => $p) {
@@ -1146,29 +1207,33 @@ class Dashboard extends BaseController
             $totalAsetAll += $pekanAset;
             $totalSekolahAll += count($sekolahs);
 
-            // Kalkulasi RAB per Pekan (4 Personil Tim Inti, Eselon IV / Gol. III-II-I; Penginapan 2 Orang / 1 Kamar)
-            $jumlahKamar   = (int) ceil($jumlahPersonil / 2);
-            $hariDinas     = (int) $p['hari_dinas'];
-            $malamInap     = (int) $p['malam_inap'];
-            $uangHarian    = $jumlahPersonil * $hariDinas * $tarifHarian;
-            $penginapan    = $jumlahKamar * $malamInap * $tarifPenginapan;
-            $bbm           = (int) $p['bbm'];
-            $tol           = (int) $p['tol'];
-            $penyeberangan = (int) $p['penyeberangan'];
-            $transportLokal = $jumlahPersonil * (int) $p['lokal_kali'] * $tarifTransportLokal;
-            $totalTransport = $bbm + $tol + $penyeberangan + $transportLokal;
+            // Kalkulasi RAB per Pekan (Personil, Kamar 2 org/1 kmr, Sewa Kendaraan/hari)
+            $hariDinas      = (int) $p['hari_dinas'];
+            $malamInap      = (int) $p['malam_inap'];
+            $hariSewa       = (int) ($p['hari_sewa'] ?? $hariDinas);
+            $lokalKali      = (int) $p['lokal_kali'];
+            $uangHarian     = $jumlahPersonil * $hariDinas * $tarifHarian;
+            $penginapan     = $jumlahKamar * $malamInap * $tarifPenginapan;
+            $sewaKendaraan  = $hariSewa * $tarifSewaKendaraan;
+            $bbm            = (int) $p['bbm'];
+            $tol            = (int) $p['tol'];
+            $penyeberangan  = (int) $p['penyeberangan'];
+            $transportLokal = $jumlahPersonil * $lokalKali * $tarifTransportLokal;
+            $totalTransport = $sewaKendaraan + $bbm + $tol + $penyeberangan + $transportLokal;
             $subtotalPekan  = $uangHarian + $penginapan + $totalTransport;
 
-            $rabTotals['total_hari']          += $hariDinas;
-            $rabTotals['total_malam']         += $malamInap;
-            $rabTotals['total_uang_harian']   += $uangHarian;
-            $rabTotals['total_penginapan']    += $penginapan;
-            $rabTotals['total_bbm']           += $bbm;
-            $rabTotals['total_tol']           += $tol;
-            $rabTotals['total_penyeberangan'] += $penyeberangan;
-            $rabTotals['total_lokal']         += $transportLokal;
-            $rabTotals['total_transport']     += $totalTransport;
-            $rabTotals['grand_total']         += $subtotalPekan;
+            $rabTotals['total_hari']           += $hariDinas;
+            $rabTotals['total_malam']          += $malamInap;
+            $rabTotals['total_hari_sewa']      += $hariSewa;
+            $rabTotals['total_uang_harian']    += $uangHarian;
+            $rabTotals['total_penginapan']     += $penginapan;
+            $rabTotals['total_sewa_kendaraan'] += $sewaKendaraan;
+            $rabTotals['total_bbm']            += $bbm;
+            $rabTotals['total_tol']            += $tol;
+            $rabTotals['total_penyeberangan']  += $penyeberangan;
+            $rabTotals['total_lokal']          += $transportLokal;
+            $rabTotals['total_transport']      += $totalTransport;
+            $rabTotals['grand_total']          += $subtotalPekan;
 
             $pekanData[] = [
                 'id'            => $pId,
@@ -1184,18 +1249,21 @@ class Dashboard extends BaseController
                 'total_aset'    => $pekanAset,
                 'sekolah'       => $sekolahs,
                 'rab'           => [
-                    'hari_dinas'     => $hariDinas,
-                    'malam_inap'     => $malamInap,
-                    'jumlah_kamar'   => $jumlahKamar,
-                    'uang_harian'    => $uangHarian,
-                    'penginapan'     => $penginapan,
-                    'bbm'            => $bbm,
-                    'tol'            => $tol,
-                    'penyeberangan'  => $penyeberangan,
-                    'transport_lokal'=> $transportLokal,
-                    'total_transport'=> $totalTransport,
-                    'subtotal'       => $subtotalPekan,
-                    'ket_transport'  => $p['ket_transport'],
+                    'hari_dinas'      => $hariDinas,
+                    'malam_inap'      => $malamInap,
+                    'hari_sewa'       => $hariSewa,
+                    'jumlah_kamar'    => $jumlahKamar,
+                    'lokal_kali'      => $lokalKali,
+                    'uang_harian'     => $uangHarian,
+                    'penginapan'      => $penginapan,
+                    'sewa_kendaraan'  => $sewaKendaraan,
+                    'bbm'             => $bbm,
+                    'tol'             => $tol,
+                    'penyeberangan'   => $penyeberangan,
+                    'transport_lokal' => $transportLokal,
+                    'total_transport' => $totalTransport,
+                    'subtotal'        => $subtotalPekan,
+                    'ket_transport'   => $p['ket_transport'],
                 ],
             ];
         }
@@ -1212,13 +1280,14 @@ class Dashboard extends BaseController
             'total_aset'     => $totalAsetAll,
             'rab_config'     => [
                 'jumlah_personil'       => $jumlahPersonil,
-                'jumlah_kamar'          => (int) ceil($jumlahPersonil / 2),
+                'jumlah_kamar'          => $jumlahKamar,
                 'tim_inti'              => $timInti,
                 'golongan'              => 'Eselon IV / Gol. III-II-I',
                 'tarif_harian'          => $tarifHarian,
                 'tarif_penginapan'      => $tarifPenginapan,
+                'tarif_sewa_kendaraan'  => $tarifSewaKendaraan,
                 'tarif_transport_lokal' => $tarifTransportLokal,
-                'metode_penginapan'     => '2 Orang / 1 Kamar (' . (int) ceil($jumlahPersonil / 2) . ' Kamar × Pagu SBM Provinsi Riau)',
+                'metode_penginapan'     => '2 Orang / 1 Kamar (' . $jumlahKamar . ' Kamar × Pagu SBM Provinsi Riau)',
             ],
             'rab_summary'    => $rabTotals,
             'pekan'          => $pekanData,
@@ -1279,23 +1348,23 @@ class Dashboard extends BaseController
         $sheet1->setTitle('RAB & Ringkasan');
 
         $sheet1->setCellValue('A1', 'RENCANA JADWAL PERJALANAN DINAS & RAB LABELISASI ASET BMN');
-        $sheet1->mergeCells('A1:N1');
+        $sheet1->mergeCells('A1:P1');
         $sheet1->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
 
         $sheet1->setCellValue('A2', 'SATUAN KERJA PELAKSANAAN PRASARANA STRATEGIS PROVINSI RIAU');
-        $sheet1->mergeCells('A2:N2');
+        $sheet1->mergeCells('A2:P2');
         $sheet1->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('334155');
 
         $sheet1->setCellValue('A3', 'Periode: ' . $payload['periode_global'] . ' | Tim Pelaksana: ' . $cfg['jumlah_personil'] . ' Personil Tim Inti (' . implode(', ', $cfg['tim_inti']) . ') | ' . $cfg['golongan']);
-        $sheet1->mergeCells('A3:N3');
+        $sheet1->mergeCells('A3:P3');
         $sheet1->getStyle('A3')->getFont()->setSize(10)->getColor()->setRGB('475569');
 
-        $sheet1->setCellValue('A4', 'Standar Biaya SBM Riau: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/kamar/malam (2 org/1 kamar = ' . $cfg['jumlah_kamar'] . ' kamar) | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
-        $sheet1->mergeCells('A4:N4');
+        $sheet1->setCellValue('A4', 'Standar Biaya: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/kamar/mlm (' . $cfg['jumlah_kamar'] . ' kmr) | Sewa Kendaraan Rp ' . number_format($cfg['tarif_sewa_kendaraan'], 0, ',', '.') . '/hr | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
+        $sheet1->mergeCells('A4:P4');
         $sheet1->getStyle('A4')->getFont()->setItalic(true)->setSize(9.5)->getColor()->setRGB('0F766E');
 
         $sheet1->setCellValue('A5', 'Catatan: ' . $payload['catatan_jadwal']);
-        $sheet1->mergeCells('A5:N5');
+        $sheet1->mergeCells('A5:P5');
         $sheet1->getStyle('A5')->getFont()->setSize(9.5)->getColor()->setRGB('475569');
 
         $headers1 = [
@@ -1307,18 +1376,19 @@ class Dashboard extends BaseController
             'F7' => 'Hari Dinas',
             'G7' => 'Malam Inap',
             'H7' => 'Uang Harian (Rp)',
-            'I7' => 'Penginapan 2 Kmr (Rp)',
-            'J7' => 'BBM (Rp)',
-            'K7' => 'Tol (Rp)',
-            'L7' => 'Penyeberangan/Air (Rp)',
-            'M7' => 'Transport Lokal (Rp)',
-            'N7' => 'Subtotal RAB (Rp)',
-            'O7' => 'Rincian Transportasi & Logistik',
+            'I7' => 'Penginapan ' . $cfg['jumlah_kamar'] . ' Kmr (Rp)',
+            'J7' => 'Sewa Kendaraan (Rp)',
+            'K7' => 'BBM (Rp)',
+            'L7' => 'Tol (Rp)',
+            'M7' => 'Speedboat / RORO (Rp)',
+            'N7' => 'Transport Lokal (Rp)',
+            'O7' => 'Subtotal RAB (Rp)',
+            'P7' => 'Rincian Transportasi & Logistik',
         ];
         foreach ($headers1 as $cell => $label) {
             $sheet1->setCellValue($cell, $label);
         }
-        $sheet1->getStyle('A7:O7')->applyFromArray($headerStyle);
+        $sheet1->getStyle('A7:P7')->applyFromArray($headerStyle);
         $sheet1->getRowDimension(7)->setRowHeight(28);
 
         $row = 8;
@@ -1333,20 +1403,21 @@ class Dashboard extends BaseController
             $sheet1->setCellValue('G' . $row, (int) $r['malam_inap']);
             $sheet1->setCellValue('H' . $row, (int) $r['uang_harian']);
             $sheet1->setCellValue('I' . $row, (int) $r['penginapan']);
-            $sheet1->setCellValue('J' . $row, (int) $r['bbm']);
-            $sheet1->setCellValue('K' . $row, (int) $r['tol']);
-            $sheet1->setCellValue('L' . $row, (int) $r['penyeberangan']);
-            $sheet1->setCellValue('M' . $row, (int) $r['transport_lokal']);
-            $sheet1->setCellValue('N' . $row, '=SUM(H' . $row . ':M' . $row . ')');
-            $sheet1->setCellValue('O' . $row, $r['ket_transport']);
+            $sheet1->setCellValue('J' . $row, (int) $r['sewa_kendaraan']);
+            $sheet1->setCellValue('K' . $row, (int) $r['bbm']);
+            $sheet1->setCellValue('L' . $row, (int) $r['tol']);
+            $sheet1->setCellValue('M' . $row, (int) $r['penyeberangan']);
+            $sheet1->setCellValue('N' . $row, (int) $r['transport_lokal']);
+            $sheet1->setCellValue('O' . $row, '=SUM(H' . $row . ':N' . $row . ')');
+            $sheet1->setCellValue('P' . $row, $r['ket_transport']);
 
-            $sheet1->getStyle('A' . $row . ':O' . $row)->applyFromArray($cellBorder);
+            $sheet1->getStyle('A' . $row . ':P' . $row)->applyFromArray($cellBorder);
             $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('C' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
-            $sheet1->getStyle('H' . $row . ':N' . $row)->getNumberFormat()->setFormatCode('#,##0');
-            $sheet1->getStyle('N' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+            $sheet1->getStyle('H' . $row . ':O' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet1->getStyle('O' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
             $row++;
         }
 
@@ -1354,23 +1425,23 @@ class Dashboard extends BaseController
         $sheet1->setCellValue('A' . $row, 'TOTAL');
         $sheet1->mergeCells('A' . $row . ':C' . $row);
         if ($lastDataRow >= 8) {
-            foreach (['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'] as $col) {
+            foreach (['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'] as $col) {
                 $sheet1->setCellValue($col . $row, '=SUM(' . $col . '8:' . $col . $lastDataRow . ')');
             }
         }
-        $sheet1->setCellValue('O' . $row, 'Grand Total Estimasi RAB (' . $cfg['jumlah_personil'] . ' Tim Inti BMN)');
-        $sheet1->getStyle('A' . $row . ':O' . $row)->applyFromArray($totalStyle);
+        $sheet1->setCellValue('P' . $row, 'Grand Total Estimasi RAB (' . $cfg['jumlah_personil'] . ' Tim Inti BMN)');
+        $sheet1->getStyle('A' . $row . ':P' . $row)->applyFromArray($totalStyle);
         $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
-        $sheet1->getStyle('H' . $row . ':N' . $row)->getNumberFormat()->setFormatCode('#,##0');
-        $sheet1->getStyle('N' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+        $sheet1->getStyle('H' . $row . ':O' . $row)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet1->getStyle('O' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
         $sheet1->getRowDimension($row)->setRowHeight(24);
 
         $colWidths1 = [
-            'A' => 11, 'B' => 36, 'C' => 18, 'D' => 10, 'E' => 12,
-            'F' => 11, 'G' => 11, 'H' => 17, 'I' => 17, 'J' => 14,
-            'K' => 13, 'L' => 19, 'M' => 18, 'N' => 19, 'O' => 48,
+            'A' => 11, 'B' => 34, 'C' => 18, 'D' => 9, 'E' => 11,
+            'F' => 10, 'G' => 10, 'H' => 16, 'I' => 16, 'J' => 17,
+            'K' => 13, 'L' => 12, 'M' => 18, 'N' => 16, 'O' => 18, 'P' => 46,
         ];
         foreach ($colWidths1 as $col => $w) {
             $sheet1->getColumnDimension($col)->setWidth($w);
@@ -1531,6 +1602,158 @@ class Dashboard extends BaseController
         $isInline = in_array(strtolower(trim((string) $this->request->getGet('inline'))), ['1', 'true', 'yes'], true);
         $dompdf->stream($filename, ['Attachment' => ! $isInline]);
         exit;
+    }
+
+    public function mapPerjalananRabSave()
+    {
+        $db = db_connect();
+        $overrides = $this->loadMapPerjalananOverrides($db);
+        if (! isset($overrides['global']) || ! is_array($overrides['global'])) {
+            $overrides['global'] = [];
+        }
+        if (! isset($overrides['pekan']) || ! is_array($overrides['pekan'])) {
+            $overrides['pekan'] = [];
+        }
+
+        $mode = trim((string) $this->request->getPost('mode'));
+
+        if ($mode === 'global') {
+            $personil = max(1, (int) $this->request->getPost('jumlah_personil'));
+            $kamar = max(1, (int) $this->request->getPost('jumlah_kamar'));
+            $tarifHarian = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tarif_harian')));
+            $tarifPenginapan = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tarif_penginapan')));
+            $tarifSewa = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tarif_sewa_kendaraan')));
+            $tarifLokal = max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tarif_transport_lokal')));
+            $timRaw = trim((string) $this->request->getPost('tim_inti'));
+            $timArr = array_values(array_filter(array_map('trim', preg_split('/[\r\n,]+/', $timRaw) ?: []), static fn ($v) => $v !== ''));
+
+            $overrides['global'] = [
+                'jumlah_personil'       => $personil,
+                'jumlah_kamar'          => $kamar,
+                'tarif_harian'          => $tarifHarian,
+                'tarif_penginapan'      => $tarifPenginapan,
+                'tarif_sewa_kendaraan'  => $tarifSewa,
+                'tarif_transport_lokal' => $tarifLokal,
+                'tim_inti'              => $timArr,
+            ];
+            $msg = 'Pengaturan global RAB berhasil disimpan.';
+        } elseif ($mode === 'pekan') {
+            $pekanId = (int) $this->request->getPost('pekan_id');
+            if ($pekanId < 1 || $pekanId > 8) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'    => 'error',
+                    'message'   => 'Pekan tidak valid.',
+                    'csrf_hash' => csrf_hash(),
+                ]);
+            }
+
+            $overrides['pekan'][(string) $pekanId] = [
+                'periode'       => trim((string) $this->request->getPost('periode')),
+                'hari_dinas'    => max(0, (int) $this->request->getPost('hari_dinas')),
+                'malam_inap'    => max(0, (int) $this->request->getPost('malam_inap')),
+                'hari_sewa'     => max(0, (int) $this->request->getPost('hari_sewa')),
+                'bbm'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('bbm'))),
+                'tol'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tol'))),
+                'penyeberangan' => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('penyeberangan'))),
+                'lokal_kali'    => max(0, (int) $this->request->getPost('lokal_kali')),
+                'ket_transport' => trim((string) $this->request->getPost('ket_transport')),
+            ];
+            $msg = 'Rincian jadwal & RAB Pekan ' . $pekanId . ' berhasil disimpan.';
+        } else {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'    => 'error',
+                'message'   => 'Mode penyimpanan tidak dikenali.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $this->saveMapPerjalananOverrides($db, $overrides);
+
+        return $this->response->setJSON([
+            'status'    => 'ok',
+            'message'   => $msg,
+            'csrf_hash' => csrf_hash(),
+            'data'      => $this->buildMapPerjalananPayload(),
+        ]);
+    }
+
+    public function mapPerjalananRabReset()
+    {
+        $db = db_connect();
+        $this->ensureMapPerjalananRabTable($db);
+        $db->table('map_perjalanan_rab_config')->where('config_key', 'default')->delete();
+
+        return $this->response->setJSON([
+            'status'    => 'ok',
+            'message'   => 'Pengaturan & rincian RAB berhasil dikembalikan ke default.',
+            'csrf_hash' => csrf_hash(),
+            'data'      => $this->buildMapPerjalananPayload(),
+        ]);
+    }
+
+    private function ensureMapPerjalananRabTable($db): void
+    {
+        if ($db->tableExists('map_perjalanan_rab_config')) {
+            return;
+        }
+        $db->query("CREATE TABLE IF NOT EXISTS `map_perjalanan_rab_config` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `config_key` VARCHAR(64) NOT NULL,
+            `config_json` LONGTEXT NULL,
+            `updated_by` VARCHAR(150) NULL,
+            `updated_at` DATETIME NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uniq_config_key` (`config_key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+
+    private function loadMapPerjalananOverrides($db): array
+    {
+        try {
+            if (! $db->tableExists('map_perjalanan_rab_config')) {
+                return [];
+            }
+            $row = $db->table('map_perjalanan_rab_config')
+                ->where('config_key', 'default')
+                ->get()
+                ->getRowArray();
+            if (! $row || empty($row['config_json'])) {
+                return [];
+            }
+            $decoded = json_decode((string) $row['config_json'], true);
+            return is_array($decoded) ? $decoded : [];
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    private function saveMapPerjalananOverrides($db, array $overrides): void
+    {
+        $this->ensureMapPerjalananRabTable($db);
+        $user = (string) (session('nama') ?? session('username') ?? 'admin');
+        $json = json_encode($overrides, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $now = date('Y-m-d H:i:s');
+
+        $exists = $db->table('map_perjalanan_rab_config')
+            ->where('config_key', 'default')
+            ->countAllResults();
+
+        if ($exists > 0) {
+            $db->table('map_perjalanan_rab_config')
+                ->where('config_key', 'default')
+                ->update([
+                    'config_json' => $json,
+                    'updated_by'  => $user,
+                    'updated_at'  => $now,
+                ]);
+        } else {
+            $db->table('map_perjalanan_rab_config')->insert([
+                'config_key'  => 'default',
+                'config_json' => $json,
+                'updated_by'  => $user,
+                'updated_at'  => $now,
+            ]);
+        }
     }
 
     public function mapKecamatanOptions()
