@@ -1098,14 +1098,17 @@ class Dashboard extends BaseController
             ],
         ];
 
-        // Terapkan override per pekan dari database (jika ada)
+        // Terapkan override per pekan (berdasarkan orig_id 1..8) dari database (jika ada)
         foreach ($pekanConfig as $pId => &$pCfg) {
+            $pCfg['orig_id'] = (int) $pId;
+            $pCfg['has_custom_periode'] = false;
             $ov = $pekanOvMap[(string) $pId] ?? $pekanOvMap[$pId] ?? null;
             if (! is_array($ov)) {
                 continue;
             }
             if (isset($ov['periode']) && trim((string) $ov['periode']) !== '') {
                 $pCfg['periode'] = trim((string) $ov['periode']);
+                $pCfg['has_custom_periode'] = true;
             }
             foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'travel_tarif', 'travel_kali', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
                 if (isset($ov[$intField]) && $ov[$intField] !== '') {
@@ -1149,6 +1152,79 @@ class Dashboard extends BaseController
             }
         }
         unset($pCfg);
+
+        // Slot kalender 8 pekan (bebas Libur Nasional, Cuti Bersama & Sabtu-Minggu)
+        $calendarSlots = [
+            1 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']],
+            2 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-21', '2026-12-22', '2026-12-23']],
+            3 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']],
+            4 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08']],
+            5 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']],
+            6 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22']],
+            7 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-25', '2027-01-26', '2027-01-27', '2027-01-28', '2027-01-29']],
+            8 => ['bulan' => '2027-02', 'bulan_label' => 'Februari 2027', 'dates' => ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04']],
+        ];
+
+        $defaultOrder = [1, 2, 3, 4, 5, 6, 7, 8];
+        $pekanOrder = $defaultOrder;
+        if (isset($savedOverrides['pekan_order']) && is_array($savedOverrides['pekan_order'])) {
+            $cand = array_values(array_map('intval', $savedOverrides['pekan_order']));
+            $sortedCand = $cand;
+            sort($sortedCand);
+            if ($sortedCand === $defaultOrder) {
+                $pekanOrder = $cand;
+            }
+        }
+        $isOrderSwapped = ($pekanOrder !== $defaultOrder);
+
+        // Terapkan urutan jadwal (jika pernah ditukar) dan sesuaikan tanggal slot
+        if ($isOrderSwapped) {
+            $reorderedConfig = [];
+            foreach ($pekanOrder as $idx => $origId) {
+                $slotNo = $idx + 1;
+                $item = $pekanConfig[$origId];
+                $slot = $calendarSlots[$slotNo];
+                $item['id'] = $slotNo;
+                $item['orig_id'] = $origId;
+                $cleanLabel = preg_replace('/^Pekan \d+:\s*/', '', (string) $item['label']);
+                $item['label'] = 'Pekan ' . $slotNo . ': ' . $cleanLabel;
+
+                if ($slotNo !== $origId) {
+                    $item['bulan'] = $slot['bulan'];
+                    $item['bulan_label'] = $slot['bulan_label'];
+                    $dates = $slot['dates'];
+                    $hariCnt = max(1, min(count($dates), (int) ($item['hari_dinas'] ?? count($dates))));
+                    if (empty($item['has_custom_periode'])) {
+                        $item['periode'] = $this->formatPeriodeRangeIndo($dates[0], $dates[$hariCnt - 1]);
+                    }
+                    // Remap tanggal kunjungan sekolah ke hari kerja pada slot baru
+                    $uniqueOrigDates = [];
+                    foreach ($item['npsn_list'] as $m) {
+                        $t = (string) ($m['tgl'] ?? '');
+                        if ($t !== '' && ! in_array($t, $uniqueOrigDates, true)) {
+                            $uniqueOrigDates[] = $t;
+                        }
+                    }
+                    $dateMap = [];
+                    $maxDateIdx = count($dates) - 1;
+                    $offset = (count($uniqueOrigDates) < count($dates) && count($dates) >= 4) ? 1 : 0;
+                    foreach ($uniqueOrigDates as $uIdx => $uStr) {
+                        $targetIdx = min($maxDateIdx, $uIdx + $offset);
+                        $dateMap[$uStr] = $this->formatFullDateIndo($dates[$targetIdx]);
+                    }
+                    foreach ($item['npsn_list'] as $npsnKey => &$metaRef) {
+                        $oldTgl = (string) ($metaRef['tgl'] ?? '');
+                        if (isset($dateMap[$oldTgl])) {
+                            $metaRef['tgl'] = $dateMap[$oldTgl];
+                        }
+                    }
+                    unset($metaRef);
+                }
+
+                $reorderedConfig[$slotNo] = $item;
+            }
+            $pekanConfig = $reorderedConfig;
+        }
 
         // Daftar pilihan pegawai dari master pegawai (digabung dengan tim inti & anggota tersimpan)
         $pegawaiOptionsMap = [];
@@ -1402,6 +1478,7 @@ class Dashboard extends BaseController
 
             $pekanData[] = [
                 'id'            => $pId,
+                'orig_id'       => (int) ($p['orig_id'] ?? $pId),
                 'bulan'         => $p['bulan'],
                 'bulan_label'   => $p['bulan_label'],
                 'route_type'    => $p['route_type'],
@@ -1492,8 +1569,9 @@ class Dashboard extends BaseController
         ];
 
         return [
-            'status'          => 'ok',
-            'basecamp'        => $basecamp,
+            'status'           => 'ok',
+            'is_order_swapped' => $isOrderSwapped,
+            'basecamp'         => $basecamp,
             'transit_hubs'    => $transitHubs,
             'periode_global'  => '14 Des 2026 – 04 Feb 2027',
             'catatan_jadwal'  => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; Cuti Bersama & Libur Nasional TIDAK MASUK (24–25 Des, 1 Jan, 5 Jan, 5–6 Feb); Sabtu & Minggu tentatif; akhir tahun hari kerja (28–31 Des) tetap masuk.',
@@ -1941,6 +2019,15 @@ class Dashboard extends BaseController
                 ]);
             }
 
+            $defaultOrder = [1, 2, 3, 4, 5, 6, 7, 8];
+            $curOrder = (isset($overrides['pekan_order']) && is_array($overrides['pekan_order']) && count($overrides['pekan_order']) === 8)
+                ? array_values(array_map('intval', $overrides['pekan_order']))
+                : $defaultOrder;
+            $origIdPost = (int) $this->request->getPost('orig_id');
+            $targetOrigId = ($origIdPost >= 1 && $origIdPost <= 8)
+                ? $origIdPost
+                : (int) ($curOrder[$pekanId - 1] ?? $pekanId);
+
             $anggotaPost = $this->request->getPost('anggota');
             $anggotaArr = [];
             if (is_array($anggotaPost)) {
@@ -1995,8 +2082,53 @@ class Dashboard extends BaseController
                 $pekanPayload['lokal_kali']    = max(0, (int) $this->request->getPost('lokal_kali'));
             }
 
-            $overrides['pekan'][(string) $pekanId] = $pekanPayload;
+            $overrides['pekan'][(string) $targetOrigId] = $pekanPayload;
             $msg = 'Rincian jadwal & RAB Pekan ' . $pekanId . ' berhasil disimpan.';
+        } elseif ($mode === 'swap') {
+            $pekanA = (int) $this->request->getPost('pekan_a');
+            $pekanB = (int) $this->request->getPost('pekan_b');
+            if ($pekanA < 1 || $pekanA > 8 || $pekanB < 1 || $pekanB > 8 || $pekanA === $pekanB) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'    => 'error',
+                    'message'   => 'Pilih dua pekan yang berbeda untuk ditukar.',
+                    'csrf_hash' => csrf_hash(),
+                ]);
+            }
+
+            $defaultOrder = [1, 2, 3, 4, 5, 6, 7, 8];
+            $curOrder = $defaultOrder;
+            if (isset($overrides['pekan_order']) && is_array($overrides['pekan_order'])) {
+                $cand = array_values(array_map('intval', $overrides['pekan_order']));
+                $sortedCand = $cand;
+                sort($sortedCand);
+                if ($sortedCand === $defaultOrder) {
+                    $curOrder = $cand;
+                }
+            }
+
+            $origA = $curOrder[$pekanA - 1];
+            $origB = $curOrder[$pekanB - 1];
+            $curOrder[$pekanA - 1] = $origB;
+            $curOrder[$pekanB - 1] = $origA;
+            $overrides['pekan_order'] = $curOrder;
+
+            // Bersihkan override teks periode manual pada dua wilayah yang ditukar agar tanggal slot baru tampil otomatis
+            if (isset($overrides['pekan'][(string) $origA]['periode'])) {
+                unset($overrides['pekan'][(string) $origA]['periode']);
+            }
+            if (isset($overrides['pekan'][(string) $origB]['periode'])) {
+                unset($overrides['pekan'][(string) $origB]['periode']);
+            }
+
+            $msg = 'Jadwal Pekan ' . $pekanA . ' berhasil ditukar dengan Pekan ' . $pekanB . '.';
+        } elseif ($mode === 'reset_order') {
+            $overrides['pekan_order'] = [1, 2, 3, 4, 5, 6, 7, 8];
+            foreach ($overrides['pekan'] as $k => $v) {
+                if (is_array($v) && isset($v['periode'])) {
+                    unset($overrides['pekan'][$k]['periode']);
+                }
+            }
+            $msg = 'Urutan jadwal 8 pekan berhasil dikembalikan ke default.';
         } else {
             return $this->response->setStatusCode(422)->setJSON([
                 'status'    => 'error',
@@ -2013,6 +2145,54 @@ class Dashboard extends BaseController
             'csrf_hash' => csrf_hash(),
             'data'      => $this->buildMapPerjalananPayload(),
         ]);
+    }
+
+    private function formatPeriodeRangeIndo(string $startIso, string $endIso): string
+    {
+        $months = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $ts1 = strtotime($startIso);
+        $ts2 = strtotime($endIso);
+        if (! $ts1 || ! $ts2) {
+            return $startIso . ' - ' . $endIso;
+        }
+        $d1 = date('d', $ts1);
+        $m1 = $months[(int) date('n', $ts1)] ?? date('M', $ts1);
+        $y1 = date('Y', $ts1);
+        $d2 = date('d', $ts2);
+        $m2 = $months[(int) date('n', $ts2)] ?? date('M', $ts2);
+        $y2 = date('Y', $ts2);
+
+        if ($y1 === $y2 && $m1 === $m2) {
+            return $d1 . ' - ' . $d2 . ' ' . $m2 . ' ' . $y2;
+        }
+        if ($y1 === $y2) {
+            return $d1 . ' ' . $m1 . ' - ' . $d2 . ' ' . $m2 . ' ' . $y2;
+        }
+        return $d1 . ' ' . $m1 . ' ' . $y1 . ' - ' . $d2 . ' ' . $m2 . ' ' . $y2;
+    }
+
+    private function formatFullDateIndo(string $isoDate): string
+    {
+        $days = [
+            0 => 'Minggu', 1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu',
+            4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu',
+        ];
+        $months = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $ts = strtotime($isoDate);
+        if (! $ts) {
+            return $isoDate;
+        }
+        $dayName = $days[(int) date('w', $ts)] ?? '';
+        $d = date('d', $ts);
+        $m = $months[(int) date('n', $ts)] ?? date('M', $ts);
+        $y = date('Y', $ts);
+        return $dayName . ', ' . $d . ' ' . $m . ' ' . $y;
     }
 
     private function buildKetTransportFromItems(array $items): string

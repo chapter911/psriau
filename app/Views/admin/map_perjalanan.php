@@ -310,6 +310,9 @@
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap" style="gap: 6px;">
+                    <button type="button" class="btn btn-info btn-sm font-weight-bold" id="btnOpenSwapModal" title="Tukar Jadwal & Urutan Antar Pekan">
+                        <i class="fas fa-exchange-alt mr-1"></i> Tukar Jadwal
+                    </button>
                     <button type="button" class="btn btn-warning btn-sm font-weight-bold" id="btnOpenGlobalRabModal" title="Edit Tarif SBM, Jumlah Personil, Kamar & Tarif Sewa Kendaraan">
                         <i class="fas fa-sliders-h mr-1"></i> Pengaturan RAB
                     </button>
@@ -463,6 +466,7 @@
                 <div class="modal-body p-3">
                     <input type="hidden" name="mode" value="pekan">
                     <input type="hidden" name="pekan_id" id="editPekanId">
+                    <input type="hidden" name="orig_id" id="editPekanOrigId">
                     <input type="hidden" name="has_transport_items" value="1">
 
                     <div class="alert alert-info py-2 px-3 small mb-2" id="editPekanHeaderInfo">
@@ -620,6 +624,58 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm mr-1" data-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-primary btn-sm" id="btnSaveGlobalRab">
                             <i class="fas fa-save mr-1"></i> Simpan Pengaturan
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tukar Jadwal Antar Pekan -->
+<div class="modal fade" id="modalSwapPekan" tabindex="-1" role="dialog" aria-labelledby="modalSwapPekanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <form id="formSwapPekan">
+                <div class="modal-header py-2 px-3 bg-light">
+                    <h6 class="modal-title font-weight-bold text-dark" id="modalSwapPekanLabel">
+                        <i class="fas fa-exchange-alt text-info mr-1"></i> Tukar Jadwal Antar Pekan
+                    </h6>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" name="mode" value="swap">
+                    <div class="alert alert-light border small py-2 px-3 mb-3">
+                        <i class="fas fa-info-circle text-info mr-1"></i>
+                        Pilih dua pekan yang ingin ditukar slot jadwalnya. <strong>Periode, bulan, dan tanggal kunjungan tiap sekolah</strong> akan menyesuaikan hari kerja pada slot baru (tetap melewati Libur Nasional, Cuti Bersama &amp; Sabtu–Minggu), sedangkan <strong>rincian RAB &amp; anggota</strong> ikut berpindah mengikuti wilayahnya.
+                    </div>
+                    <div class="form-row align-items-center">
+                        <div class="form-group col-md-5 mb-2">
+                            <label class="small font-weight-bold mb-1" for="swapPekanA">Pekan Pertama</label>
+                            <select class="form-control form-control-sm no-select2" name="pekan_a" id="swapPekanA" required></select>
+                        </div>
+                        <div class="col-md-2 text-center mb-2 pt-md-3">
+                            <span class="badge badge-info px-3 py-2" style="font-size: 13px;">
+                                <i class="fas fa-exchange-alt"></i>
+                            </span>
+                        </div>
+                        <div class="form-group col-md-5 mb-2">
+                            <label class="small font-weight-bold mb-1" for="swapPekanB">Pekan Kedua</label>
+                            <select class="form-control form-control-sm no-select2" name="pekan_b" id="swapPekanB" required></select>
+                        </div>
+                    </div>
+                    <div id="swapPreviewBox" class="alert alert-info py-2 px-3 small mb-0 mt-1"></div>
+                </div>
+                <div class="modal-footer py-2 px-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-warning btn-sm d-none" id="btnResetSwapOrder">
+                        <i class="fas fa-undo mr-1"></i> Kembalikan Urutan Default
+                    </button>
+                    <div class="ml-auto">
+                        <button type="button" class="btn btn-outline-secondary btn-sm mr-1" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-info btn-sm font-weight-bold" id="btnSubmitSwapPekan">
+                            <i class="fas fa-exchange-alt mr-1"></i> Tukar Jadwal Sekarang
                         </button>
                     </div>
                 </div>
@@ -1928,6 +1984,10 @@ document.addEventListener('DOMContentLoaded', function() {
             : (Array.isArray(p.anggota) && p.anggota.length > 0 ? p.anggota : (cfg.tim_inti || []));
 
         document.getElementById('editPekanId').value = p.id;
+        const origIdEl = document.getElementById('editPekanOrigId');
+        if (origIdEl) {
+            origIdEl.value = p.orig_id ?? p.id;
+        }
         document.getElementById('editPekanHeaderInfo').innerHTML =
             `<strong>${p.label}</strong> (${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset BMN)`;
         populateMemberMultiSelect('editPekanAnggota', '#modalEditPekanRab', anggotaInit);
@@ -1979,6 +2039,111 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     } else {
         document.getElementById('editPekanAnggota').addEventListener('change', updateEditPekanLiveTotal);
+    }
+
+    function updateSwapPreview() {
+        const selA = document.getElementById('swapPekanA');
+        const selB = document.getElementById('swapPekanB');
+        const box = document.getElementById('swapPreviewBox');
+        const btn = document.getElementById('btnSubmitSwapPekan');
+        if (!selA || !selB || !box || !allData) return;
+
+        const idA = String(selA.value);
+        const idB = String(selB.value);
+        const pA = (allData.pekan || []).find(item => String(item.id) === idA);
+        const pB = (allData.pekan || []).find(item => String(item.id) === idB);
+
+        if (!pA || !pB || idA === idB) {
+            box.className = 'alert alert-warning py-2 px-3 small mb-0 mt-1';
+            box.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> Pilih dua pekan yang berbeda untuk ditukar.';
+            if (btn) btn.disabled = true;
+            return;
+        }
+
+        const nameA = pA.label.replace(/^Pekan \d+:\s*/, '');
+        const nameB = pB.label.replace(/^Pekan \d+:\s*/, '');
+        box.className = 'alert alert-info py-2 px-3 small mb-0 mt-1';
+        box.innerHTML = `
+            <div><strong>Hasil Penukaran:</strong></div>
+            <div class="mt-1">&bull; <strong>Pekan ${pA.id}</strong> (${escapeHtml(pA.bulan_label)}): <strong>${escapeHtml(nameB)}</strong></div>
+            <div>&bull; <strong>Pekan ${pB.id}</strong> (${escapeHtml(pB.bulan_label)}): <strong>${escapeHtml(nameA)}</strong></div>
+        `;
+        if (btn) btn.disabled = false;
+    }
+
+    const btnOpenSwapModalEl = document.getElementById('btnOpenSwapModal');
+    if (btnOpenSwapModalEl) {
+        btnOpenSwapModalEl.addEventListener('click', function() {
+            if (!allData || !Array.isArray(allData.pekan)) return;
+            const selA = document.getElementById('swapPekanA');
+            const selB = document.getElementById('swapPekanB');
+            const resetBtn = document.getElementById('btnResetSwapOrder');
+
+            const optsHtml = allData.pekan.map(p =>
+                `<option value="${p.id}">${escapeHtml(p.label)} (${escapeHtml(p.periode)})</option>`
+            ).join('');
+            selA.innerHTML = optsHtml;
+            selB.innerHTML = optsHtml;
+            if (allData.pekan.length >= 2) {
+                selA.value = String(allData.pekan[0].id);
+                selB.value = String(allData.pekan[1].id);
+            }
+            if (resetBtn) {
+                resetBtn.classList.toggle('d-none', !allData.is_order_swapped);
+            }
+            updateSwapPreview();
+            if (window.jQuery) {
+                window.jQuery('#modalSwapPekan').modal('show');
+            }
+        });
+    }
+
+    const swapAEl = document.getElementById('swapPekanA');
+    const swapBEl = document.getElementById('swapPekanB');
+    if (swapAEl) swapAEl.addEventListener('change', updateSwapPreview);
+    if (swapBEl) swapBEl.addEventListener('change', updateSwapPreview);
+
+    const formSwapPekanEl = document.getElementById('formSwapPekan');
+    if (formSwapPekanEl) {
+        formSwapPekanEl.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitRabForm(this, 'btnSubmitSwapPekan', '#modalSwapPekan');
+        });
+    }
+
+    const btnResetSwapOrderEl = document.getElementById('btnResetSwapOrder');
+    if (btnResetSwapOrderEl) {
+        btnResetSwapOrderEl.addEventListener('click', async function() {
+            if (!confirm('Kembalikan urutan jadwal 8 pekan ke urutan default?')) return;
+            const btn = this;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Memproses...';
+            try {
+                const fd = new FormData();
+                fd.append('mode', 'reset_order');
+                fd.append(csrfTokenName, csrfTokenValue);
+                const res = await fetch(rabSaveUrl, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                const json = await res.json();
+                if (json.csrf_hash) csrfTokenValue = json.csrf_hash;
+                if (res.ok && json.status === 'ok' && json.data) {
+                    applyUpdatedPayload(json.data);
+                    if (window.jQuery) window.jQuery('#modalSwapPekan').modal('hide');
+                } else {
+                    alert(json.message || 'Gagal mengembalikan urutan jadwal.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        });
     }
 
     document.getElementById('btnOpenGlobalRabModal').addEventListener('click', function() {
