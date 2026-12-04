@@ -466,19 +466,19 @@
                     <div class="form-row">
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">BBM (Rp)</label>
-                            <input type="number" min="0" step="10000" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" placeholder="0">
                         </div>
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">Tol (Rp)</label>
-                            <input type="number" min="0" step="10000" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" placeholder="0">
                         </div>
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">Speedboat / RORO (Rp)</label>
-                            <input type="number" min="0" step="50000" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" placeholder="0">
                         </div>
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">Transport Lokal (Kali/Org)</label>
-                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" placeholder="0">
                         </div>
                     </div>
 
@@ -522,31 +522,31 @@
                     <div class="form-row">
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">Jumlah Personil</label>
-                            <input type="number" min="1" class="form-control form-control-sm" name="jumlah_personil" id="editGlobalPersonil" required>
+                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="jumlah_personil" id="editGlobalPersonil" required>
                         </div>
                         <div class="form-group col-md-3 col-6">
                             <label class="small font-weight-bold mb-1">Jumlah Kamar / Malam</label>
-                            <input type="number" min="1" class="form-control form-control-sm" name="jumlah_kamar" id="editGlobalKamar" required>
+                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="jumlah_kamar" id="editGlobalKamar" required>
                             <small class="text-muted">Mis. 4 org = 2 kamar</small>
                         </div>
                         <div class="form-group col-md-6">
                             <label class="small font-weight-bold mb-1">Tarif Sewa Kendaraan / Hari (Rp)</label>
-                            <input type="number" min="0" step="50000" class="form-control form-control-sm" name="tarif_sewa_kendaraan" id="editGlobalSewa" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="tarif_sewa_kendaraan" id="editGlobalSewa" placeholder="0">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group col-md-4">
                             <label class="small font-weight-bold mb-1">Uang Harian / OH (Rp)</label>
-                            <input type="number" min="0" step="10000" class="form-control form-control-sm" name="tarif_harian" id="editGlobalHarian" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="tarif_harian" id="editGlobalHarian" placeholder="0">
                         </div>
                         <div class="form-group col-md-4">
                             <label class="small font-weight-bold mb-1">Penginapan / Kamar / Mlm (Rp)</label>
-                            <input type="number" min="0" step="10000" class="form-control form-control-sm" name="tarif_penginapan" id="editGlobalPenginapan" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="tarif_penginapan" id="editGlobalPenginapan" placeholder="0">
                         </div>
                         <div class="form-group col-md-4">
                             <label class="small font-weight-bold mb-1">Transport Lokal / OK (Rp)</label>
-                            <input type="number" min="0" step="5000" class="form-control form-control-sm" name="tarif_transport_lokal" id="editGlobalLokal" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="tarif_transport_lokal" id="editGlobalLokal" placeholder="0">
                         </div>
                     </div>
 
