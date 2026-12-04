@@ -85,7 +85,7 @@ class BmnMadrasahModel extends Model
     /**
      * Memastikan kolom-kolom baru tersedia di database agar tidak menimbulkan error jika migrasi belum dijalankan
      */
-    protected function ensureColumnsExist(): void
+    public function ensureColumnsExist(): void
     {
         try {
             $forge = \Config\Database::forge();
@@ -123,6 +123,17 @@ class BmnMadrasahModel extends Model
 
             if ($this->db->tableExists('trn_bmn_madrasah_sekolah')) {
                 $fieldsSekolah = [];
+                $addedJumlahAsetUnit = false;
+                if (! $this->db->fieldExists('jumlah_aset_unit', 'trn_bmn_madrasah_sekolah')) {
+                    $fieldsSekolah['jumlah_aset_unit'] = [
+                        'type'       => 'INT',
+                        'constraint' => 11,
+                        'default'    => 0,
+                        'null'       => false,
+                        'after'      => 'kabupaten',
+                    ];
+                    $addedJumlahAsetUnit = true;
+                }
                 if (! $this->db->fieldExists('nilai_rab_fisik', 'trn_bmn_madrasah_sekolah')) {
                     $fieldsSekolah['nilai_rab_fisik'] = [
                         'type'       => 'DECIMAL',
@@ -142,6 +153,24 @@ class BmnMadrasahModel extends Model
                 }
                 if (! empty($fieldsSekolah)) {
                     $forge->addColumn('trn_bmn_madrasah_sekolah', $fieldsSekolah);
+                }
+
+                if ($addedJumlahAsetUnit) {
+                    $riau3Units = [
+                        'MTsS Miftahul Huda'  => 205,
+                        'MAS Madinatun Najah' => 427,
+                        'MAS Nurul Islam'     => 151,
+                        'MTsS Al-Anshor'      => 155,
+                        'MTsS Al-Falah'       => 235,
+                        'MAS Fakhrul Islam'   => 178,
+                    ];
+                    foreach ($riau3Units as $nama => $qty) {
+                        $this->db->table('trn_bmn_madrasah_sekolah')
+                            ->where('paket_id', 3)
+                            ->where('nama_sekolah', $nama)
+                            ->where('jumlah_aset_unit', 0)
+                            ->update(['jumlah_aset_unit' => $qty]);
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -256,5 +285,54 @@ class BmnMadrasahModel extends Model
             ->get()->getResultArray();
 
         return array_column($rows, 'nama_barang');
+    }
+
+    /**
+     * Hitung ulang ringkasan jumlah madrasah, unit ASP, nilai ASP, dan total gabungan pada trn_bmn_madrasah_paket
+     */
+    public function recalculatePaketSummary(int $paketId): void
+    {
+        if ($paketId <= 0) {
+            return;
+        }
+
+        $paket = $this->db->table('trn_bmn_madrasah_paket')->where('id', $paketId)->get()->getRowArray();
+        if (! $paket) {
+            return;
+        }
+
+        $jumlahMadrasah = (int) $this->db->table('trn_bmn_madrasah_sekolah')
+            ->where('paket_id', $paketId)
+            ->countAllResults();
+
+        $aspAgg = $this->db->table('trn_bmn_madrasah_asp')
+            ->select('COUNT(*) AS cnt, COALESCE(SUM(jumlah), 0) AS total_unit, COALESCE(SUM(total_nilai), 0) AS total_nilai')
+            ->where('paket_id', $paketId)
+            ->get()->getRowArray();
+
+        $aspCount = (int) ($aspAgg['cnt'] ?? 0);
+        $totalAspNilai = (float) ($aspAgg['total_nilai'] ?? 0);
+        $jumlahAspUnit = (int) ($aspAgg['total_unit'] ?? 0);
+
+        if ($aspCount === 0 && $this->db->fieldExists('jumlah_aset_unit', 'trn_bmn_madrasah_sekolah')) {
+            $sekAgg = $this->db->table('trn_bmn_madrasah_sekolah')
+                ->select('COALESCE(SUM(jumlah_aset_unit), 0) AS total_unit')
+                ->where('paket_id', $paketId)
+                ->get()->getRowArray();
+            $jumlahAspUnit = (int) ($sekAgg['total_unit'] ?? 0);
+        }
+
+        $nilaiFisik = (float) ($paket['nilai_kontrak_fisik'] ?? 0);
+        $totalGabungan = $nilaiFisik + $totalAspNilai;
+
+        $this->db->table('trn_bmn_madrasah_paket')
+            ->where('id', $paketId)
+            ->update([
+                'jumlah_madrasah' => $jumlahMadrasah,
+                'jumlah_asp_unit' => $jumlahAspUnit,
+                'total_asp_nilai' => $totalAspNilai,
+                'total_gabungan'  => $totalGabungan,
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ]);
     }
 }

@@ -568,6 +568,12 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->get('inventaris/sekolah', 'Admin\InventarisSekolah::index');
 	$routes->get('inventaris/sekolah/export-excel', 'Admin\InventarisSekolah::exportExcel');
 	$routes->get('inventaris/sekolah/cetak-pdf', 'Admin\InventarisSekolah::cetakPdf');
+	$routes->post('inventaris/sekolah/paket/simpan', 'Admin\InventarisSekolah::simpanPaket');
+	$routes->post('inventaris/sekolah/paket/(:num)/hapus', 'Admin\InventarisSekolah::hapusPaket/$1');
+	$routes->post('inventaris/sekolah/madrasah/simpan', 'Admin\InventarisSekolah::simpanSekolah');
+	$routes->post('inventaris/sekolah/madrasah/(:num)/hapus', 'Admin\InventarisSekolah::hapusSekolah/$1');
+	$routes->post('inventaris/sekolah/asp/simpan', 'Admin\InventarisSekolah::simpanAsp');
+	$routes->post('inventaris/sekolah/asp/(:num)/hapus', 'Admin\InventarisSekolah::hapusAsp/$1');
 
 	// Modul Inventarisasi - Aset Tidak Terdata (Non-BMN / Operasional Kantor)
 	$routes->get('inventaris/tidak-terdata', 'Admin\InventarisTidakTerdata::index');

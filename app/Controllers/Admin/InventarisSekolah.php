@@ -136,8 +136,320 @@ class InventarisSekolah extends BaseController
             'keyword'          => $keyword,
             'can_add'          => (bool) ($menuPermissions['add'] ?? false),
             'can_edit'         => (bool) ($menuPermissions['edit'] ?? false),
+            'can_delete'       => (bool) ($menuPermissions['delete'] ?? false),
             'can_export'       => (bool) ($menuPermissions['export'] ?? false),
         ]);
+    }
+
+    /**
+     * Tambah atau Edit Paket PHTC (trn_bmn_madrasah_paket)
+     */
+    public function simpanPaket(): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $id = (int) $this->request->getPost('id');
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'riau-all';
+
+        if ($id > 0 && ! ($permissions['edit'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk mengubah data paket.');
+        }
+        if ($id <= 0 && ! ($permissions['add'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menambah data paket.');
+        }
+
+        $this->bmnMadrasahModel->ensureColumnsExist();
+        $db = db_connect();
+
+        $noPaket = (int) $this->request->getPost('no_paket');
+        $namaPaket = trim((string) $this->request->getPost('nama_paket'));
+        if ($noPaket <= 0 || $namaPaket === '') {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Nomor Paket dan Nama Paket wajib diisi.');
+        }
+
+        $nilaiFisik = $this->parseNumericInput($this->request->getPost('nilai_kontrak_fisik'));
+        $nilaiMk    = $this->parseNumericInput($this->request->getPost('nilai_mk_supervisi'));
+        $now = date('Y-m-d H:i:s');
+
+        $payload = [
+            'no_paket'            => $noPaket,
+            'nama_paket'          => $namaPaket,
+            'wilayah'             => trim((string) $this->request->getPost('wilayah')),
+            'tahun_anggaran'      => trim((string) $this->request->getPost('tahun_anggaran')) ?: '2025-2026',
+            'jenis_bmn'           => trim((string) $this->request->getPost('jenis_bmn')) ?: 'Tanah dan Bangunan dalam proses',
+            'kode_bmn'            => trim((string) $this->request->getPost('kode_bmn')) ?: '1010901001',
+            'nilai_kontrak_fisik' => $nilaiFisik,
+            'nilai_mk_supervisi'  => $nilaiMk,
+            'updated_at'          => $now,
+        ];
+
+        if ($db->fieldExists('penyedia_jasa', 'trn_bmn_madrasah_paket')) {
+            $payload['penyedia_jasa'] = trim((string) $this->request->getPost('penyedia_jasa'));
+        }
+        if ($db->fieldExists('status_adendum', 'trn_bmn_madrasah_paket')) {
+            $payload['status_adendum'] = trim((string) $this->request->getPost('status_adendum')) ?: 'Kontrak Fisik Definitif';
+        }
+        if ($db->fieldExists('acuan_rab_fisik', 'trn_bmn_madrasah_paket')) {
+            $payload['acuan_rab_fisik'] = trim((string) $this->request->getPost('acuan_rab_fisik'));
+        }
+
+        if ($id > 0) {
+            $db->table('trn_bmn_madrasah_paket')->where('id', $id)->update($payload);
+            $this->bmnMadrasahModel->recalculatePaketSummary($id);
+            return $this->redirectToInventarisTab($returnTab)->with('success', 'Data Paket "' . $namaPaket . '" berhasil diperbarui.');
+        }
+
+        $payload['total_asp_nilai'] = 0;
+        $payload['total_gabungan']  = $nilaiFisik;
+        $payload['jumlah_madrasah'] = 0;
+        $payload['jumlah_asp_unit'] = 0;
+        $payload['created_at']      = $now;
+
+        $db->table('trn_bmn_madrasah_paket')->insert($payload);
+        $newId = (int) $db->insertID();
+        $this->bmnMadrasahModel->recalculatePaketSummary($newId);
+
+        return $this->redirectToInventarisTab($returnTab)->with('success', 'Paket baru "' . $namaPaket . '" berhasil ditambahkan.');
+    }
+
+    /**
+     * Hapus Paket PHTC beserta sekolah & ASP terkait
+     */
+    public function hapusPaket(int $id): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'riau-all';
+
+        if (! ($permissions['delete'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menghapus data paket.');
+        }
+
+        $db = db_connect();
+        $paket = $db->table('trn_bmn_madrasah_paket')->where('id', $id)->get()->getRowArray();
+        if (! $paket) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Data paket tidak ditemukan.');
+        }
+
+        $db->table('trn_bmn_madrasah_asp')->where('paket_id', $id)->delete();
+        $db->table('trn_bmn_madrasah_sekolah')->where('paket_id', $id)->delete();
+        $db->table('trn_bmn_madrasah_paket')->where('id', $id)->delete();
+
+        return $this->redirectToInventarisTab('riau-all')->with('success', 'Paket "' . ($paket['nama_paket'] ?? '') . '" beserta rinciannya berhasil dihapus.');
+    }
+
+    /**
+     * Tambah atau Edit Madrasah / Sekolah Sasaran (trn_bmn_madrasah_sekolah)
+     */
+    public function simpanSekolah(): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $id = (int) $this->request->getPost('id');
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'acuan-dokumen';
+
+        if ($id > 0 && ! ($permissions['edit'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk mengubah data madrasah.');
+        }
+        if ($id <= 0 && ! ($permissions['add'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menambah data madrasah.');
+        }
+
+        $this->bmnMadrasahModel->ensureColumnsExist();
+        $db = db_connect();
+
+        $paketId     = (int) $this->request->getPost('paket_id');
+        $namaSekolah = trim((string) $this->request->getPost('nama_sekolah'));
+        $status      = trim((string) $this->request->getPost('status_sekolah')) === 'Negeri' ? 'Negeri' : 'Swasta';
+        $kabupaten   = trim((string) $this->request->getPost('kabupaten'));
+
+        if ($paketId <= 0 || $namaSekolah === '') {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Paket PHTC dan Nama Madrasah / Sekolah wajib diisi.');
+        }
+
+        $jumlahAsetUnit = max(0, (int) round($this->parseNumericInput($this->request->getPost('jumlah_aset_unit'))));
+        $nilaiRabFisik  = max(0, $this->parseNumericInput($this->request->getPost('nilai_rab_fisik')));
+        $acuanDed       = trim((string) $this->request->getPost('acuan_ded'));
+        $acuanRabFisik  = trim((string) $this->request->getPost('acuan_rab_fisik'));
+
+        $payload = [
+            'paket_id'       => $paketId,
+            'nama_sekolah'   => $namaSekolah,
+            'status_sekolah' => $status,
+            'kabupaten'      => $kabupaten,
+            'acuan_ded'      => $acuanDed,
+        ];
+
+        if ($db->fieldExists('jumlah_aset_unit', 'trn_bmn_madrasah_sekolah')) {
+            $payload['jumlah_aset_unit'] = $jumlahAsetUnit;
+        }
+        if ($db->fieldExists('nilai_rab_fisik', 'trn_bmn_madrasah_sekolah')) {
+            $payload['nilai_rab_fisik'] = $nilaiRabFisik;
+        }
+        if ($db->fieldExists('acuan_rab_fisik', 'trn_bmn_madrasah_sekolah')) {
+            $payload['acuan_rab_fisik'] = $acuanRabFisik;
+        }
+
+        if ($id > 0) {
+            $oldRow = $db->table('trn_bmn_madrasah_sekolah')->where('id', $id)->get()->getRowArray();
+            $db->table('trn_bmn_madrasah_sekolah')->where('id', $id)->update($payload);
+            $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+            if ($oldRow && (int) ($oldRow['paket_id'] ?? 0) !== $paketId) {
+                $this->bmnMadrasahModel->recalculatePaketSummary((int) $oldRow['paket_id']);
+            }
+            return $this->redirectToInventarisTab($returnTab)->with('success', 'Data madrasah "' . $namaSekolah . '" berhasil diperbarui.');
+        }
+
+        $db->table('trn_bmn_madrasah_sekolah')->insert($payload);
+        $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+
+        return $this->redirectToInventarisTab($returnTab)->with('success', 'Madrasah "' . $namaSekolah . '" berhasil ditambahkan.');
+    }
+
+    /**
+     * Hapus Madrasah / Sekolah Sasaran
+     */
+    public function hapusSekolah(int $id): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'acuan-dokumen';
+
+        if (! ($permissions['delete'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menghapus data madrasah.');
+        }
+
+        $db = db_connect();
+        $row = $db->table('trn_bmn_madrasah_sekolah')->where('id', $id)->get()->getRowArray();
+        if (! $row) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Data madrasah tidak ditemukan.');
+        }
+
+        $paketId = (int) ($row['paket_id'] ?? 0);
+        $db->table('trn_bmn_madrasah_sekolah')->where('id', $id)->delete();
+        $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+
+        return $this->redirectToInventarisTab($returnTab)->with('success', 'Data madrasah "' . ($row['nama_sekolah'] ?? '') . '" berhasil dihapus.');
+    }
+
+    /**
+     * Tambah atau Edit Barang Peralatan & Mesin / ASP (trn_bmn_madrasah_asp)
+     */
+    public function simpanAsp(): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $id = (int) $this->request->getPost('id');
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'asp';
+
+        if ($id > 0 && ! ($permissions['edit'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk mengubah data barang ASP.');
+        }
+        if ($id <= 0 && ! ($permissions['add'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menambah data barang ASP.');
+        }
+
+        $db = db_connect();
+        $paketId    = (int) $this->request->getPost('paket_id');
+        $namaBarang = trim((string) $this->request->getPost('nama_barang'));
+
+        if ($paketId <= 0 || $namaBarang === '') {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Paket PHTC dan Nama Barang ASP wajib diisi.');
+        }
+
+        $jumlah      = max(0, (int) round($this->parseNumericInput($this->request->getPost('jumlah'))));
+        $hargaSatuan = max(0, $this->parseNumericInput($this->request->getPost('harga_satuan')));
+        $totalNilai  = $this->parseNumericInput($this->request->getPost('total_nilai'));
+        if ($totalNilai <= 0 && $jumlah > 0 && $hargaSatuan > 0) {
+            $totalNilai = $jumlah * $hargaSatuan;
+        }
+
+        $noUrut = (int) $this->request->getPost('no_urut');
+        if ($noUrut <= 0 && $id <= 0) {
+            $maxRow = $db->table('trn_bmn_madrasah_asp')
+                ->selectMax('no_urut')
+                ->where('paket_id', $paketId)
+                ->get()->getRowArray();
+            $noUrut = ((int) ($maxRow['no_urut'] ?? 0)) + 1;
+        }
+
+        $payload = [
+            'paket_id'     => $paketId,
+            'no_urut'      => max(1, $noUrut),
+            'nama_barang'  => $namaBarang,
+            'jenis_bmn'    => trim((string) $this->request->getPost('jenis_bmn')),
+            'kode_bmn'     => trim((string) $this->request->getPost('kode_bmn')),
+            'merk_tipe'    => trim((string) $this->request->getPost('merk_tipe')),
+            'tahun'        => trim((string) $this->request->getPost('tahun')) ?: date('Y'),
+            'kondisi_baik' => max(0, (int) $this->request->getPost('kondisi_baik')),
+            'satuan'       => trim((string) $this->request->getPost('satuan')) ?: 'Unit',
+            'jumlah'       => $jumlah,
+            'harga_satuan' => $hargaSatuan,
+            'total_nilai'  => $totalNilai,
+        ];
+
+        if ($id > 0) {
+            $oldRow = $db->table('trn_bmn_madrasah_asp')->where('id', $id)->get()->getRowArray();
+            $db->table('trn_bmn_madrasah_asp')->where('id', $id)->update($payload);
+            $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+            if ($oldRow && (int) ($oldRow['paket_id'] ?? 0) !== $paketId) {
+                $this->bmnMadrasahModel->recalculatePaketSummary((int) $oldRow['paket_id']);
+            }
+            return $this->redirectToInventarisTab($returnTab)->with('success', 'Data barang ASP "' . $namaBarang . '" berhasil diperbarui.');
+        }
+
+        $db->table('trn_bmn_madrasah_asp')->insert($payload);
+        $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+
+        return $this->redirectToInventarisTab($returnTab)->with('success', 'Barang ASP "' . $namaBarang . '" berhasil ditambahkan.');
+    }
+
+    /**
+     * Hapus Barang ASP
+     */
+    public function hapusAsp(int $id): RedirectResponse
+    {
+        $permissions = $this->resolveMenuPermissions(self::MENU_LINK);
+        $returnTab = trim((string) $this->request->getPost('return_tab')) ?: 'asp';
+
+        if (! ($permissions['delete'] ?? false)) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Anda tidak memiliki hak akses untuk menghapus data barang ASP.');
+        }
+
+        $db = db_connect();
+        $row = $db->table('trn_bmn_madrasah_asp')->where('id', $id)->get()->getRowArray();
+        if (! $row) {
+            return $this->redirectToInventarisTab($returnTab)->with('error', 'Data barang ASP tidak ditemukan.');
+        }
+
+        $paketId = (int) ($row['paket_id'] ?? 0);
+        $db->table('trn_bmn_madrasah_asp')->where('id', $id)->delete();
+        $this->bmnMadrasahModel->recalculatePaketSummary($paketId);
+
+        return $this->redirectToInventarisTab($returnTab)->with('success', 'Barang ASP "' . ($row['nama_barang'] ?? '') . '" berhasil dihapus.');
+    }
+
+    private function parseNumericInput($value): float
+    {
+        $str = trim((string) $value);
+        if ($str === '') {
+            return 0.0;
+        }
+        $str = preg_replace('/[^0-9,.\-]/', '', $str);
+        // Jika format Indonesia (titik pemisah ribuan, koma desimal)
+        if (strpos($str, ',') !== false && strpos($str, '.') !== false) {
+            $str = str_replace('.', '', $str);
+            $str = str_replace(',', '.', $str);
+        } elseif (substr_count($str, '.') > 1) {
+            $str = str_replace('.', '', $str);
+        } elseif (strpos($str, ',') !== false) {
+            $str = str_replace(',', '.', $str);
+        } elseif (preg_match('/^\d+\.\d{3}$/', $str)) {
+            $str = str_replace('.', '', $str);
+        }
+
+        return (float) $str;
+    }
+
+    private function redirectToInventarisTab(string $tab): RedirectResponse
+    {
+        $safeTab = preg_replace('/[^a-zA-Z0-9\-]/', '', $tab) ?: 'riau-all';
+        return redirect()->to(site_url('admin/inventaris/sekolah?tab=' . $safeTab));
     }
 
     /**
