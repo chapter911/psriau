@@ -376,20 +376,26 @@
                         </tfoot>
                     </table>
                 </div>
+
+                <!-- Info Kelanjutan Pelaksanaan (otomatis tampil saat filter bulan/pekan) -->
+                <div id="rabKelanjutanBox" class="alert alert-warning border small mt-3 mb-0 py-2 px-3 d-none"></div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal Preview Export (PDF Inline + Switch Landscape/Portrait + Unduh Excel/PDF) -->
+<!-- Modal Preview Export (Pilih Bulan/Periode + PDF Inline + Switch Landscape/Portrait + Unduh Excel/PDF) -->
 <div class="modal fade" id="modalPreviewExport" tabindex="-1" role="dialog" aria-labelledby="modalPreviewExportLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document" style="max-width: 94vw;">
         <div class="modal-content">
             <div class="modal-header py-2 px-3 bg-light d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
                 <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
                     <h6 class="modal-title font-weight-bold text-dark m-0" id="modalPreviewExportLabel">
-                        <i class="fas fa-eye text-primary mr-1"></i> Preview Dokumen Jadwal &amp; RAB
+                        <i class="fas fa-eye text-primary mr-1"></i> Preview &amp; Export
                     </h6>
+                    <div class="btn-group btn-group-sm" role="group" id="previewBulanBtnGroup" aria-label="Pilih Bulan Export">
+                        <button type="button" class="btn btn-primary active js-preview-bulan-btn" data-bulan="all">Semua</button>
+                    </div>
                     <span class="badge badge-info" id="previewFilterBadge">Semua Pekan</span>
                 </div>
                 <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
@@ -667,7 +673,42 @@ document.addEventListener('DOMContentLoaded', function() {
         selectBulanEl.value = 'all';
         refreshSelect2(selectBulanEl);
 
+        // Bangun tombol cepat pilih bulan di dalam Modal Preview Export
+        const previewBulanGroup = document.getElementById('previewBulanBtnGroup');
+        if (previewBulanGroup) {
+            previewBulanGroup.innerHTML = '<button type="button" class="btn btn-primary active js-preview-bulan-btn" data-bulan="all">Semua</button>';
+            (data.bulan_options || []).forEach(b => {
+                const shortLabel = b.label.replace('Desember', 'Des').replace('Januari', 'Jan').replace('Februari', 'Feb');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-primary js-preview-bulan-btn';
+                btn.setAttribute('data-bulan', b.kode);
+                btn.textContent = shortLabel;
+                previewBulanGroup.appendChild(btn);
+            });
+            previewBulanGroup.querySelectorAll('.js-preview-bulan-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const bVal = this.getAttribute('data-bulan') || 'all';
+                    const selBulan = document.getElementById('selectBulan');
+                    selBulan.value = bVal;
+                    refreshSelect2(selBulan);
+                    onBulanChanged(bVal);
+                    syncPreviewBulanButtons(bVal);
+                    loadPreviewPdf();
+                });
+            });
+        }
+
         populatePekanOptions(data, 'all');
+    }
+
+    function syncPreviewBulanButtons(bulanVal) {
+        document.querySelectorAll('.js-preview-bulan-btn').forEach(b => {
+            const isActive = (b.getAttribute('data-bulan') === (bulanVal || 'all'));
+            b.classList.toggle('btn-primary', isActive);
+            b.classList.toggle('active', isActive);
+            b.classList.toggle('btn-outline-primary', !isActive);
+        });
     }
 
     // Fetch data rencana perjalanan dari backend
@@ -1514,6 +1555,35 @@ document.addEventListener('DOMContentLoaded', function() {
             scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Pekan)`;
         }
         document.getElementById('rabCardGrandSub').innerText = scopeText;
+
+        // Tampilkan info kelanjutan di bawah tabel RAB jika masih ada pekan lanjutan
+        const kelBox = document.getElementById('rabKelanjutanBox');
+        if (kelBox) {
+            const maxId = filteredPekan.reduce((m, p) => Math.max(m, Number(p.id || 0)), 0);
+            const nextPekans = (data.pekan || []).filter(p => Number(p.id) > maxId);
+            if (maxId > 0 && nextPekans.length > 0) {
+                const nextSek = nextPekans.reduce((a, p) => a + Number(p.total_sekolah || 0), 0);
+                const nextAset = nextPekans.reduce((a, p) => a + Number(p.total_aset || 0), 0);
+                const nextMonths = [...new Set(nextPekans.map(p => p.bulan_label))].join(' & ');
+                const listHtml = nextPekans.map(p =>
+                    `<li><strong>Pekan ${p.id} (${p.bulan_label} — ${p.periode}):</strong> ${p.label.replace(/^Pekan \d+:\s*/, '')} (${p.total_sekolah} sekolah, ${Number(p.total_aset).toLocaleString('id-ID')} aset)</li>`
+                ).join('');
+                kelBox.classList.remove('d-none', 'alert-success');
+                kelBox.classList.add('alert-warning');
+                kelBox.innerHTML = `
+                    <div><i class="fas fa-forward text-warning mr-1"></i> <strong>Info Kelanjutan Pelaksanaan:</strong> Masih terdapat <strong>${nextPekans.length} pekan lanjutan</strong> (${nextSek} sekolah, ${nextAset.toLocaleString('id-ID')} aset BMN) pada <strong>${nextMonths}</strong>:</div>
+                    <ul class="mb-0 mt-1 pl-3">${listHtml}</ul>
+                `;
+            } else if (currentFilteredBulan !== 'all' || currentFilteredPekan !== 'all') {
+                kelBox.classList.remove('d-none', 'alert-warning');
+                kelBox.classList.add('alert-success');
+                kelBox.innerHTML = `<i class="fas fa-check-circle text-success mr-1"></i> <strong>Tahap Akhir:</strong> Tidak ada pekan lanjutan setelah periode ini — seluruh 8 pekan perjalanan tuntas 100% per 04 Februari 2027 (sebelum Cuti Bersama Imlek &amp; Ramadan 1448 H).`;
+            } else {
+                kelBox.classList.add('d-none');
+            }
+        }
+
+        syncPreviewBulanButtons(currentFilteredBulan);
 
         // Bind tombol Edit per pekan
         tbody.querySelectorAll('.js-edit-pekan-rab').forEach(btn => {

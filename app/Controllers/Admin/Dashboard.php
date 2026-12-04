@@ -1268,12 +1268,72 @@ class Dashboard extends BaseController
             ];
         }
 
+        // Hitung info kelanjutan jadwal setelah periode/bulan/pekan yang dipilih
+        $maxSelectedPekanId = 0;
+        foreach ($pekanData as $pd) {
+            if ((int) $pd['id'] > $maxSelectedPekanId) {
+                $maxSelectedPekanId = (int) $pd['id'];
+            }
+        }
+        $kelanjutanDaftar = [];
+        $kelanjutanSekolah = 0;
+        $kelanjutanAset = 0;
+        if ($maxSelectedPekanId > 0) {
+            foreach ($pekanConfig as $pId => $pCfg) {
+                if ((int) $pId <= $maxSelectedPekanId) {
+                    continue;
+                }
+                $cntSek = count($pCfg['npsn_list']);
+                $sumAset = 0;
+                foreach ($pCfg['npsn_list'] as $m) {
+                    $sumAset += (int) ($m['aset'] ?? 0);
+                }
+                $kelanjutanSekolah += $cntSek;
+                $kelanjutanAset += $sumAset;
+                $kelanjutanDaftar[] = [
+                    'id'            => (int) $pId,
+                    'bulan'         => $pCfg['bulan'],
+                    'bulan_label'   => $pCfg['bulan_label'],
+                    'label'         => preg_replace('/^Pekan \d+:\s*/', '', (string) $pCfg['label']),
+                    'periode'       => $pCfg['periode'],
+                    'total_sekolah' => $cntSek,
+                    'total_aset'    => $sumAset,
+                ];
+            }
+        }
+
+        $adaLanjutan = count($kelanjutanDaftar) > 0;
+        if ($adaLanjutan) {
+            $bulanLanjutanLabels = array_values(array_unique(array_column($kelanjutanDaftar, 'bulan_label')));
+            $ringkasanLanjutan = 'Masih terdapat kelanjutan sebanyak ' . count($kelanjutanDaftar) . ' pekan (' . $kelanjutanSekolah . ' sekolah, ' . number_format($kelanjutanAset, 0, ',', '.') . ' aset BMN) pada ' . implode(' & ', $bulanLanjutanLabels) . '.';
+        } else {
+            $ringkasanLanjutan = 'Tahap akhir: seluruh 8 pekan perjalanan lapangan tuntas 100% pada 04 Februari 2027 (sebelum Cuti Bersama Imlek & Ramadan 1448 H).';
+        }
+
+        $hariLiburList = [
+            'Kamis, 24 Des 2026 (Cuti Bersama Natal)',
+            'Jumat, 25 Des 2026 (Hari Raya Natal)',
+            'Jumat, 01 Jan 2027 (Tahun Baru 2027 Masehi)',
+            'Selasa, 05 Jan 2027 (Isra Mikraj Nabi Muhammad SAW)',
+            'Jumat, 05 Feb 2027 (Cuti Bersama Tahun Baru Imlek)',
+            'Sabtu, 06 Feb 2027 (Tahun Baru Imlek 2578)',
+        ];
+
         return [
             'status'         => 'ok',
             'basecamp'       => $basecamp,
             'transit_hubs'   => $transitHubs,
             'periode_global' => '14 Des 2026 – 04 Feb 2027',
-            'catatan_jadwal' => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; akhir tahun tetap masuk kerja (libur hanya Natal 25 Des, Tahun Baru 1 Jan & Isra Mikraj 5 Jan); tuntas 4 Feb 2027 sebelum Imlek & Ramadan 1448 H.',
+            'catatan_jadwal' => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; Cuti Bersama & Libur Nasional TIDAK MASUK (24–25 Des, 1 Jan, 5 Jan, 5–6 Feb); Sabtu & Minggu tentatif; akhir tahun hari kerja (28–31 Des) tetap masuk.',
+            'hari_libur'     => $hariLiburList,
+            'kelanjutan'     => [
+                'ada_lanjutan'            => $adaLanjutan,
+                'jumlah_pekan_lanjutan'   => count($kelanjutanDaftar),
+                'jumlah_sekolah_lanjutan' => $kelanjutanSekolah,
+                'jumlah_aset_lanjutan'    => $kelanjutanAset,
+                'ringkasan'               => $ringkasanLanjutan,
+                'daftar'                  => $kelanjutanDaftar,
+            ],
             'bulan_options'  => $bulanOptions,
             'total_pekan'    => count($pekanData),
             'total_sekolah'  => $totalSekolahAll,
@@ -1437,6 +1497,46 @@ class Dashboard extends BaseController
         $sheet1->getStyle('H' . $row . ':O' . $row)->getNumberFormat()->setFormatCode('#,##0');
         $sheet1->getStyle('O' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
         $sheet1->getRowDimension($row)->setRowHeight(24);
+
+        // Info Kelanjutan & Ketentuan Hari Libur / Cuti Bersama di bawah TOTAL
+        $kel = $payload['kelanjutan'] ?? [];
+        $infoRow = $row + 2;
+        $sheet1->setCellValue('A' . $infoRow, 'INFORMASI KELANJUTAN PELAKSANAAN:');
+        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->getStyle('A' . $infoRow)->getFont()->setBold(true)->setSize(10)->getColor()->setRGB(! empty($kel['ada_lanjutan']) ? 'B45309' : '047857');
+        $infoRow++;
+
+        $sheet1->setCellValue('A' . $infoRow, (string) ($kel['ringkasan'] ?? ''));
+        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9.5)->getColor()->setRGB('1E293B');
+        $infoRow++;
+
+        if (! empty($kel['ada_lanjutan']) && ! empty($kel['daftar'])) {
+            foreach ($kel['daftar'] as $nxt) {
+                $sheet1->setCellValue(
+                    'A' . $infoRow,
+                    '  • Pekan ' . $nxt['id'] . ' (' . $nxt['bulan_label'] . ' | ' . $nxt['periode'] . '): ' . $nxt['label'] . ' — ' . $nxt['total_sekolah'] . ' sekolah (' . number_format($nxt['total_aset'], 0, ',', '.') . ' aset BMN)'
+                );
+                $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+                $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9)->getColor()->setRGB('475569');
+                $infoRow++;
+            }
+        }
+
+        $infoRow++;
+        $sheet1->setCellValue('A' . $infoRow, 'KETENTUAN HARI LIBUR NASIONAL, CUTI BERSAMA & AKHIR PEKAN:');
+        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->getStyle('A' . $infoRow)->getFont()->setBold(true)->setSize(9.5)->getColor()->setRGB('991B1B');
+        $infoRow++;
+
+        $sheet1->setCellValue('A' . $infoRow, 'Libur Nasional & Cuti Bersama TIDAK MASUK: ' . implode(' | ', $payload['hari_libur'] ?? []));
+        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9)->getColor()->setRGB('475569');
+        $infoRow++;
+
+        $sheet1->setCellValue('A' . $infoRow, 'Sabtu & Minggu: Tentatif (tidak dijadwalkan sebagai hari kerja wajib, menyesuaikan kebutuhan lapangan).');
+        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->getStyle('A' . $infoRow)->getFont()->setItalic(true)->setSize(9)->getColor()->setRGB('475569');
 
         $colWidths1 = [
             'A' => 11, 'B' => 34, 'C' => 18, 'D' => 9, 'E' => 11,

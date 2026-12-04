@@ -262,6 +262,33 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         </tfoot>
     </table>
 
+    <?php
+    $kel = $payload['kelanjutan'] ?? [];
+    $adaLanjutan = ! empty($kel['ada_lanjutan']);
+    ?>
+    <div style="border: 1px solid <?= $adaLanjutan ? '#f59e0b' : '#10b981' ?>; background: <?= $adaLanjutan ? '#fffbeb' : '#ecfdf5' ?>; border-radius: 4px; padding: 6px 8px; margin-bottom: 8px; font-size: <?= $isPortrait ? '7.3px' : '8.2px' ?>; line-height: 1.45;">
+        <strong style="color: <?= $adaLanjutan ? '#b45309' : '#047857' ?>;">
+            <?= $adaLanjutan ? 'INFORMASI KELANJUTAN PELAKSANAAN:' : 'STATUS PENYELESAIAN:' ?>
+        </strong>
+        <?= esc($kel['ringkasan'] ?? '') ?>
+        <?php if ($adaLanjutan && ! empty($kel['daftar'])): ?>
+            <ul style="margin: 4px 0 0 14px; padding: 0;">
+                <?php foreach ($kel['daftar'] as $nxt): ?>
+                    <li>
+                        <strong>Pekan <?= (int) $nxt['id'] ?> (<?= esc($nxt['bulan_label']) ?> &mdash; <?= esc($nxt['periode']) ?>):</strong>
+                        <?= esc($nxt['label']) ?> (<?= (int) $nxt['total_sekolah'] ?> sekolah, <?= number_format((int) $nxt['total_aset'], 0, ',', '.') ?> aset BMN)
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
+
+    <div style="border: 1px solid #fecaca; background: #fef2f2; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: <?= $isPortrait ? '7px' : '7.8px' ?>; line-height: 1.4;">
+        <strong style="color: #991b1b;">Hari Libur Nasional &amp; Cuti Bersama (Tidak Masuk):</strong>
+        <?= esc(implode(' • ', $payload['hari_libur'] ?? [])) ?>.<br>
+        <strong>Sabtu &amp; Minggu:</strong> Tentatif (menyesuaikan kebutuhan lapangan; jadwal utama pada hari kerja Senin–Jumat).
+    </div>
+
     <div class="page-break"></div>
 
     <div class="header">
