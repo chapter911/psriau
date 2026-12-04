@@ -243,7 +243,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td class="text-right"><?= $rp($bbmTol) ?></td>
                 <td class="text-right"><?= $rp($airLokal) ?></td>
                 <td class="text-right font-bold text-success"><?= $rp($r['subtotal'] ?? 0) ?></td>
-                <td class="text-muted"><?= esc($r['ket_transport'] ?? '-') ?></td>
+                <td class="text-muted"><?= nl2br(esc($r['ket_transport'] ?? '-')) ?></td>
             </tr>
             <?php endforeach; ?>
         </tbody>

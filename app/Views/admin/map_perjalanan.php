@@ -488,22 +488,23 @@
                         </div>
                     </div>
 
-                    <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">
-                            Keterangan Rincian Transportasi &amp; Logistik <span class="badge badge-secondary font-weight-normal">Otomatis</span>
-                        </label>
-                        <textarea class="form-control form-control-sm bg-light text-muted" rows="2" id="editPekanKet" readonly></textarea>
-                    </div>
-
-                    <div class="p-2 border rounded bg-light small" id="editPekanLivePreview">
-                        <div class="font-weight-bold text-dark mb-1">
-                            <i class="fas fa-calculator text-primary mr-1"></i> Rincian Perhitungan (Kali-kalian) Pekan Ini:
-                        </div>
-                        <div id="editPekanLiveBreakdown" class="text-muted mb-2" style="font-size: 11.5px; line-height: 1.55;"></div>
-                        <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                            <span class="font-weight-bold text-dark">Estimasi Subtotal Pekan Ini:</span>
-                            <strong class="text-success" style="font-size: 1.05rem;" id="editPekanLiveTotal">Rp 0</strong>
-                        </div>
+                    <div class="table-responsive mt-2" id="editPekanLivePreview">
+                        <table class="table table-sm table-bordered mb-0 bg-white" style="font-size: 12px;">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th style="width: 32%;">Komponen Biaya</th>
+                                    <th>Rincian Perhitungan (Kali-kalian)</th>
+                                    <th class="text-right" style="width: 26%;">Jumlah (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="editPekanLiveBreakdown"></tbody>
+                            <tfoot>
+                                <tr style="background: #ecfdf5;">
+                                    <td colspan="2" class="font-weight-bold text-dark text-right">Estimasi Subtotal Pekan Ini</td>
+                                    <td class="text-right font-weight-bold text-success" style="font-size: 13px;" id="editPekanLiveTotal">Rp 0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
                 <div class="modal-footer py-2 px-3">
@@ -1520,7 +1521,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td class="text-right">${formatRupiah(bbmTol)}</td>
                 <td class="text-right">${formatRupiah(airLokal)}</td>
                 <td class="text-right font-weight-bold text-success">${formatRupiah(r.subtotal)}</td>
-                <td class="text-muted" style="font-size:11px;">${r.ket_transport || '-'}</td>
+                <td class="text-muted" style="font-size:11px; line-height:1.45;">${String(r.ket_transport || '-').replace(/\n/g, '<br>')}</td>
                 <td class="text-center">
                     <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Jadwal & RAB Pekan ${p.id}">
                         <i class="fas fa-edit"></i> Edit
@@ -1634,31 +1635,22 @@ document.addEventListener('DOMContentLoaded', function() {
             ? 'Speedboat'
             : ((routeType === 'dumai_rupat' || routeType === 'bengkalis') ? 'Kapal RORO KMP' : 'Speedboat/RORO');
 
-        const parts = [];
-        if (hariSewa > 0 && sewaTotal > 0) parts.push(`Sewa Kendaraan (${hariSewa} hr × ${formatRupiah(tSewa)} = ${formatRupiah(sewaTotal)})`);
-        if (bbm > 0) parts.push(`BBM (${formatRupiah(bbm)})`);
-        if (tol > 0) parts.push(`Tol (${formatRupiah(tol)})`);
-        if (air > 0) parts.push(`${airLabel} (${formatRupiah(air)})`);
-        if (lokalKali > 0 && lokalTotal > 0) parts.push(`Transport Lokal (${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)} = ${formatRupiah(lokalTotal)})`);
-
-        document.getElementById('editPekanKet').value = parts.length > 0 ? parts.join(', ') : '-';
-
         const breakdownRows = [
-            `<div class="d-flex justify-content-between"><span>• Uang Harian: ${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</span><strong class="text-dark">${formatRupiah(harianTotal)}</strong></div>`,
-            `<div class="d-flex justify-content-between"><span>• Penginapan: ${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</span><strong class="text-dark">${formatRupiah(inapTotal)}</strong></div>`,
-            `<div class="d-flex justify-content-between"><span>• Sewa Kendaraan: ${hariSewa} hr × ${formatRupiah(tSewa)}</span><strong class="text-dark">${formatRupiah(sewaTotal)}</strong></div>`,
+            `<tr><td>Uang Harian</td><td class="text-muted">${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</td><td class="text-right font-weight-bold">${formatRupiah(harianTotal)}</td></tr>`,
+            `<tr><td>Penginapan</td><td class="text-muted">${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</td><td class="text-right font-weight-bold">${formatRupiah(inapTotal)}</td></tr>`,
+            `<tr><td>Sewa Kendaraan</td><td class="text-muted">${hariSewa} hr × ${formatRupiah(tSewa)}</td><td class="text-right font-weight-bold">${formatRupiah(sewaTotal)}</td></tr>`,
         ];
         if (bbm > 0) {
-            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• BBM</span><strong class="text-dark">${formatRupiah(bbm)}</strong></div>`);
+            breakdownRows.push(`<tr><td>BBM</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(bbm)}</td></tr>`);
         }
         if (tol > 0) {
-            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• Tol</span><strong class="text-dark">${formatRupiah(tol)}</strong></div>`);
+            breakdownRows.push(`<tr><td>Tol</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(tol)}</td></tr>`);
         }
         if (air > 0) {
-            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• ${airLabel}</span><strong class="text-dark">${formatRupiah(air)}</strong></div>`);
+            breakdownRows.push(`<tr><td>${airLabel}</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(air)}</td></tr>`);
         }
         if (lokalKali > 0 && lokalTotal > 0) {
-            breakdownRows.push(`<div class="d-flex justify-content-between"><span>• Transport Lokal: ${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)}</span><strong class="text-dark">${formatRupiah(lokalTotal)}</strong></div>`);
+            breakdownRows.push(`<tr><td>Transport Lokal</td><td class="text-muted">${personil} org × ${lokalKali}x × ${formatRupiah(tLokal)}</td><td class="text-right font-weight-bold">${formatRupiah(lokalTotal)}</td></tr>`);
         }
 
         const bdEl = document.getElementById('editPekanLiveBreakdown');
@@ -1685,7 +1677,6 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanTol').value = r.tol ?? 0;
         document.getElementById('editPekanAir').value = r.penyeberangan ?? 0;
         document.getElementById('editPekanLokalKali').value = r.lokal_kali ?? 0;
-        document.getElementById('editPekanKet').value = r.ket_transport || '';
 
         updateEditPekanLiveTotal();
         if (window.jQuery) {

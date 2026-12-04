@@ -1824,7 +1824,7 @@ class Dashboard extends BaseController
             $parts[] = 'Transport Lokal (' . $jumlahPersonil . ' org × ' . $lokalKali . 'x × ' . $fmt($tarifLokal) . ' = ' . $fmt($transportLokal) . ')';
         }
 
-        return $parts !== [] ? implode(', ', $parts) : '-';
+        return $parts !== [] ? implode("\n", $parts) : '-';
     }
 
     public function mapPerjalananRabReset()
