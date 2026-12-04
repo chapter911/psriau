@@ -1606,12 +1606,12 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateEditPekanLiveTotal() {
         if (!allData) return;
         const cfg = allData.rab_config || {};
-        const personil = Number(cfg.jumlah_personil || 4);
-        const kamar = Number(cfg.jumlah_kamar || 2);
-        const tHarian = Number(cfg.tarif_harian || 370000);
-        const tInap = Number(cfg.tarif_penginapan || 852000);
-        const tSewa = Number(cfg.tarif_sewa_kendaraan || 950000);
-        const tLokal = Number(cfg.tarif_transport_lokal || 99000);
+        const personil = Number(cfg.jumlah_personil ?? 4);
+        const kamar = Number(cfg.jumlah_kamar ?? 2);
+        const tHarian = Number(cfg.tarif_harian ?? 370000);
+        const tInap = Number(cfg.tarif_penginapan ?? 852000);
+        const tSewa = Number(cfg.tarif_sewa_kendaraan ?? 950000);
+        const tLokal = Number(cfg.tarif_transport_lokal ?? 99000);
 
         const pekanId = document.getElementById('editPekanId').value;
         const pekanObj = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
