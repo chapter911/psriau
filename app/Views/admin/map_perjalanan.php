@@ -121,14 +121,18 @@
                 </h4>
                 <p class="text-muted small m-0" id="subtitleJadwal">Rute Spasial Jalan Raya (OSRM), Koridor Laut RORO/Speedboat, dan RAB Perjalanan Dinas (Mulai 14 Des 2026 dari Indragiri Hilir • Tuntas Pra-Lebaran)</p>
             </div>
-            <div class="mt-2 mt-md-0">
-                <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm mr-1">
+            <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap">
+                <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm mr-1 mb-1 mb-md-0">
                     <i class="fas fa-school mr-1"></i> Peta Sebaran Sekolah
                 </a>
-                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel'); ?>" class="btn btn-success btn-sm mr-1 js-export-excel">
+                <select class="form-control form-control-sm d-inline-block w-auto mr-1 mb-1 mb-md-0 js-export-orientation" title="Orientasi Kertas Export (Excel & PDF)">
+                    <option value="landscape" selected>Landscape (A4)</option>
+                    <option value="portrait">Portrait (A4)</option>
+                </select>
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-success btn-sm mr-1 mb-1 mb-md-0 js-export-excel">
                     <i class="fas fa-file-excel mr-1"></i> Unduh Excel (Jadwal &amp; RAB)
                 </a>
-                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf'); ?>" class="btn btn-danger btn-sm js-export-pdf">
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-danger btn-sm mb-1 mb-md-0 js-export-pdf">
                     <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (Jadwal &amp; RAB)
                 </a>
             </div>
@@ -277,11 +281,15 @@
                     </h6>
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
-                <div class="mt-2 mt-md-0">
-                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel'); ?>" class="btn btn-outline-success btn-sm mr-1 js-export-excel">
+                <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap">
+                    <select class="form-control form-control-sm d-inline-block w-auto mr-1 mb-1 mb-md-0 js-export-orientation" title="Orientasi Kertas Export (Excel & PDF)">
+                        <option value="landscape" selected>Landscape (A4)</option>
+                        <option value="portrait">Portrait (A4)</option>
+                    </select>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-outline-success btn-sm mr-1 mb-1 mb-md-0 js-export-excel">
                         <i class="fas fa-file-excel mr-1"></i> Unduh Excel (1 File)
                     </a>
-                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf'); ?>" class="btn btn-outline-danger btn-sm js-export-pdf">
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-outline-danger btn-sm mb-1 mb-md-0 js-export-pdf">
                         <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (1 File)
                     </a>
                 </div>
@@ -1243,21 +1251,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const baseExportExcelUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-excel"); ?>';
     const baseExportPdfUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-pdf"); ?>';
+    let currentExportOrientation = 'landscape';
 
-    function syncExportLinks(pekanId) {
-        const suffix = (pekanId && pekanId !== 'all') ? `?pekan=${encodeURIComponent(pekanId)}` : '';
+    function syncExportLinks(pekanId, orientation) {
+        const params = new URLSearchParams();
+        if (pekanId && pekanId !== 'all') {
+            params.set('pekan', pekanId);
+        }
+        params.set('orientation', orientation || currentExportOrientation || 'landscape');
+        const query = '?' + params.toString();
+
         document.querySelectorAll('.js-export-excel').forEach(el => {
-            el.setAttribute('href', baseExportExcelUrl + suffix);
+            el.setAttribute('href', baseExportExcelUrl + query);
         });
         document.querySelectorAll('.js-export-pdf').forEach(el => {
-            el.setAttribute('href', baseExportPdfUrl + suffix);
+            el.setAttribute('href', baseExportPdfUrl + query);
         });
     }
+
+    document.querySelectorAll('.js-export-orientation').forEach(sel => {
+        sel.addEventListener('change', function(e) {
+            currentExportOrientation = e.target.value === 'portrait' ? 'portrait' : 'landscape';
+            document.querySelectorAll('.js-export-orientation').forEach(other => {
+                other.value = currentExportOrientation;
+            });
+            syncExportLinks(currentFilteredPekan, currentExportOrientation);
+        });
+    });
 
     // Filter Change Event
     document.getElementById('selectPekan').addEventListener('change', function(e) {
         currentFilteredPekan = e.target.value;
-        syncExportLinks(currentFilteredPekan);
+        syncExportLinks(currentFilteredPekan, currentExportOrientation);
         if (allData) {
             renderMapData(allData.pekan, currentFilteredPekan);
             renderTimeline(allData.pekan, currentFilteredPekan);

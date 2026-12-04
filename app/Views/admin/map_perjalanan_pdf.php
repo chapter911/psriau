@@ -1,3 +1,4 @@
+<?php $isPortrait = (($orientation ?? 'landscape') === 'portrait'); ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,12 +6,12 @@
     <title>Jadwal Perjalanan &amp; RAB Labelisasi Aset BMN - Satker PPS Riau</title>
     <style>
         @page {
-            size: A4 landscape;
-            margin: 12mm 12mm 14mm 12mm;
+            size: A4 <?= $isPortrait ? 'portrait' : 'landscape' ?>;
+            margin: <?= $isPortrait ? '10mm 8mm 12mm 8mm' : '12mm 12mm 14mm 12mm' ?>;
         }
         body {
             font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
-            font-size: 9px;
+            font-size: <?= $isPortrait ? '7.5px' : '9px' ?>;
             color: #1e293b;
             margin: 0;
             padding: 0;
@@ -22,14 +23,14 @@
         }
         .header h1 {
             margin: 0 0 2px 0;
-            font-size: 14px;
+            font-size: <?= $isPortrait ? '12.5px' : '14px' ?>;
             color: #0f172a;
             text-transform: uppercase;
             letter-spacing: 0.3px;
         }
         .header h2 {
             margin: 0 0 4px 0;
-            font-size: 10.5px;
+            font-size: <?= $isPortrait ? '9.2px' : '10.5px' ?>;
             color: #334155;
             font-weight: normal;
         }
@@ -39,7 +40,7 @@
             border-radius: 4px;
             padding: 6px 8px;
             margin-bottom: 10px;
-            font-size: 8.5px;
+            font-size: <?= $isPortrait ? '7.5px' : '8.5px' ?>;
             line-height: 1.45;
         }
         .summary-table {
@@ -50,7 +51,7 @@
         .summary-table td {
             width: 25%;
             border: 1px solid #cbd5e1;
-            padding: 6px 8px;
+            padding: <?= $isPortrait ? '5px 6px' : '6px 8px' ?>;
             background: #ffffff;
             vertical-align: top;
         }
@@ -59,12 +60,12 @@
             border-color: #10b981;
         }
         .summary-label {
-            font-size: 8px;
+            font-size: <?= $isPortrait ? '7px' : '8px' ?>;
             color: #64748b;
             text-transform: uppercase;
         }
         .summary-value {
-            font-size: 12px;
+            font-size: <?= $isPortrait ? '10px' : '12px' ?>;
             font-weight: bold;
             color: #0f172a;
             margin-top: 2px;
@@ -73,12 +74,12 @@
             color: #047857;
         }
         .summary-sub {
-            font-size: 7.5px;
+            font-size: <?= $isPortrait ? '6.8px' : '7.5px' ?>;
             color: #64748b;
             margin-top: 2px;
         }
         h3.section-title {
-            font-size: 10.5px;
+            font-size: <?= $isPortrait ? '9.2px' : '10.5px' ?>;
             color: #0f172a;
             margin: 10px 0 5px 0;
             padding: 4px 7px;
@@ -89,11 +90,13 @@
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
+            table-layout: fixed;
+            word-wrap: break-word;
         }
         table.data-table th,
         table.data-table td {
             border: 1px solid #cbd5e1;
-            padding: 4px 5px;
+            padding: <?= $isPortrait ? '3px 3.5px' : '4px 5px' ?>;
             vertical-align: top;
         }
         table.data-table thead th {
@@ -101,7 +104,7 @@
             color: #ffffff;
             font-weight: bold;
             text-align: left;
-            font-size: 8.2px;
+            font-size: <?= $isPortrait ? '7.2px' : '8.2px' ?>;
         }
         table.data-table tbody tr:nth-child(even) {
             background: #f8fafc;

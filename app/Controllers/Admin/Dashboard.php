@@ -1200,6 +1200,12 @@ class Dashboard extends BaseController
             ? (int) $pekanParam
             : null;
 
+        $orientationParam = strtolower(trim((string) $this->request->getGet('orientation')));
+        $orientation = ($orientationParam === 'portrait') ? 'portrait' : 'landscape';
+        $excelOrientation = ($orientation === 'portrait')
+            ? \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT
+            : \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE;
+
         $payload = $this->buildMapPerjalananPayload($filterPekanId);
         $cfg = $payload['rab_config'];
         $pekanList = $payload['pekan'];
@@ -1333,7 +1339,7 @@ class Dashboard extends BaseController
             $sheet1->getColumnDimension($col)->setWidth($w);
         }
         $sheet1->freezePane('A8');
-        $sheet1->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet1->getPageSetup()->setOrientation($excelOrientation);
         $sheet1->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
         $sheet1->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
 
@@ -1417,14 +1423,14 @@ class Dashboard extends BaseController
             $sheet2->getColumnDimension($col)->setWidth($w);
         }
         $sheet2->freezePane('A5');
-        $sheet2->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet2->getPageSetup()->setOrientation($excelOrientation);
         $sheet2->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
         $sheet2->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
 
         $spreadsheet->setActiveSheetIndex(0);
 
         $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
-        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '.xlsx';
+        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '_' . ucfirst($orientation) . '.xlsx';
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -1442,11 +1448,15 @@ class Dashboard extends BaseController
             ? (int) $pekanParam
             : null;
 
+        $orientationParam = strtolower(trim((string) $this->request->getGet('orientation')));
+        $orientation = ($orientationParam === 'portrait') ? 'portrait' : 'landscape';
+
         $payload = $this->buildMapPerjalananPayload($filterPekanId);
 
         $html = view('admin/map_perjalanan_pdf', [
             'payload'       => $payload,
             'filterPekanId' => $filterPekanId,
+            'orientation'   => $orientation,
         ]);
 
         $options = new \Dompdf\Options();
@@ -1455,11 +1465,11 @@ class Dashboard extends BaseController
 
         $dompdf = new \Dompdf\Dompdf($options);
         $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->setPaper('A4', $orientation);
         $dompdf->render();
 
         $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
-        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '.pdf';
+        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '_' . ucfirst($orientation) . '.pdf';
 
         $dompdf->stream($filename, ['Attachment' => true]);
         exit;
