@@ -110,6 +110,84 @@
         vertical-align: middle;
         border-radius: 2px;
     }
+    /* Compact horizontal pill styling for member multi-select inside RAB modals */
+    #modalEditPekanRab .select2-container--bootstrap4 .select2-selection--multiple,
+    #modalEditGlobalRab .select2-container--bootstrap4 .select2-selection--multiple {
+        min-height: 36px !important;
+        padding: 3px 6px !important;
+        border-color: #cbd5e1 !important;
+        border-radius: 6px !important;
+        background: #ffffff !important;
+    }
+    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__rendered,
+    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__rendered {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 5px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__choice,
+    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__choice {
+        display: inline-flex !important;
+        align-items: center !important;
+        flex-direction: row-reverse !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 2px 9px !important;
+        border-radius: 999px !important;
+        background: #eff6ff !important;
+        border: 1px solid #bfdbfe !important;
+        color: #1e3a8a !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        line-height: 1.4 !important;
+    }
+    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-selection__choice__remove,
+    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-selection__choice__remove {
+        position: static !important;
+        margin: 0 0 0 6px !important;
+        padding: 0 2px !important;
+        color: #dc2626 !important;
+        font-weight: 700 !important;
+        font-size: 13px !important;
+        line-height: 1 !important;
+        border: none !important;
+        background: transparent !important;
+        float: none !important;
+    }
+    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-search--inline,
+    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-search--inline {
+        flex: 1 1 120px !important;
+        margin: 0 !important;
+    }
+    #modalEditPekanRab .select2-container .select2-selection--multiple .select2-search__field,
+    #modalEditGlobalRab .select2-container .select2-selection--multiple .select2-search__field {
+        margin: 0 !important;
+        padding: 2px 4px !important;
+        height: 24px !important;
+        font-size: 12px !important;
+    }
+    .rab-edit-section {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px 12px 4px 12px;
+        margin-bottom: 10px;
+    }
+    .rab-edit-section-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #475569;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
 </style>
 
 <div class="content-header pt-2 pb-1 px-2">
@@ -446,79 +524,81 @@
                     <input type="hidden" name="mode" value="pekan">
                     <input type="hidden" name="pekan_id" id="editPekanId">
 
-                    <div class="alert alert-info py-2 px-3 small mb-3" id="editPekanHeaderInfo">
+                    <div class="alert alert-info py-2 px-3 small mb-2" id="editPekanHeaderInfo">
                         Memuat info pekan...
                     </div>
 
-                    <div class="form-group mb-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="small font-weight-bold mb-0" for="editPekanAnggota">
-                                <i class="fas fa-users text-primary mr-1"></i> Anggota / Tim yang Berangkat
-                            </label>
+                    <div class="rab-edit-section">
+                        <div class="rab-edit-section-title">
+                            <span><i class="fas fa-users text-primary mr-1"></i> 1. Tim Berangkat &amp; Jadwal</span>
                             <span class="badge badge-primary" id="editPekanPersonilBadge">4 Personil • 2 Kamar</span>
                         </div>
-                        <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
-                        <small class="text-muted">Pilih beberapa pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian, Penginapan (2 org/kamar), Travel &amp; Transport Lokal otomatis menyesuaikan jumlah anggota.</small>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group col-md-4">
-                            <label class="small font-weight-bold mb-1">Periode Tanggal</label>
-                            <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="mis. 14 - 17 Des 2026" required>
+                        <div class="form-group mb-2">
+                            <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
+                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Jumlah personil &amp; kamar otomatis menyesuaikan.</small>
                         </div>
-                        <div class="form-group col-md-2 col-4">
-                            <label class="small font-weight-bold mb-1">Hari Dinas</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
-                        </div>
-                        <div class="form-group col-md-3 col-4">
-                            <label class="small font-weight-bold mb-1">Malam Inap</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
-                        </div>
-                        <div class="form-group col-md-3 col-4">
-                            <label class="small font-weight-bold mb-1">Hari Sewa Kendaraan</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
+                        <div class="form-row">
+                            <div class="form-group col-md-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Periode Tanggal</label>
+                                <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="mis. 14 - 17 Des 2026" required>
+                            </div>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Hari Dinas</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
+                            </div>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Malam Inap</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group col-md-6 col-6">
-                            <label class="small font-weight-bold mb-1">Tarif Travel / Orang (Rp)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_tarif" id="editPekanTravelTarif" placeholder="0">
-                            <small class="text-muted">Isi jika naik travel (set Hari Sewa = 0 jika tanpa sewa mobil)</small>
+                    <div class="rab-edit-section">
+                        <div class="rab-edit-section-title">
+                            <span><i class="fas fa-car-side text-success mr-1"></i> 2. Transportasi (Sewa / Travel) &amp; Logistik</span>
+                            <span class="text-muted font-weight-normal" style="text-transform: none; font-size: 11px;">Set Hari Sewa = 0 jika naik travel</span>
                         </div>
-                        <div class="form-group col-md-6 col-6">
-                            <label class="small font-weight-bold mb-1">Frekuensi Travel (Kali)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_kali" id="editPekanTravelKali" placeholder="0">
-                            <small class="text-muted">Contoh: 1 = sekali jalan, 2 = PP (Pulang-Pergi)</small>
+                        <div class="form-row">
+                            <div class="form-group col-md-4 col-4 mb-2">
+                                <label class="small font-weight-bold mb-1">Hari Sewa Mobil</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
+                            </div>
+                            <div class="form-group col-md-4 col-4 mb-2">
+                                <label class="small font-weight-bold mb-1">Tarif Travel / Org (Rp)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_tarif" id="editPekanTravelTarif" placeholder="0">
+                            </div>
+                            <div class="form-group col-md-4 col-4 mb-2">
+                                <label class="small font-weight-bold mb-1">Travel (Kali: 1/2=PP)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_kali" id="editPekanTravelKali" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">BBM (Rp)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" placeholder="0">
+                            </div>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Tol (Rp)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" placeholder="0">
+                            </div>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Speedboat / RORO (Rp)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" placeholder="0">
+                            </div>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Lokal (Kali/Org)</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" placeholder="0">
+                            </div>
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group col-md-3 col-6">
-                            <label class="small font-weight-bold mb-1">BBM (Rp)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="bbm" id="editPekanBbm" placeholder="0">
-                        </div>
-                        <div class="form-group col-md-3 col-6">
-                            <label class="small font-weight-bold mb-1">Tol (Rp)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="tol" id="editPekanTol" placeholder="0">
-                        </div>
-                        <div class="form-group col-md-3 col-6">
-                            <label class="small font-weight-bold mb-1">Speedboat / RORO (Rp)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="penyeberangan" id="editPekanAir" placeholder="0">
-                        </div>
-                        <div class="form-group col-md-3 col-6">
-                            <label class="small font-weight-bold mb-1">Transport Lokal (Kali/Org)</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="lokal_kali" id="editPekanLokalKali" placeholder="0">
-                        </div>
-                    </div>
-
-                    <div class="table-responsive mt-2" id="editPekanLivePreview">
+                    <div class="table-responsive" id="editPekanLivePreview">
                         <table class="table table-sm table-bordered mb-0 bg-white" style="font-size: 12px;">
                             <thead class="thead-light">
                                 <tr>
-                                    <th style="width: 32%;">Komponen Biaya</th>
+                                    <th style="width: 30%;">Komponen Biaya</th>
                                     <th>Rincian Perhitungan (Kali-kalian)</th>
-                                    <th class="text-right" style="width: 26%;">Jumlah (Rp)</th>
+                                    <th class="text-right" style="width: 24%;">Jumlah (Rp)</th>
                                 </tr>
                             </thead>
                             <tbody id="editPekanLiveBreakdown"></tbody>

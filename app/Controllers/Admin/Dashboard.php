@@ -1654,11 +1654,11 @@ class Dashboard extends BaseController
         $sheet2->setTitle('Jadwal Rinci Sekolah');
 
         $sheet2->setCellValue('A1', 'JADWAL RINCI KUNJUNGAN MONITORING & LABELISASI ASET BMN');
-        $sheet2->mergeCells('A1:L1');
+        $sheet2->mergeCells('A1:M1');
         $sheet2->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
 
         $sheet2->setCellValue('A2', 'Satker PPS Provinsi Riau | Periode: ' . $payload['periode_global']);
-        $sheet2->mergeCells('A2:L2');
+        $sheet2->mergeCells('A2:M2');
         $sheet2->getStyle('A2')->getFont()->setBold(true)->setSize(10.5)->getColor()->setRGB('334155');
 
         $headers2 = [
@@ -1672,18 +1672,23 @@ class Dashboard extends BaseController
             'H4' => 'Kecamatan',
             'I4' => 'Kabupaten / Kota',
             'J4' => 'Estimasi Aset BMN',
-            'K4' => 'Akomodasi / Inap',
-            'L4' => 'Moda Transportasi',
+            'K4' => 'Anggota Berangkat',
+            'L4' => 'Akomodasi / Inap',
+            'M4' => 'Moda Transportasi',
         ];
         foreach ($headers2 as $cell => $label) {
             $sheet2->setCellValue($cell, $label);
         }
-        $sheet2->getStyle('A4:L4')->applyFromArray($headerStyle);
+        $sheet2->getStyle('A4:M4')->applyFromArray($headerStyle);
         $sheet2->getRowDimension(4)->setRowHeight(26);
 
         $r2 = 5;
         $no = 1;
         foreach ($pekanList as $p) {
+            $anggotaPekan = is_array($p['rab']['anggota'] ?? null) ? $p['rab']['anggota'] : ($p['anggota'] ?? []);
+            $anggotaLabel = $anggotaPekan !== []
+                ? ((int) ($p['rab']['jumlah_personil'] ?? count($anggotaPekan)) . ' org: ' . implode(', ', $anggotaPekan))
+                : '-';
             foreach ($p['sekolah'] as $s) {
                 $sheet2->setCellValue('A' . $r2, $no++);
                 $sheet2->setCellValue('B' . $r2, 'Pekan ' . $p['id']);
@@ -1695,10 +1700,11 @@ class Dashboard extends BaseController
                 $sheet2->setCellValue('H' . $r2, $s['kecamatan']);
                 $sheet2->setCellValue('I' . $r2, $s['kabupaten']);
                 $sheet2->setCellValue('J' . $r2, (int) $s['estimasi_aset']);
-                $sheet2->setCellValue('K' . $r2, $s['status_inap']);
-                $sheet2->setCellValue('L' . $r2, $p['moda']);
+                $sheet2->setCellValue('K' . $r2, $anggotaLabel);
+                $sheet2->setCellValue('L' . $r2, $s['status_inap']);
+                $sheet2->setCellValue('M' . $r2, $p['moda']);
 
-                $sheet2->getStyle('A' . $r2 . ':L' . $r2)->applyFromArray($cellBorder);
+                $sheet2->getStyle('A' . $r2 . ':M' . $r2)->applyFromArray($cellBorder);
                 $sheet2->getStyle('A' . $r2 . ':C' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                 $sheet2->getStyle('F' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                 $sheet2->getStyle('J' . $r2)->getNumberFormat()->setFormatCode('#,##0');
@@ -1713,15 +1719,15 @@ class Dashboard extends BaseController
             $sheet2->setCellValue('J' . $r2, '=SUM(J5:J' . $lastRow2 . ')');
         }
         $sheet2->setCellValue('K' . $r2, 'Tuntas Pra-Ramadan 1448 H');
-        $sheet2->mergeCells('K' . $r2 . ':L' . $r2);
-        $sheet2->getStyle('A' . $r2 . ':L' . $r2)->applyFromArray($totalStyle);
+        $sheet2->mergeCells('K' . $r2 . ':M' . $r2);
+        $sheet2->getStyle('A' . $r2 . ':M' . $r2)->applyFromArray($totalStyle);
         $sheet2->getStyle('A' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $sheet2->getStyle('J' . $r2)->getNumberFormat()->setFormatCode('#,##0');
         $sheet2->getRowDimension($r2)->setRowHeight(22);
 
         $colWidths2 = [
             'A' => 6, 'B' => 11, 'C' => 17, 'D' => 23, 'E' => 16, 'F' => 13,
-            'G' => 34, 'H' => 20, 'I' => 20, 'J' => 16, 'K' => 24, 'L' => 34,
+            'G' => 34, 'H' => 20, 'I' => 20, 'J' => 16, 'K' => 36, 'L' => 24, 'M' => 32,
         ];
         foreach ($colWidths2 as $col => $w) {
             $sheet2->getColumnDimension($col)->setWidth($w);

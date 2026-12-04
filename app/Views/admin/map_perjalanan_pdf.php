@@ -238,7 +238,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                     <strong><?= esc(preg_replace('/^Pekan \d+:\s*/', '', (string) ($p['label'] ?? ''))) ?></strong><br>
                     <span class="text-muted"><?= (int) ($p['total_sekolah'] ?? 0) ?> sekolah &bull; <?= number_format((int) ($p['total_aset'] ?? 0), 0, ',', '.') ?> aset</span>
                     <?php if ($anggotaList !== []): ?>
-                        <br><span class="text-muted"><strong>Tim (<?= $personilPekan ?> org):</strong> <?= esc(implode(', ', $anggotaList)) ?></span>
+                        <br><span style="color: #1e3a8a;"><strong>Tim (<?= $personilPekan ?> org):</strong> <?= esc(implode(', ', $anggotaList)) ?></span>
                     <?php endif; ?>
                 </td>
                 <td><?= esc($p['periode'] ?? '') ?></td>
@@ -306,15 +306,16 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
     <table class="data-table">
         <thead>
             <tr>
-                <th class="text-center" style="width: 4%;">No</th>
-                <th style="width: 11%;">Pekan &amp; Periode</th>
-                <th style="width: 13%;">Hari &amp; Tanggal</th>
-                <th style="width: 9%;">Paket</th>
-                <th style="width: 8%;">NPSN</th>
-                <th style="width: 19%;">Nama Sekolah / Madrasah</th>
-                <th style="width: 12%;">Kecamatan / Kab.</th>
-                <th class="text-right" style="width: 7%;">Aset BMN</th>
-                <th style="width: 17%;">Akomodasi &amp; Moda</th>
+                <th class="text-center" style="width: 3%;">No</th>
+                <th style="width: 10%;">Pekan &amp; Periode</th>
+                <th style="width: 11%;">Hari &amp; Tanggal</th>
+                <th style="width: 8%;">Paket</th>
+                <th style="width: 7%;">NPSN</th>
+                <th style="width: 17%;">Nama Sekolah / Madrasah</th>
+                <th style="width: 11%;">Kecamatan / Kab.</th>
+                <th class="text-right" style="width: 6%;">Aset</th>
+                <th style="width: 14%;">Tim Berangkat</th>
+                <th style="width: 13%;">Akomodasi &amp; Moda</th>
             </tr>
         </thead>
         <tbody>
@@ -322,6 +323,8 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             $no = 1;
             $totalAsetTable = 0;
             foreach ($pekanList as $p):
+                $pAnggota = is_array($p['rab']['anggota'] ?? null) ? $p['rab']['anggota'] : ($p['anggota'] ?? []);
+                $pPersonil = (int) ($p['rab']['jumlah_personil'] ?? ($pAnggota !== [] ? count($pAnggota) : $personil));
                 foreach (($p['sekolah'] ?? []) as $s):
                     $totalAsetTable += (int) ($s['estimasi_aset'] ?? 0);
             ?>
@@ -337,6 +340,13 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td><strong><?= esc($s['nama'] ?? '-') ?></strong></td>
                 <td><?= esc(($s['kecamatan'] ?? '-') . ', ' . ($s['kabupaten'] ?? '-')) ?></td>
                 <td class="text-right font-bold"><?= number_format((int) ($s['estimasi_aset'] ?? 0), 0, ',', '.') ?></td>
+                <td style="color: #1e3a8a;">
+                    <?php if ($pAnggota !== []): ?>
+                        <strong><?= $pPersonil ?> org:</strong> <?= esc(implode(', ', $pAnggota)) ?>
+                    <?php else: ?>
+                        -
+                    <?php endif; ?>
+                </td>
                 <td>
                     <strong><?= esc($s['status_inap'] ?? '-') ?></strong><br>
                     <span class="text-muted"><?= esc($p['moda'] ?? '-') ?></span>
@@ -351,7 +361,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             <tr>
                 <td colspan="7" class="text-right">TOTAL SEKOLAH: <?= $no - 1 ?> Sekolah / Madrasah</td>
                 <td class="text-right"><?= number_format($totalAsetTable, 0, ',', '.') ?></td>
-                <td>Tuntas Pra-Lebaran 1448 H</td>
+                <td colspan="2">Tuntas Pra-Ramadan 1448 H</td>
             </tr>
         </tfoot>
     </table>
