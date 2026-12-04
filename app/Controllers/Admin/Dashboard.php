@@ -1813,6 +1813,7 @@ class Dashboard extends BaseController
                 'metode_penginapan'     => '2 Orang / 1 Kamar (' . $jumlahKamar . ' Kamar × Pagu SBM Provinsi Riau)',
             ],
             'rab_summary'      => $rabTotals,
+            'calendar_months'  => $this->buildCalendarMonthsData($pekanData),
             'pekan'            => $pekanData,
         ];
     }
@@ -2113,6 +2114,105 @@ class Dashboard extends BaseController
         $sheet2->getPageSetup()->setOrientation($excelOrientation);
         $sheet2->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
         $sheet2->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+
+        // ============================================================
+        // SHEET 3: KALENDER INFORMATIF JADWAL PERJALANAN & TIM
+        // ============================================================
+        $calendarMonths = $payload['calendar_months'] ?? [];
+        if ($calendarMonths !== []) {
+            $sheet3 = $spreadsheet->createSheet();
+            $sheet3->setTitle('Kalender Jadwal');
+
+            $sheet3->setCellValue('A1', 'KALENDER INFORMATIF JADWAL PERJALANAN DINAS & PENUGASAN TIM');
+            $sheet3->mergeCells('A1:G1');
+            $sheet3->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
+
+            $sheet3->setCellValue('A2', 'Satker PPS Provinsi Riau | Periode: ' . $payload['periode_global'] . ' | Merah = Libur Nasional/Cuti Bersama | Biru Muda = Hari Dinas Tim | Abu-abu = Sabtu/Minggu (Tentatif)');
+            $sheet3->mergeCells('A2:G2');
+            $sheet3->getStyle('A2')->getFont()->setSize(9.5)->getColor()->setRGB('475569');
+
+            $calRow = 4;
+            $dayNames = ['A' => 'Senin', 'B' => 'Selasa', 'C' => 'Rabu', 'D' => 'Kamis', 'E' => 'Jumat', 'F' => 'Sabtu (Tentatif)', 'G' => 'Minggu'];
+            $colLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+            foreach ($calendarMonths as $calMonth) {
+                $sheet3->setCellValue('A' . $calRow, strtoupper((string) ($calMonth['label'] ?? '')));
+                $sheet3->mergeCells('A' . $calRow . ':G' . $calRow);
+                $sheet3->getStyle('A' . $calRow . ':G' . $calRow)->applyFromArray([
+                    'font' => ['bold' => true, 'size' => 11, 'color' => ['rgb' => 'FFFFFF']],
+                    'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '1D4ED8']],
+                    'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+                ]);
+                $sheet3->getRowDimension($calRow)->setRowHeight(24);
+                $calRow++;
+
+                foreach ($dayNames as $colL => $dLbl) {
+                    $sheet3->setCellValue($colL . $calRow, $dLbl);
+                }
+                $sheet3->getStyle('A' . $calRow . ':G' . $calRow)->applyFromArray($headerStyle);
+                $sheet3->getStyle('F' . $calRow)->getFill()->getStartColor()->setRGB('475569');
+                $sheet3->getStyle('G' . $calRow)->getFill()->getStartColor()->setRGB('991B1B');
+                $sheet3->getRowDimension($calRow)->setRowHeight(22);
+                $calRow++;
+
+                foreach (($calMonth['weeks'] ?? []) as $weekRow) {
+                    $maxLines = 3;
+                    foreach ($weekRow as $cIdx => $cell) {
+                        $colL = $colLetters[$cIdx];
+                        $coord = $colL . $calRow;
+                        if ($cell === null) {
+                            $sheet3->setCellValue($coord, '');
+                            $sheet3->getStyle($coord)->applyFromArray($cellBorder);
+                            $sheet3->getStyle($coord)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('F1F5F9');
+                            continue;
+                        }
+
+                        $lines = [(string) $cell['day']];
+                        if (! empty($cell['holiday'])) {
+                            $lines[] = 'LIBUR: ' . $cell['holiday'];
+                        }
+                        foreach (($cell['events'] ?? []) as $ev) {
+                            $lines[] = '[T' . $ev['trip_id'] . '] ' . $ev['short_title'] . ' (' . $ev['personil'] . ' org)';
+                            foreach (($ev['schools'] ?? []) as $scName) {
+                                $lines[] = '  • ' . $scName;
+                            }
+                        }
+                        if (count($lines) > $maxLines) {
+                            $maxLines = count($lines);
+                        }
+
+                        $sheet3->setCellValue($coord, implode("\n", $lines));
+                        $sheet3->getStyle($coord)->applyFromArray($cellBorder);
+                        $sheet3->getStyle($coord)->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP);
+                        $sheet3->getStyle($coord)->getFont()->setSize(8.5);
+
+                        if (! empty($cell['holiday'])) {
+                            $sheet3->getStyle($coord)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('FEE2E2');
+                            $sheet3->getStyle($coord)->getFont()->getColor()->setRGB('991B1B');
+                        } elseif (! empty($cell['events'])) {
+                            $sheet3->getStyle($coord)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('EFF6FF');
+                            $sheet3->getStyle($coord)->getFont()->getColor()->setRGB('0F172A');
+                        } elseif (! empty($cell['is_sun'])) {
+                            $sheet3->getStyle($coord)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('FEF2F2');
+                            $sheet3->getStyle($coord)->getFont()->getColor()->setRGB('B91C1C');
+                        } elseif (! empty($cell['is_sat'])) {
+                            $sheet3->getStyle($coord)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('F8FAFC');
+                            $sheet3->getStyle($coord)->getFont()->getColor()->setRGB('475569');
+                        }
+                    }
+                    $sheet3->getRowDimension($calRow)->setRowHeight(max(44, $maxLines * 14));
+                    $calRow++;
+                }
+                $calRow++;
+            }
+
+            foreach ($colLetters as $colL) {
+                $sheet3->getColumnDimension($colL)->setWidth(24);
+            }
+            $sheet3->getPageSetup()->setOrientation($excelOrientation);
+            $sheet3->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
+            $sheet3->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+        }
 
         $spreadsheet->setActiveSheetIndex(0);
 
@@ -2632,6 +2732,195 @@ class Dashboard extends BaseController
         $m = $months[(int) date('n', $ts)] ?? date('M', $ts);
         $y = date('Y', $ts);
         return $dayName . ', ' . $d . ' ' . $m . ' ' . $y;
+    }
+
+    private function buildCalendarMonthsData(array $pekanList): array
+    {
+        if ($pekanList === []) {
+            return [];
+        }
+
+        $holidays = [
+            '2026-12-24' => 'Cuti Bersama Natal',
+            '2026-12-25' => 'Hari Raya Natal',
+            '2027-01-01' => 'Tahun Baru 2027',
+            '2027-01-05' => 'Isra Mikraj Nabi SAW',
+            '2027-02-05' => 'Cuti Bersama Imlek',
+            '2027-02-06' => 'Tahun Baru Imlek 2578',
+        ];
+
+        $monthLabelsIndo = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        $monthSet = [];
+        $eventsByDate = [];
+
+        foreach ($pekanList as $p) {
+            $tripId = (int) ($p['id'] ?? 0);
+            $rawLabel = (string) ($p['label'] ?? '');
+            $shortTitle = trim((string) preg_replace('/^(?:Pekan|Tim)\s+\d+:\s*/i', '', $rawLabel));
+            if ($shortTitle === '') {
+                $shortTitle = 'Tim ' . $tripId;
+            }
+            $color = (string) ($p['color'] ?? '#1d4ed8');
+            $anggota = is_array($p['rab']['anggota'] ?? null)
+                ? $p['rab']['anggota']
+                : (is_array($p['anggota'] ?? null) ? $p['anggota'] : []);
+            $personil = (int) ($p['rab']['jumlah_personil'] ?? ($anggota !== [] ? count($anggota) : 0));
+
+            $schoolsByDate = [];
+            foreach (($p['sekolah'] ?? []) as $s) {
+                $scIso = $this->parseIndoDateToIso((string) ($s['jadwal_tgl'] ?? ''));
+                if ($scIso !== null) {
+                    $scName = trim((string) ($s['nama'] ?? 'Sekolah'));
+                    $schoolsByDate[$scIso][] = $scName;
+                    $monthSet[substr($scIso, 0, 7)] = true;
+                }
+            }
+
+            $coveredDates = [];
+            $startIso = trim((string) ($p['tgl_mulai'] ?? ''));
+            $endIso = trim((string) ($p['tgl_selesai'] ?? ''));
+            $startTs = $startIso !== '' ? strtotime($startIso) : false;
+            $endTs = $endIso !== '' ? strtotime($endIso) : false;
+
+            if ($startTs && $endTs && $endTs >= $startTs) {
+                $curTs = $startTs;
+                $guard = 0;
+                while ($curTs <= $endTs && $guard < 60) {
+                    $iso = date('Y-m-d', $curTs);
+                    $monthSet[substr($iso, 0, 7)] = true;
+                    $dow = (int) date('N', $curTs); // 1=Mon..7=Sun
+                    $isHoliday = isset($holidays[$iso]);
+                    $hasExplicitSchool = ! empty($schoolsByDate[$iso]);
+
+                    if ($hasExplicitSchool || (! $isHoliday && $dow !== 7)) {
+                        $eventsByDate[$iso][] = [
+                            'trip_id'     => $tripId,
+                            'short_title' => $shortTitle,
+                            'color'       => $color,
+                            'personil'    => $personil,
+                            'anggota'     => $anggota,
+                            'schools'     => $hasExplicitSchool ? $schoolsByDate[$iso] : ['Perjalanan / Mobilisasi'],
+                        ];
+                        $coveredDates[$iso] = true;
+                    }
+
+                    $curTs = strtotime('+1 day', $curTs);
+                    $guard++;
+                }
+            } elseif (! empty($p['bulan']) && preg_match('/^\d{4}-\d{2}$/', (string) $p['bulan'])) {
+                $monthSet[(string) $p['bulan']] = true;
+            }
+
+            foreach ($schoolsByDate as $scIso => $scNames) {
+                if (isset($coveredDates[$scIso])) {
+                    continue;
+                }
+                $eventsByDate[$scIso][] = [
+                    'trip_id'     => $tripId,
+                    'short_title' => $shortTitle,
+                    'color'       => $color,
+                    'personil'    => $personil,
+                    'anggota'     => $anggota,
+                    'schools'     => $scNames,
+                ];
+            }
+        }
+
+        if ($monthSet === []) {
+            return [];
+        }
+
+        $ymList = array_keys($monthSet);
+        sort($ymList);
+
+        $result = [];
+        foreach ($ymList as $ym) {
+            if (! preg_match('/^(\d{4})-(\d{2})$/', $ym, $m)) {
+                continue;
+            }
+            $year = (int) $m[1];
+            $month = (int) $m[2];
+            $firstTs = strtotime($ym . '-01');
+            if (! $firstTs) {
+                continue;
+            }
+
+            $daysInMonth = (int) date('t', $firstTs);
+            $firstDow = (int) date('N', $firstTs); // 1=Senin..7=Minggu
+            $weeks = [];
+            $week = array_fill(0, $firstDow - 1, null);
+
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $iso = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                $dow = (int) date('N', strtotime($iso));
+                $week[] = [
+                    'iso'     => $iso,
+                    'day'     => $d,
+                    'dow'     => $dow,
+                    'is_sat'  => ($dow === 6),
+                    'is_sun'  => ($dow === 7),
+                    'holiday' => $holidays[$iso] ?? '',
+                    'events'  => $eventsByDate[$iso] ?? [],
+                ];
+                if (count($week) === 7) {
+                    $weeks[] = $week;
+                    $week = [];
+                }
+            }
+            if ($week !== []) {
+                while (count($week) < 7) {
+                    $week[] = null;
+                }
+                $weeks[] = $week;
+            }
+
+            $result[] = [
+                'ym'    => $ym,
+                'label' => ($monthLabelsIndo[$month] ?? date('F', $firstTs)) . ' ' . $year,
+                'weeks' => $weeks,
+            ];
+        }
+
+        return $result;
+    }
+
+    private function parseIndoDateToIso(string $text): ?string
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+        if (preg_match('/\b(\d{4})-(\d{2})-(\d{2})\b/', $text, $m)) {
+            return $m[1] . '-' . $m[2] . '-' . $m[3];
+        }
+        if (preg_match('/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/', $text, $m)) {
+            $day = (int) $m[1];
+            $monKey = strtolower($m[2]);
+            $year = (int) $m[3];
+            $map = [
+                'jan' => 1, 'januari' => 1, 'january' => 1,
+                'feb' => 2, 'februari' => 2, 'february' => 2,
+                'mar' => 3, 'maret' => 3, 'march' => 3,
+                'apr' => 4, 'april' => 4,
+                'mei' => 5, 'may' => 5,
+                'jun' => 6, 'juni' => 6, 'june' => 6,
+                'jul' => 7, 'juli' => 7, 'july' => 7,
+                'agu' => 8, 'agustus' => 8, 'aug' => 8, 'august' => 8,
+                'sep' => 9, 'sept' => 9, 'september' => 9,
+                'okt' => 10, 'oktober' => 10, 'oct' => 10, 'october' => 10,
+                'nov' => 11, 'november' => 11,
+                'des' => 12, 'desember' => 12, 'dec' => 12, 'december' => 12,
+            ];
+            if (isset($map[$monKey]) && checkdate($map[$monKey], $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $map[$monKey], $day);
+            }
+        }
+        return null;
     }
 
     private function buildKetTransportFromItems(array $items): string

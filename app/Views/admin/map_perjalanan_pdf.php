@@ -366,6 +366,104 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         </tfoot>
     </table>
 
+    <?php $calendarMonths = $payload['calendar_months'] ?? []; ?>
+    <?php if ($calendarMonths !== []): ?>
+    <div class="page-break"></div>
+
+    <div class="header">
+        <h1>Kalender Informatif Jadwal Perjalanan &amp; Penugasan Tim</h1>
+        <h2>Monitoring &amp; Labelisasi Aset BMN &mdash; Satker PPS Provinsi Riau (<?= esc($payload['periode_global'] ?? '') ?>)</h2>
+    </div>
+
+    <div class="meta-box" style="margin-bottom: 8px;">
+        <strong>Legenda Tim:</strong>
+        <?php foreach ($pekanList as $lp): ?>
+            <span class="badge-pekan" style="background: <?= esc($lp['color'] ?? '#1d4ed8') ?>; margin-right: 4px; margin-bottom: 2px;">
+                T<?= (int) $lp['id'] ?>: <?= esc(preg_replace('/^(?:Pekan|Tim) \d+:\s*/', '', (string) ($lp['label'] ?? ''))) ?>
+            </span>
+        <?php endforeach; ?>
+        <br>
+        <span style="display: inline-block; padding: 1px 5px; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 3px; font-weight: bold; margin-top: 3px;">Merah: Libur Nasional / Cuti Bersama</span>
+        <span style="display: inline-block; padding: 1px 5px; background: #f8fafc; border: 1px solid #cbd5e1; color: #475569; border-radius: 3px; margin-left: 4px;">Abu-abu: Sabtu/Minggu (Tentatif)</span>
+    </div>
+
+    <?php foreach ($calendarMonths as $mIdx => $calMonth): ?>
+        <?php if ($mIdx > 0 && $isPortrait): ?>
+            <div class="page-break"></div>
+        <?php endif; ?>
+        <h3 class="section-title" style="margin-top: <?= $mIdx > 0 ? '8px' : '4px' ?>;">
+            III.<?= $mIdx + 1 ?> Kalender Pelaksanaan &mdash; <?= esc($calMonth['label'] ?? '') ?>
+        </h3>
+        <table class="data-table" style="margin-bottom: 8px;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 14.28%;">Senin</th>
+                    <th class="text-center" style="width: 14.28%;">Selasa</th>
+                    <th class="text-center" style="width: 14.28%;">Rabu</th>
+                    <th class="text-center" style="width: 14.28%;">Kamis</th>
+                    <th class="text-center" style="width: 14.28%;">Jumat</th>
+                    <th class="text-center" style="width: 14.28%; background: #475569;">Sabtu</th>
+                    <th class="text-center" style="width: 14.32%; background: #991b1b;">Minggu</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (($calMonth['weeks'] ?? []) as $weekRow): ?>
+                <tr>
+                    <?php foreach ($weekRow as $cell): ?>
+                        <?php if ($cell === null): ?>
+                            <td style="background: #f1f5f9; height: <?= $isPortrait ? '42px' : '48px' ?>;"></td>
+                        <?php else:
+                            $bg = '#ffffff';
+                            $dayColor = '#0f172a';
+                            if (! empty($cell['holiday'])) {
+                                $bg = '#fee2e2';
+                                $dayColor = '#991b1b';
+                            } elseif (! empty($cell['is_sun'])) {
+                                $bg = '#fef2f2';
+                                $dayColor = '#b91c1c';
+                            } elseif (! empty($cell['is_sat'])) {
+                                $bg = '#f8fafc';
+                                $dayColor = '#475569';
+                            } elseif (! empty($cell['events'])) {
+                                $bg = '#f8fafc';
+                            }
+                        ?>
+                        <td style="background: <?= $bg ?>; height: <?= $isPortrait ? '44px' : '50px' ?>; padding: 3px 4px; vertical-align: top;">
+                            <div style="font-weight: bold; font-size: <?= $isPortrait ? '7.8px' : '8.8px' ?>; color: <?= $dayColor ?>; margin-bottom: 2px;">
+                                <?= (int) $cell['day'] ?>
+                                <?php if (! empty($cell['is_sat']) && empty($cell['holiday']) && empty($cell['events'])): ?>
+                                    <span style="font-weight: normal; font-size: 6px; color: #94a3b8;">(Tentatif)</span>
+                                <?php endif; ?>
+                            </div>
+                            <?php if (! empty($cell['holiday'])): ?>
+                                <div style="background: #fecaca; color: #991b1b; padding: 1px 3px; border-radius: 2px; font-size: <?= $isPortrait ? '6.2px' : '7px' ?>; font-weight: bold; margin-bottom: 2px;">
+                                    LIBUR: <?= esc($cell['holiday']) ?>
+                                </div>
+                            <?php endif; ?>
+                            <?php foreach (($cell['events'] ?? []) as $ev): ?>
+                                <div style="border-left: 3px solid <?= esc($ev['color'] ?? '#1d4ed8') ?>; background: #ffffff; border-top: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 2px 3px; margin-bottom: 2px; font-size: <?= $isPortrait ? '6.1px' : '6.9px' ?>; line-height: 1.25;">
+                                    <div style="font-weight: bold; color: <?= esc($ev['color'] ?? '#1d4ed8') ?>;">
+                                        T<?= (int) $ev['trip_id'] ?>: <?= esc($ev['short_title']) ?> (<?= (int) $ev['personil'] ?> org)
+                                    </div>
+                                    <?php if (! empty($ev['schools'])): ?>
+                                        <div style="color: #334155;">
+                                            <?php foreach ($ev['schools'] as $scName): ?>
+                                                &bull; <?= esc($scName) ?><br>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </td>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endforeach; ?>
+    <?php endif; ?>
+
     <div class="footer-note">
         Dicetak otomatis dari Sistem Informasi Satker PPS Riau (<?= esc(site_url('admin/map/perjalanan')) ?>) pada <?= date('d/m/Y H:i') ?> WIB.
     </div>
