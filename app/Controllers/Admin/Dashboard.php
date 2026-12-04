@@ -1423,34 +1423,31 @@ class Dashboard extends BaseController
             $bulanOptions[] = ['kode' => $bCode, 'label' => $bLabel];
         }
 
-        // Ambil semua data sekolah sasaran (29 target + NPSN lain yang terpasang di tim)
-        $allNpsn = array_keys($defaultSchoolMeta);
-        foreach ($pekanConfig as $p) {
-            $allNpsn = array_merge($allNpsn, array_keys($p['npsn_list']));
-        }
-        $allNpsn = array_values(array_unique($allNpsn));
-
-        $sekolahRows = $allNpsn !== [] ? $db->table('mst_sekolah')
+        // Ambil SELURUH data sekolah dari master mst_sekolah agar semua kabupaten/kecamatan (termasuk Indragiri Hulu, dll.) dapat dicari & dipilih
+        $sekolahRows = $db->table('mst_sekolah')
             ->select('mst_sekolah.npsn, mst_sekolah.nama, mst_sekolah.kabupaten, mst_sekolah.kecamatan, mst_sekolah.latitude, mst_sekolah.longitude, mst_sekolah.paket_id, mp.nama_paket')
             ->join('mst_paket mp', 'mp.id = mst_sekolah.paket_id', 'left')
-            ->whereIn('mst_sekolah.npsn', $allNpsn)
             ->orderBy('mst_sekolah.kabupaten', 'ASC')
+            ->orderBy('mst_sekolah.kecamatan', 'ASC')
             ->orderBy('mst_sekolah.nama', 'ASC')
             ->get()
-            ->getResultArray() : [];
+            ->getResultArray();
 
         $sekolahByNpsn = [];
         $allSchoolsCatalog = [];
         foreach ($sekolahRows as $row) {
-            $nKey = (string) $row['npsn'];
+            $nKey = trim((string) ($row['npsn'] ?? ''));
+            if ($nKey === '') {
+                continue;
+            }
             $sekolahByNpsn[$nKey] = $row;
             $defM = $defaultSchoolMeta[$nKey] ?? ['aset' => 0, 'inap' => 'Inap Lokasi'];
             $allSchoolsCatalog[] = [
                 'npsn'          => $nKey,
-                'nama'          => $row['nama'],
-                'kabupaten'     => $row['kabupaten'],
-                'kecamatan'     => $row['kecamatan'],
-                'nama_paket'    => $row['nama_paket'] ?? ('PHTC Riau ' . $row['paket_id']),
+                'nama'          => (string) ($row['nama'] ?? ''),
+                'kabupaten'     => (string) ($row['kabupaten'] ?? ''),
+                'kecamatan'     => (string) ($row['kecamatan'] ?? ''),
+                'nama_paket'    => $row['nama_paket'] ?? ($row['paket_id'] ? ('PHTC Riau ' . $row['paket_id']) : '-'),
                 'estimasi_aset' => (int) $defM['aset'],
                 'default_inap'  => (string) $defM['inap'],
             ];
@@ -1477,7 +1474,7 @@ class Dashboard extends BaseController
         $duplicateSchools = [];
         foreach ($allSchoolsCatalog as $sc) {
             $assignedTo = $schoolAssignments[$sc['npsn']] ?? [];
-            if ($assignedTo === []) {
+            if ($assignedTo === [] && isset($defaultSchoolMeta[$sc['npsn']])) {
                 $unassignedSchools[] = $sc['nama'] . ' (' . $sc['kabupaten'] . ')';
             } elseif (count($assignedTo) > 1) {
                 $duplicateSchools[] = $sc['nama'] . ' (' . implode(' & ', $assignedTo) . ')';

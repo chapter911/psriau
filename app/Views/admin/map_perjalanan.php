@@ -128,6 +128,16 @@
         align-items: center;
         justify-content: space-between;
     }
+    #modalEditPekanRab .select2-container--open,
+    #modalEditGlobalRab .select2-container--open {
+        z-index: 1090 !important;
+    }
+    #modalEditPekanRab .select2-dropdown,
+    #modalEditGlobalRab .select2-dropdown {
+        z-index: 1095 !important;
+        background: #ffffff !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    }
 </style>
 
 <div class="content-header pt-2 pb-1 px-2">
