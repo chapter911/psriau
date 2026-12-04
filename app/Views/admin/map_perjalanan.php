@@ -395,7 +395,7 @@
                                 <th class="text-right" style="min-width: 105px;">Speedboat / RORO</th>
                                 <th class="text-right" style="min-width: 110px;">Subtotal RAB</th>
                                 <th style="min-width: 200px;">Rincian Transportasi &amp; Logistik</th>
-                                <th class="text-center" style="width: 65px;">Aksi</th>
+                                <th class="text-center" style="width: 96px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="rabTableBody">
@@ -1586,6 +1586,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         <button type="button" class="btn btn-outline-primary btn-xs py-0 px-1 js-edit-timeline-trip" data-trip-id="${p.id}" title="Edit Tim & RAB">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <button type="button" class="btn btn-outline-danger btn-xs py-0 px-1 js-delete-timeline-trip" data-trip-id="${p.id}" title="Hapus Tim">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
                     </div>
                 </div>
                 <div style="font-weight: normal; font-size: 11px; color: #475569; margin-top: 3px;">
@@ -1601,6 +1604,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 editBtn.addEventListener('click', (ev) => {
                     ev.stopPropagation();
                     openEditPekanModal(p.id);
+                });
+            }
+            const delBtn = headerDiv.querySelector('.js-delete-timeline-trip');
+            if (delBtn) {
+                delBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    deleteTripById(p.id, p.label, delBtn);
                 });
             }
             container.appendChild(headerDiv);
@@ -1807,10 +1817,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td class="text-right">${formatRupiah(airLokal)}</td>
                 <td class="text-right font-weight-bold text-success">${formatRupiah(r.subtotal)}</td>
                 <td class="text-muted" style="font-size:11px; line-height:1.45;">${String(r.ket_transport || '-').replace(/\n/g, '<br>')}</td>
-                <td class="text-center">
-                    <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Tim & RAB">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
+                <td class="text-center text-nowrap">
+                    <div class="d-inline-flex align-items-center" style="gap: 4px;">
+                        <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Tim & RAB">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-xs js-delete-trip-rab" data-trip-id="${p.id}" data-trip-label="${escapeHtml(p.label)}" title="Hapus Tim & RAB">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1870,18 +1885,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 const nextAset = nextPekans.reduce((a, p) => a + Number(p.total_aset || 0), 0);
                 const nextMonths = [...new Set(nextPekans.map(p => p.bulan_label))].join(' & ');
                 const listHtml = nextPekans.map(p =>
-                    `<li><strong>Pekan ${p.id} (${p.bulan_label} — ${p.periode}):</strong> ${p.label.replace(/^Pekan \d+:\s*/, '')} (${p.total_sekolah} sekolah, ${Number(p.total_aset).toLocaleString('id-ID')} aset)</li>`
+                    `<li><strong>${escapeHtml(p.label)} (${escapeHtml(p.bulan_label)} — ${escapeHtml(p.periode)}):</strong> ${p.total_sekolah} sekolah, ${Number(p.total_aset).toLocaleString('id-ID')} aset</li>`
                 ).join('');
                 kelBox.classList.remove('d-none', 'alert-success');
                 kelBox.classList.add('alert-warning');
                 kelBox.innerHTML = `
-                    <div><i class="fas fa-forward text-warning mr-1"></i> <strong>Info Kelanjutan Pelaksanaan:</strong> Masih terdapat <strong>${nextPekans.length} pekan lanjutan</strong> (${nextSek} sekolah, ${nextAset.toLocaleString('id-ID')} aset BMN) pada <strong>${nextMonths}</strong>:</div>
+                    <div><i class="fas fa-forward text-warning mr-1"></i> <strong>Info Kelanjutan Pelaksanaan:</strong> Masih terdapat <strong>${nextPekans.length} tim lanjutan</strong> (${nextSek} sekolah, ${nextAset.toLocaleString('id-ID')} aset BMN) pada <strong>${nextMonths}</strong>:</div>
                     <ul class="mb-0 mt-1 pl-3">${listHtml}</ul>
                 `;
             } else if (currentFilteredBulan !== 'all' || currentFilteredPekan !== 'all') {
                 kelBox.classList.remove('d-none', 'alert-warning');
                 kelBox.classList.add('alert-success');
-                kelBox.innerHTML = `<i class="fas fa-check-circle text-success mr-1"></i> <strong>Tahap Akhir:</strong> Tidak ada pekan lanjutan setelah periode ini — seluruh 8 pekan perjalanan tuntas 100% per 04 Februari 2027 (sebelum Cuti Bersama Imlek &amp; Ramadan 1448 H).`;
+                kelBox.innerHTML = `<i class="fas fa-check-circle text-success mr-1"></i> <strong>Tahap Akhir:</strong> Tidak ada tim lanjutan setelah periode ini.`;
             } else {
                 kelBox.classList.add('d-none');
             }
@@ -1889,13 +1904,56 @@ document.addEventListener('DOMContentLoaded', function() {
 
         syncPreviewBulanButtons(currentFilteredBulan);
 
-        // Bind tombol Edit per pekan
+        // Bind tombol Edit & Hapus per tim
         tbody.querySelectorAll('.js-edit-pekan-rab').forEach(btn => {
             btn.addEventListener('click', function() {
                 const pId = this.getAttribute('data-pekan-id');
                 openEditPekanModal(pId);
             });
         });
+        tbody.querySelectorAll('.js-delete-trip-rab').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tId = this.getAttribute('data-trip-id');
+                const tLabel = this.getAttribute('data-trip-label') || ('Tim ' + tId);
+                deleteTripById(tId, tLabel, this);
+            });
+        });
+    }
+
+    async function deleteTripById(tripId, tripLabel, btnEl) {
+        if (!tripId) return;
+        if (!confirm(`Hapus "${tripLabel}" beserta rincian RAB-nya?`)) return;
+        const origHtml = btnEl ? btnEl.innerHTML : '';
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        }
+        try {
+            const fd = new FormData();
+            fd.append('mode', 'trip_delete');
+            fd.append('trip_id', String(tripId));
+            fd.append(csrfTokenName, csrfTokenValue);
+            const res = await fetch(rabSaveUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            });
+            const json = await res.json();
+            if (json.csrf_hash) csrfTokenValue = json.csrf_hash;
+            if (res.ok && json.status === 'ok' && json.data) {
+                applyUpdatedPayload(json.data);
+            } else {
+                alert(json.message || 'Gagal menghapus jadwal tim.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Terjadi kesalahan koneksi saat menghapus tim.');
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origHtml;
+            }
+        }
     }
 
     const TRANSPORT_CAT_OPTIONS = [
