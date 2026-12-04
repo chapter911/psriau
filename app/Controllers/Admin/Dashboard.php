@@ -735,7 +735,7 @@ class Dashboard extends BaseController
         return $this->response->setJSON($this->buildMapPerjalananPayload());
     }
 
-    private function buildMapPerjalananPayload(?int $filterPekanId = null): array
+    private function buildMapPerjalananPayload(?int $filterPekanId = null, ?string $filterBulan = null): array
     {
         $db = db_connect();
 
@@ -865,10 +865,12 @@ class Dashboard extends BaseController
         ];
         $jumlahPersonil = count($timInti);
 
-        // Definisi 8 Pekan Perjalanan (Mulai Senin, 14 Des 2026 dari Indragiri Hilir; Ramadan tetap bekerja, tuntas sebelum Lebaran)
+        // Definisi 8 Pekan Perjalanan (Mulai Senin, 14 Des 2026 dari Indragiri Hilir; akhir tahun tetap masuk kerja, libur hanya Natal 25 Des, Tahun Baru 1 Jan & Isra Mikraj 5 Jan)
         $pekanConfig = [
             1 => [
                 'id'           => 1,
+                'bulan'        => '2026-12',
+                'bulan_label'  => 'Desember 2026',
                 'route_type'   => 'inhil',
                 'label'        => 'Pekan 1: Indragiri Hilir / Mandah (PHTC Riau 8)',
                 'periode'      => '14 - 17 Des 2026',
@@ -889,10 +891,12 @@ class Dashboard extends BaseController
             ],
             2 => [
                 'id'           => 2,
+                'bulan'        => '2026-12',
+                'bulan_label'  => 'Desember 2026',
                 'route_type'   => 'darat',
                 'label'        => 'Pekan 2: Kampar (Tol Bangkinang - PP)',
-                'periode'      => '06 - 08 Jan 2027',
-                'koridor'      => 'Tol Pekanbaru - Bangkinang (PP Hari yang Sama, Pasca Isra Mikraj)',
+                'periode'      => '21 - 23 Des 2026',
+                'koridor'      => 'Tol Pekanbaru - Bangkinang (PP Hari yang Sama, Pra-Natal)',
                 'moda'         => 'Mobil Dinas via Jalan Tol (PP)',
                 'color'        => '#1E88E5',
                 'hari_dinas'   => 3,
@@ -903,16 +907,18 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM 3x PP Pekanbaru-Kampar (Rp 550rb), Tol Pekanbaru-Bangkinang 3x PP (Rp 210rb), Tanpa Menginap',
                 'npsn_list'    => [
-                    '60704423' => ['tgl' => 'Rabu, 06 Jan 2027', 'aset' => 459, 'inap' => 'PP Pekanbaru'],
-                    '10499101' => ['tgl' => 'Kamis, 07 Jan 2027', 'aset' => 326, 'inap' => 'PP Pekanbaru'],
-                    '10499119' => ['tgl' => 'Jumat, 08 Jan 2027', 'aset' => 482, 'inap' => 'PP Pekanbaru'],
+                    '60704423' => ['tgl' => 'Senin, 21 Des 2026', 'aset' => 459, 'inap' => 'PP Pekanbaru'],
+                    '10499101' => ['tgl' => 'Selasa, 22 Des 2026', 'aset' => 326, 'inap' => 'PP Pekanbaru'],
+                    '10499119' => ['tgl' => 'Rabu, 23 Des 2026', 'aset' => 482, 'inap' => 'PP Pekanbaru'],
                 ],
             ],
             3 => [
                 'id'           => 3,
+                'bulan'        => '2026-12',
+                'bulan_label'  => 'Desember 2026',
                 'route_type'   => 'meranti',
                 'label'        => 'Pekan 3: Kepulauan Meranti (PHTC Riau 8 Tuntas)',
-                'periode'      => '11 - 14 Jan 2027',
+                'periode'      => '28 - 31 Des 2026',
                 'koridor'      => 'Pelabuhan Buton - Speedboat ke Selatpanjang - Pompong Rangsang',
                 'moda'         => 'Mobil ke Buton + Speedboat + Pompong + Bentor',
                 'color'        => '#00ACC1',
@@ -924,16 +930,18 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 2,
                 'ket_transport'=> 'BBM Pku-Buton PP (Rp 500rb), Tiket Speedboat 4 org PP (Rp 1,2jt), Pompong Rangsang PP (Rp 300rb), Parkir inap Buton (Rp 100rb), Bentor/Lokal 2 hari',
                 'npsn_list'    => [
-                    '60725148' => ['tgl' => 'Selasa, 12 Jan 2027', 'aset' => 635, 'inap' => 'Inap Selatpanjang'],
-                    '69994792' => ['tgl' => 'Rabu, 13 Jan 2027', 'aset' => 634, 'inap' => 'Inap Selatpanjang'],
+                    '60725148' => ['tgl' => 'Selasa, 29 Des 2026', 'aset' => 635, 'inap' => 'Inap Selatpanjang'],
+                    '69994792' => ['tgl' => 'Rabu, 30 Des 2026', 'aset' => 634, 'inap' => 'Inap Selatpanjang'],
                 ],
             ],
             4 => [
                 'id'           => 4,
+                'bulan'        => '2027-01',
+                'bulan_label'  => 'Januari 2027',
                 'route_type'   => 'darat',
                 'label'        => 'Pekan 4: Kampar Kiri & Kuantan Singingi',
-                'periode'      => '18 - 20 Jan 2027',
-                'koridor'      => 'Lintas Tengah (Lipat Kain - Teluk Kuantan - Singingi)',
+                'periode'      => '06 - 08 Jan 2027',
+                'koridor'      => 'Lintas Tengah (Lipat Kain - Teluk Kuantan - Singingi, Pasca Isra Mikraj)',
                 'moda'         => 'Mobil Dinas Operasional',
                 'color'        => '#43A047',
                 'hari_dinas'   => 3,
@@ -944,15 +952,17 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM Mobil Dinas Lintas Tengah Pekanbaru - Kampar Kiri - Teluk Kuantan PP (Rp 550rb)',
                 'npsn_list'    => [
-                    '10499113' => ['tgl' => 'Senin, 18 Jan 2027', 'aset' => 573, 'inap' => 'Inap Teluk Kuantan'],
-                    '69993794' => ['tgl' => 'Selasa, 19 Jan 2027', 'aset' => 500, 'inap' => 'Inap Teluk Kuantan'],
+                    '10499113' => ['tgl' => 'Rabu, 06 Jan 2027', 'aset' => 573, 'inap' => 'Inap Teluk Kuantan'],
+                    '69993794' => ['tgl' => 'Kamis, 07 Jan 2027', 'aset' => 500, 'inap' => 'Inap Teluk Kuantan'],
                 ],
             ],
             5 => [
                 'id'           => 5,
+                'bulan'        => '2027-01',
+                'bulan_label'  => 'Januari 2027',
                 'route_type'   => 'darat',
                 'label'        => 'Pekan 5: Rokan Hulu (PHTC Riau 2 Tuntas)',
-                'periode'      => '25 - 28 Jan 2027',
+                'periode'      => '11 - 14 Jan 2027',
                 'koridor'      => 'Lintas Petapahan - Ujung Batu - Pasir Pengaraian - Tambusai',
                 'moda'         => 'Mobil Dinas Operasional',
                 'color'        => '#8E24AA',
@@ -964,16 +974,18 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM Mobil Dinas Pekanbaru - Pasir Pengaraian - Kepenuhan - Tambusai Utara PP (Rp 700rb)',
                 'npsn_list'    => [
-                    '10499209' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 376, 'inap' => 'Inap Pasir Pengaraian'],
-                    '69994814' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 630, 'inap' => 'Inap Ujung Batu / Pasir Pengaraian'],
+                    '10499209' => ['tgl' => 'Selasa, 12 Jan 2027', 'aset' => 376, 'inap' => 'Inap Pasir Pengaraian'],
+                    '69994814' => ['tgl' => 'Rabu, 13 Jan 2027', 'aset' => 630, 'inap' => 'Inap Ujung Batu / Pasir Pengaraian'],
                 ],
             ],
             6 => [
                 'id'           => 6,
+                'bulan'        => '2027-01',
+                'bulan_label'  => 'Januari 2027',
                 'route_type'   => 'dumai_rupat',
                 'label'        => 'Pekan 6: Dumai & Pulau Rupat (Tol & RORO)',
-                'periode'      => '01 - 04 Feb 2027',
-                'koridor'      => 'Tol Permai & Kapal RORO Dumai - P. Rupat (Selesai Sebelum Imlek)',
+                'periode'      => '18 - 21 Jan 2027',
+                'koridor'      => 'Tol Permai & Kapal RORO Dumai - P. Rupat',
                 'moda'         => 'Mobil Dinas + Kapal RORO KMP',
                 'color'        => '#FB8C00',
                 'hari_dinas'   => 4,
@@ -984,16 +996,18 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM Pku-Dumai-Rupat PP (Rp 650rb), Tol Permai PP (Rp 350rb), Tiket RORO KMP Dumai-Tanjung Kapal PP (Rp 300rb)',
                 'npsn_list'    => [
-                    '60704559' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Dumai'],
-                    '69725370' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 500, 'inap' => 'Inap Pulau Rupat / Dumai'],
+                    '60704559' => ['tgl' => 'Selasa, 19 Jan 2027', 'aset' => 500, 'inap' => 'Inap Kota Dumai'],
+                    '69725370' => ['tgl' => 'Rabu, 20 Jan 2027', 'aset' => 500, 'inap' => 'Inap Pulau Rupat / Dumai'],
                 ],
             ],
             7 => [
                 'id'           => 7,
+                'bulan'        => '2027-01',
+                'bulan_label'  => 'Januari 2027',
                 'route_type'   => 'bengkalis',
                 'label'        => 'Pekan 7: Pulau Bengkalis Bag. 1 (Kota Bengkalis)',
-                'periode'      => '08 - 12 Feb 2027',
-                'koridor'      => 'Tol Permai - RORO Sungai Pakning ke Air Putih Bengkalis (Awal Ramadan)',
+                'periode'      => '25 - 29 Jan 2027',
+                'koridor'      => 'Tol Permai - RORO Sungai Pakning ke Air Putih Bengkalis',
                 'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
                 'color'        => '#3949AB',
                 'hari_dinas'   => 5,
@@ -1004,44 +1018,56 @@ class Dashboard extends BaseController
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM Pku-Pakning-Kota Bengkalis PP (Rp 700rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
                 'npsn_list'    => [
-                    '60725197' => ['tgl' => 'Selasa, 09 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730135' => ['tgl' => 'Selasa, 09 Feb 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730128' => ['tgl' => 'Rabu, 10 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725477' => ['tgl' => 'Rabu, 10 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730134' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730133' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725478' => ['tgl' => 'Kamis, 11 Feb 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
+                    '60725197' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730135' => ['tgl' => 'Selasa, 26 Jan 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730128' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725477' => ['tgl' => 'Rabu, 27 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730134' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730133' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 284, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725478' => ['tgl' => 'Kamis, 28 Jan 2027', 'aset' => 285, 'inap' => 'Inap Kota Bengkalis'],
                 ],
             ],
             8 => [
                 'id'           => 8,
+                'bulan'        => '2027-02',
+                'bulan_label'  => 'Februari 2027',
                 'route_type'   => 'bengkalis',
                 'label'        => 'Pekan 8: Pulau Bengkalis Bag. 2 (Bantan & Muntai)',
-                'periode'      => '15 - 19 Feb 2027',
-                'koridor'      => 'Pulau Bengkalis - Selatbaru - Bantan - Komplek Muntai (TUNTAS PRA-LEBARAN)',
+                'periode'      => '01 - 04 Feb 2027',
+                'koridor'      => 'Pulau Bengkalis - Selatbaru - Bantan - Komplek Muntai (TUNTAS PRA-IMLEK & RAMADAN)',
                 'moda'         => 'Mobil Dinas Masuk Kapal RORO KMP',
                 'color'        => '#E53935',
-                'hari_dinas'   => 5,
-                'malam_inap'   => 4,
+                'hari_dinas'   => 4,
+                'malam_inap'   => 3,
                 'bbm'          => 750000,
                 'tol'          => 250000,
                 'penyeberangan'=> 300000,
                 'lokal_kali'   => 0,
                 'ket_transport'=> 'BBM Pku-Pakning-Bantan-Muntai PP (Rp 750rb), Tol Permai PP (Rp 250rb), Tiket RORO KMP Sei Pakning-Air Putih PP (Rp 300rb)',
                 'npsn_list'    => [
-                    '60725101' => ['tgl' => 'Selasa, 16 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '60725151' => ['tgl' => 'Selasa, 16 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725480' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730126' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60729635' => ['tgl' => 'Rabu, 17 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730125' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725290' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730132' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
-                    '60730131' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
-                    '69725486' => ['tgl' => 'Kamis, 18 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                    '60725101' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '60725151' => ['tgl' => 'Senin, 01 Feb 2027', 'aset' => 500, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725480' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730126' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60729635' => ['tgl' => 'Selasa, 02 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730125' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725290' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 174, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730132' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                    '60730131' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
+                    '69725486' => ['tgl' => 'Rabu, 03 Feb 2027', 'aset' => 173, 'inap' => 'Inap Kota Bengkalis'],
                 ],
             ],
         ];
+
+        // Daftar pilihan bulan unik
+        $bulanOptionsMap = [];
+        foreach ($pekanConfig as $p) {
+            $bulanOptionsMap[$p['bulan']] = $p['bulan_label'];
+        }
+        $bulanOptions = [];
+        foreach ($bulanOptionsMap as $bCode => $bLabel) {
+            $bulanOptions[] = ['kode' => $bCode, 'label' => $bLabel];
+        }
 
         // Ambil semua data sekolah aktif dari database
         $allNpsn = [];
@@ -1080,6 +1106,9 @@ class Dashboard extends BaseController
         ];
 
         foreach ($pekanConfig as $pId => $p) {
+            if ($filterBulan !== null && $filterBulan !== '' && $filterBulan !== 'all' && $p['bulan'] !== $filterBulan) {
+                continue;
+            }
             if ($filterPekanId !== null && $filterPekanId > 0 && (int) $pId !== $filterPekanId) {
                 continue;
             }
@@ -1143,6 +1172,8 @@ class Dashboard extends BaseController
 
             $pekanData[] = [
                 'id'            => $pId,
+                'bulan'         => $p['bulan'],
+                'bulan_label'   => $p['bulan_label'],
                 'route_type'    => $p['route_type'],
                 'label'         => $p['label'],
                 'periode'       => $p['periode'],
@@ -1173,8 +1204,9 @@ class Dashboard extends BaseController
             'status'         => 'ok',
             'basecamp'       => $basecamp,
             'transit_hubs'   => $transitHubs,
-            'periode_global' => '14 Des 2026 – 19 Feb 2027',
-            'catatan_jadwal' => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; jeda tutup buku 21 Des 2026 – 3 Jan 2027 & Isra Mikraj 5 Jan 2027; Ramadan tetap bekerja; tuntas sebelum Lebaran 1448 H.',
+            'periode_global' => '14 Des 2026 – 04 Feb 2027',
+            'catatan_jadwal' => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; akhir tahun tetap masuk kerja (libur hanya Natal 25 Des, Tahun Baru 1 Jan & Isra Mikraj 5 Jan); tuntas 4 Feb 2027 sebelum Imlek & Ramadan 1448 H.',
+            'bulan_options'  => $bulanOptions,
             'total_pekan'    => count($pekanData),
             'total_sekolah'  => $totalSekolahAll,
             'total_aset'     => $totalAsetAll,
@@ -1200,13 +1232,18 @@ class Dashboard extends BaseController
             ? (int) $pekanParam
             : null;
 
+        $bulanParam = trim((string) $this->request->getGet('bulan'));
+        $filterBulan = ($bulanParam !== '' && $bulanParam !== 'all' && preg_match('/^\d{4}-\d{2}$/', $bulanParam))
+            ? $bulanParam
+            : null;
+
         $orientationParam = strtolower(trim((string) $this->request->getGet('orientation')));
         $orientation = ($orientationParam === 'portrait') ? 'portrait' : 'landscape';
         $excelOrientation = ($orientation === 'portrait')
             ? \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT
             : \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE;
 
-        $payload = $this->buildMapPerjalananPayload($filterPekanId);
+        $payload = $this->buildMapPerjalananPayload($filterPekanId, $filterBulan);
         $cfg = $payload['rab_config'];
         $pekanList = $payload['pekan'];
 
@@ -1408,7 +1445,7 @@ class Dashboard extends BaseController
         if ($lastRow2 >= 5) {
             $sheet2->setCellValue('J' . $r2, '=SUM(J5:J' . $lastRow2 . ')');
         }
-        $sheet2->setCellValue('K' . $r2, 'Tuntas Pra-Lebaran 1448 H');
+        $sheet2->setCellValue('K' . $r2, 'Tuntas Pra-Ramadan 1448 H');
         $sheet2->mergeCells('K' . $r2 . ':L' . $r2);
         $sheet2->getStyle('A' . $r2 . ':L' . $r2)->applyFromArray($totalStyle);
         $sheet2->getStyle('A' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
@@ -1429,7 +1466,14 @@ class Dashboard extends BaseController
 
         $spreadsheet->setActiveSheetIndex(0);
 
-        $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
+        $suffixParts = [];
+        if ($filterBulan !== null) {
+            $suffixParts[] = 'Bulan_' . $filterBulan;
+        }
+        if ($filterPekanId !== null) {
+            $suffixParts[] = 'Pekan_' . $filterPekanId;
+        }
+        $suffix = $suffixParts !== [] ? ('_' . implode('_', $suffixParts)) : '_Semua_Pekan';
         $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '_' . ucfirst($orientation) . '.xlsx';
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -1448,14 +1492,20 @@ class Dashboard extends BaseController
             ? (int) $pekanParam
             : null;
 
+        $bulanParam = trim((string) $this->request->getGet('bulan'));
+        $filterBulan = ($bulanParam !== '' && $bulanParam !== 'all' && preg_match('/^\d{4}-\d{2}$/', $bulanParam))
+            ? $bulanParam
+            : null;
+
         $orientationParam = strtolower(trim((string) $this->request->getGet('orientation')));
         $orientation = ($orientationParam === 'portrait') ? 'portrait' : 'landscape';
 
-        $payload = $this->buildMapPerjalananPayload($filterPekanId);
+        $payload = $this->buildMapPerjalananPayload($filterPekanId, $filterBulan);
 
         $html = view('admin/map_perjalanan_pdf', [
             'payload'       => $payload,
             'filterPekanId' => $filterPekanId,
+            'filterBulan'   => $filterBulan,
             'orientation'   => $orientation,
         ]);
 
@@ -1468,10 +1518,18 @@ class Dashboard extends BaseController
         $dompdf->setPaper('A4', $orientation);
         $dompdf->render();
 
-        $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
+        $suffixParts = [];
+        if ($filterBulan !== null) {
+            $suffixParts[] = 'Bulan_' . $filterBulan;
+        }
+        if ($filterPekanId !== null) {
+            $suffixParts[] = 'Pekan_' . $filterPekanId;
+        }
+        $suffix = $suffixParts !== [] ? ('_' . implode('_', $suffixParts)) : '_Semua_Pekan';
         $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '_' . ucfirst($orientation) . '.pdf';
 
-        $dompdf->stream($filename, ['Attachment' => true]);
+        $isInline = in_array(strtolower(trim((string) $this->request->getGet('inline'))), ['1', 'true', 'yes'], true);
+        $dompdf->stream($filename, ['Attachment' => ! $isInline]);
         exit;
     }
 

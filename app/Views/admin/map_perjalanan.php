@@ -112,28 +112,34 @@
     }
 </style>
 
-<div class="content-header p-2">
+<div class="content-header pt-2 pb-1 px-2">
     <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 8px;">
             <div>
-                <h4 class="m-0 text-dark font-weight-bold">
-                    <i class="fas fa-route text-primary mr-2"></i> Peta Rencana Perjalanan &amp; RAB Labelisasi Aset BMN
-                </h4>
-                <p class="text-muted small m-0" id="subtitleJadwal">Rute Spasial Jalan Raya (OSRM), Koridor Laut RORO/Speedboat, dan RAB Perjalanan Dinas (Mulai 14 Des 2026 dari Indragiri Hilir • Tuntas Pra-Lebaran)</p>
+                <p class="text-muted small m-0" id="subtitleJadwal">
+                    <i class="fas fa-route text-primary mr-1"></i> Rute Spasial (OSRM), Koridor RORO/Speedboat &amp; RAB Perjalanan Dinas &mdash; Mulai 14 Des 2026 dari Indragiri Hilir (Akhir Tahun Tetap Kerja)
+                </p>
             </div>
-            <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap">
-                <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm mr-1 mb-1 mb-md-0">
-                    <i class="fas fa-school mr-1"></i> Peta Sebaran Sekolah
+            <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
+                <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-school mr-1"></i> Sebaran Sekolah
                 </a>
-                <select class="form-control form-control-sm d-inline-block w-auto mr-1 mb-1 mb-md-0 js-export-orientation" title="Orientasi Kertas Export (Excel & PDF)">
-                    <option value="landscape" selected>Landscape (A4)</option>
-                    <option value="portrait">Portrait (A4)</option>
-                </select>
-                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-success btn-sm mr-1 mb-1 mb-md-0 js-export-excel">
-                    <i class="fas fa-file-excel mr-1"></i> Unduh Excel (Jadwal &amp; RAB)
+                <div class="btn-group btn-group-sm" role="group" aria-label="Orientasi Export">
+                    <button type="button" class="btn btn-dark active js-orient-btn" data-orientation="landscape" title="Export Landscape A4">
+                        <i class="fas fa-arrows-alt-h mr-1"></i> Landscape
+                    </button>
+                    <button type="button" class="btn btn-outline-dark js-orient-btn" data-orientation="portrait" title="Export Portrait A4">
+                        <i class="fas fa-arrows-alt-v mr-1"></i> Portrait
+                    </button>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm js-preview-export" title="Lihat Preview Dokumen Sebelum Unduh">
+                    <i class="fas fa-eye mr-1"></i> Preview
+                </button>
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-success btn-sm js-export-excel">
+                    <i class="fas fa-file-excel mr-1"></i> Excel
                 </a>
-                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-danger btn-sm mb-1 mb-md-0 js-export-pdf">
-                    <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (Jadwal &amp; RAB)
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-danger btn-sm js-export-pdf">
+                    <i class="fas fa-file-pdf mr-1"></i> PDF
                 </a>
             </div>
         </div>
@@ -150,7 +156,7 @@
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Durasi Pelaksanaan</span>
                         <span class="info-box-number" style="font-size: 1.05rem;" id="metricDurasi">8 Pekan Dinas</span>
-                        <small class="text-success font-weight-bold" id="metricPeriode">14 Des 2026 – 19 Feb 2027</small>
+                        <small class="text-success font-weight-bold" id="metricPeriode">14 Des 2026 – 04 Feb 2027</small>
                     </div>
                 </div>
             </div>
@@ -159,7 +165,7 @@
                     <span class="info-box-icon bg-primary"><i class="fas fa-school"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Sekolah Sasaran</span>
-                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricSekolah">29 Sekolah</span>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricSekolah">30 Sekolah</span>
                         <small class="text-muted">PHTC Riau 2, 5, 6, 7, 8</small>
                     </div>
                 </div>
@@ -169,7 +175,7 @@
                     <span class="info-box-icon bg-success"><i class="fas fa-boxes"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Estimasi Aset BMN</span>
-                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricAset">11.455 Aset</span>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricAset">11.479 Aset</span>
                         <small class="text-muted">Target Labelisasi</small>
                     </div>
                 </div>
@@ -179,8 +185,8 @@
                     <span class="info-box-icon bg-warning text-white"><i class="fas fa-calculator"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Estimasi Total RAB</span>
-                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricRabTotal">Rp 98.292.000</span>
-                        <small class="text-primary font-weight-bold" id="metricRabMeta">4 Tim Inti • Pra-Lebaran</small>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricRabTotal">Rp 95.108.000</span>
+                        <small class="text-primary font-weight-bold" id="metricRabMeta">4 Tim Inti • 2 Org/Kamar</small>
                     </div>
                 </div>
             </div>
@@ -188,37 +194,41 @@
 
         <!-- Filter & Kontrol Peta -->
         <div class="card itinerary-card mb-3">
-            <div class="card-body p-3">
-                <div class="row align-items-center">
-                    <div class="col-md-4 mb-2 mb-md-0">
-                        <label class="small text-muted font-weight-bold mb-1">Pilih Filter Pekan / Koridor:</label>
+            <div class="card-body py-2 px-3">
+                <div class="row align-items-end">
+                    <div class="col-lg-3 col-md-4 mb-2 mb-lg-0">
+                        <label class="small text-muted font-weight-bold mb-1">Filter Bulan:</label>
+                        <select id="selectBulan" class="form-control form-control-sm">
+                            <option value="all">Semua Bulan (Des 2026 – Feb 2027)</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-4 col-md-5 mb-2 mb-lg-0">
+                        <label class="small text-muted font-weight-bold mb-1">Filter Pekan / Koridor:</label>
                         <select id="selectPekan" class="form-control form-control-sm">
                             <option value="all">Tampilkan Semua Pekan (1 s/d 8)</option>
                         </select>
                     </div>
-                    <div class="col-md-5 mb-2 mb-md-0 d-flex align-items-center flex-wrap">
-                        <div class="custom-control custom-switch mr-3 mb-1">
+                    <div class="col-lg-5 col-md-12 d-flex align-items-center justify-content-lg-end flex-wrap pt-1" style="gap: 10px;">
+                        <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input" id="toggleRoadRouting" checked>
                             <label class="custom-control-label small font-weight-bold text-dark" for="toggleRoadRouting">
-                                <i class="fas fa-road text-secondary mr-1"></i> Ikuti Garis Jalan
+                                <i class="fas fa-road text-secondary mr-1"></i> Garis Jalan
                             </label>
                         </div>
-                        <div class="custom-control custom-switch mr-3 mb-1">
+                        <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input" id="toggleTransportBadges" checked>
                             <label class="custom-control-label small" for="toggleTransportBadges">
-                                <i class="fas fa-car-side text-primary mr-1"></i> Ikon Moda
+                                <i class="fas fa-car-side text-primary mr-1"></i> Moda
                             </label>
                         </div>
-                        <div class="custom-control custom-switch mb-1">
+                        <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input" id="toggleHubs" checked>
                             <label class="custom-control-label small" for="toggleHubs">
-                                <i class="fas fa-anchor text-info mr-1"></i> Pelabuhan Transit
+                                <i class="fas fa-anchor text-info mr-1"></i> Pelabuhan
                             </label>
                         </div>
-                    </div>
-                    <div class="col-md-3 text-md-right">
                         <button id="btnResetView" class="btn btn-outline-primary btn-sm">
-                            <i class="fas fa-compress-arrows-alt mr-1"></i> Reset Tampilan
+                            <i class="fas fa-undo mr-1"></i> Reset
                         </button>
                     </div>
                 </div>
@@ -281,15 +291,22 @@
                     </h6>
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
-                <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap">
-                    <select class="form-control form-control-sm d-inline-block w-auto mr-1 mb-1 mb-md-0 js-export-orientation" title="Orientasi Kertas Export (Excel & PDF)">
-                        <option value="landscape" selected>Landscape (A4)</option>
-                        <option value="portrait">Portrait (A4)</option>
-                    </select>
-                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-outline-success btn-sm mr-1 mb-1 mb-md-0 js-export-excel">
+                <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap" style="gap: 6px;">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Orientasi Export RAB">
+                        <button type="button" class="btn btn-dark active js-orient-btn" data-orientation="landscape" title="Export Landscape A4">
+                            <i class="fas fa-arrows-alt-h mr-1"></i> Landscape
+                        </button>
+                        <button type="button" class="btn btn-outline-dark js-orient-btn" data-orientation="portrait" title="Export Portrait A4">
+                            <i class="fas fa-arrows-alt-v mr-1"></i> Portrait
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm js-preview-export" title="Lihat Preview Dokumen Sebelum Unduh">
+                        <i class="fas fa-eye mr-1"></i> Preview
+                    </button>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-outline-success btn-sm js-export-excel">
                         <i class="fas fa-file-excel mr-1"></i> Unduh Excel (1 File)
                     </a>
-                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-outline-danger btn-sm mb-1 mb-md-0 js-export-pdf">
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-outline-danger btn-sm js-export-pdf">
                         <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (1 File)
                     </a>
                 </div>
@@ -359,6 +376,48 @@
     </div>
 </div>
 
+<!-- Modal Preview Export (PDF Inline + Switch Landscape/Portrait + Unduh Excel/PDF) -->
+<div class="modal fade" id="modalPreviewExport" tabindex="-1" role="dialog" aria-labelledby="modalPreviewExportLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 94vw;">
+        <div class="modal-content">
+            <div class="modal-header py-2 px-3 bg-light d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
+                <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
+                    <h6 class="modal-title font-weight-bold text-dark m-0" id="modalPreviewExportLabel">
+                        <i class="fas fa-eye text-primary mr-1"></i> Preview Dokumen Jadwal &amp; RAB
+                    </h6>
+                    <span class="badge badge-info" id="previewFilterBadge">Semua Pekan</span>
+                </div>
+                <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Orientasi Preview">
+                        <button type="button" class="btn btn-dark active js-orient-btn" data-orientation="landscape">
+                            <i class="fas fa-arrows-alt-h mr-1"></i> Landscape
+                        </button>
+                        <button type="button" class="btn btn-outline-dark js-orient-btn" data-orientation="portrait">
+                            <i class="fas fa-arrows-alt-v mr-1"></i> Portrait
+                        </button>
+                    </div>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel?orientation=landscape'); ?>" class="btn btn-success btn-sm js-export-excel">
+                        <i class="fas fa-file-excel mr-1"></i> Unduh Excel
+                    </a>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf?orientation=landscape'); ?>" class="btn btn-danger btn-sm js-export-pdf">
+                        <i class="fas fa-file-pdf mr-1"></i> Unduh PDF
+                    </a>
+                    <button type="button" class="close ml-1" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body p-0 position-relative" style="height: 80vh; background: #525659;">
+                <div id="previewLoadingOverlay" class="position-absolute w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white" style="top: 0; left: 0; background: rgba(15, 23, 42, 0.75); z-index: 5;">
+                    <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                    <div class="small">Menyiapkan preview PDF...</div>
+                </div>
+                <iframe id="iframePreviewPdf" title="Preview PDF Jadwal dan RAB" style="width: 100%; height: 100%; border: 0; display: block;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="<?= esc(media_url('assets/leaflet/leaflet.js')); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -381,6 +440,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let hubsLayer = L.layerGroup().addTo(map);
 
     let allData = null;
+    let currentFilteredBulan = 'all';
     let currentFilteredPekan = 'all';
     let followRoads = true;
 
@@ -389,6 +449,43 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function formatRupiah(num) {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function getFilteredPekan(pekanList, bulanFilter, pekanFilter) {
+        return (pekanList || []).filter(p => {
+            if (bulanFilter && bulanFilter !== 'all' && p.bulan !== bulanFilter) {
+                return false;
+            }
+            if (pekanFilter && pekanFilter !== 'all' && String(p.id) !== String(pekanFilter)) {
+                return false;
+            }
+            return true;
+        });
+    }
+
+    function refreshSelect2(el) {
+        if (window.jQuery && window.jQuery(el).hasClass('select2-hidden-accessible')) {
+            window.jQuery(el).trigger('change.select2');
+        }
+    }
+
+    function populatePekanOptions(data, bulanFilter) {
+        const selectEl = document.getElementById('selectPekan');
+        const list = getFilteredPekan(data.pekan || [], bulanFilter, 'all');
+        const totalSekolah = list.reduce((acc, p) => acc + (p.total_sekolah || 0), 0);
+        const allLabel = (bulanFilter && bulanFilter !== 'all')
+            ? `Semua Pekan di Bulan Ini (${list.length} Pekan • ${totalSekolah} Sekolah)`
+            : `Tampilkan Semua Pekan (1 s/d ${list.length}) - ${totalSekolah} Sekolah`;
+
+        selectEl.innerHTML = `<option value="all">${allLabel}</option>`;
+        list.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = String(p.id);
+            opt.textContent = `${p.label} (${p.periode})`;
+            selectEl.appendChild(opt);
+        });
+        selectEl.value = 'all';
+        refreshSelect2(selectEl);
     }
 
     function populateHeaderAndFilter(data) {
@@ -402,17 +499,22 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('metricRabTotal').innerText = formatRupiah(data.rab_summary.grand_total);
         }
         if (data.rab_config) {
-            document.getElementById('metricRabMeta').innerText = `${data.rab_config.jumlah_personil} Tim Inti • Pra-Lebaran`;
+            document.getElementById('metricRabMeta').innerText = `${data.rab_config.jumlah_personil} Tim Inti • 2 Org/Kamar`;
         }
 
-        const selectEl = document.getElementById('selectPekan');
-        selectEl.innerHTML = `<option value="all">Tampilkan Semua Pekan (1 s/d ${data.total_pekan}) - ${data.total_sekolah} Sekolah</option>`;
-        (data.pekan || []).forEach(p => {
+        const selectBulanEl = document.getElementById('selectBulan');
+        selectBulanEl.innerHTML = `<option value="all">Semua Bulan (${data.periode_global || 'Des 2026 – Feb 2027'})</option>`;
+        (data.bulan_options || []).forEach(b => {
+            const countPekan = (data.pekan || []).filter(p => p.bulan === b.kode).length;
             const opt = document.createElement('option');
-            opt.value = String(p.id);
-            opt.textContent = `${p.label} (${p.periode})`;
-            selectEl.appendChild(opt);
+            opt.value = b.kode;
+            opt.textContent = `${b.label} (${countPekan} Pekan)`;
+            selectBulanEl.appendChild(opt);
         });
+        selectBulanEl.value = 'all';
+        refreshSelect2(selectBulanEl);
+
+        populatePekanOptions(data, 'all');
     }
 
     // Fetch data rencana perjalanan dari backend
@@ -427,9 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
             populateHeaderAndFilter(data);
             renderBasecamp(data.basecamp);
             renderTransitHubs(data.transit_hubs);
-            renderMapData(data.pekan, 'all');
-            renderTimeline(data.pekan, 'all');
-            renderRab(data, 'all');
+            renderAllViews();
         })
         .catch(err => {
             console.error('Error fetching itinerary data:', err);
@@ -948,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return legs;
     }
 
-    async function renderMapData(pekanList, filterPekanId) {
+    async function renderMapData(pekanList) {
         markersLayer.clearLayers();
         routesLayer.clearLayers();
         badgesLayer.clearLayers();
@@ -961,9 +1061,6 @@ document.addEventListener('DOMContentLoaded', function() {
         let totalRendered = 0;
 
         for (const p of pekanList) {
-            if (filterPekanId !== 'all' && p.id != filterPekanId) {
-                continue;
-            }
 
             // Render Marker Sekolah
             p.sekolah.forEach(s => {
@@ -1095,14 +1192,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function renderTimeline(pekanList, filterPekanId) {
+    function renderTimeline(pekanList) {
         const container = document.getElementById('timelineContainer');
         container.innerHTML = '';
 
         pekanList.forEach(p => {
-            if (filterPekanId !== 'all' && p.id != filterPekanId) {
-                return;
-            }
 
             const isWater = (p.route_type && p.route_type !== 'darat');
             const transportIconClass = isWater ? 'fa-ship text-warning' : 'fa-car-side text-primary';
@@ -1166,7 +1260,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function renderRab(data, filterPekanId) {
+    function renderRab(data, filteredPekan) {
         if (!data || !data.pekan) return;
         const cfg = data.rab_config || {};
         const personil = cfg.jumlah_personil || 4;
@@ -1182,7 +1276,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 `<i class="fas fa-info-circle text-info mr-1"></i> <strong>Ketentuan Jadwal &amp; Anggaran:</strong> ${data.catatan_jadwal}`;
         }
 
-        const filteredPekan = data.pekan.filter(p => filterPekanId === 'all' || String(p.id) === String(filterPekanId));
         const tbody = document.getElementById('rabTableBody');
         const tfoot = document.getElementById('rabTableFoot');
         tbody.innerHTML = '';
@@ -1245,21 +1338,37 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardTransportSub').innerText = `BBM/Tol ${formatRupiah(sumBbmTol)} • Air/Lokal ${formatRupiah(sumAirLokal)}`;
 
         document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
-        document.getElementById('rabCardGrandSub').innerText =
-            filterPekanId === 'all' ? `Total ${filteredPekan.length} Pekan (${personil} Tim Inti)` : `Filter Pekan ${filterPekanId} (${personil} Tim Inti)`;
+        let scopeText = `Total ${filteredPekan.length} Pekan (${personil} Tim Inti)`;
+        if (currentFilteredPekan !== 'all') {
+            scopeText = `Filter Pekan ${currentFilteredPekan} (${personil} Tim Inti)`;
+        } else if (currentFilteredBulan !== 'all') {
+            const bOpt = (data.bulan_options || []).find(b => b.kode === currentFilteredBulan);
+            scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Pekan)`;
+        }
+        document.getElementById('rabCardGrandSub').innerText = scopeText;
     }
 
     const baseExportExcelUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-excel"); ?>';
     const baseExportPdfUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-pdf"); ?>';
     let currentExportOrientation = 'landscape';
 
-    function syncExportLinks(pekanId, orientation) {
+    function buildExportQuery(extraParams) {
         const params = new URLSearchParams();
-        if (pekanId && pekanId !== 'all') {
-            params.set('pekan', pekanId);
+        if (currentFilteredBulan && currentFilteredBulan !== 'all') {
+            params.set('bulan', currentFilteredBulan);
         }
-        params.set('orientation', orientation || currentExportOrientation || 'landscape');
-        const query = '?' + params.toString();
+        if (currentFilteredPekan && currentFilteredPekan !== 'all') {
+            params.set('pekan', currentFilteredPekan);
+        }
+        params.set('orientation', currentExportOrientation || 'landscape');
+        if (extraParams) {
+            Object.keys(extraParams).forEach(k => params.set(k, extraParams[k]));
+        }
+        return '?' + params.toString();
+    }
+
+    function syncExportLinks() {
+        const query = buildExportQuery();
 
         document.querySelectorAll('.js-export-excel').forEach(el => {
             el.setAttribute('href', baseExportExcelUrl + query);
@@ -1269,32 +1378,119 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    document.querySelectorAll('.js-export-orientation').forEach(sel => {
-        sel.addEventListener('change', function(e) {
-            currentExportOrientation = e.target.value === 'portrait' ? 'portrait' : 'landscape';
-            document.querySelectorAll('.js-export-orientation').forEach(other => {
-                other.value = currentExportOrientation;
-            });
-            syncExportLinks(currentFilteredPekan, currentExportOrientation);
+    function loadPreviewPdf() {
+        const iframe = document.getElementById('iframePreviewPdf');
+        const overlay = document.getElementById('previewLoadingOverlay');
+        const badge = document.getElementById('previewFilterBadge');
+
+        if (badge) {
+            const parts = [];
+            if (currentFilteredBulan && currentFilteredBulan !== 'all' && allData) {
+                const bOpt = (allData.bulan_options || []).find(b => b.kode === currentFilteredBulan);
+                parts.push(bOpt ? bOpt.label : currentFilteredBulan);
+            }
+            if (currentFilteredPekan && currentFilteredPekan !== 'all') {
+                parts.push('Pekan ' + currentFilteredPekan);
+            }
+            const scopeLabel = parts.length > 0 ? parts.join(' • ') : 'Semua Pekan';
+            badge.innerText = `${scopeLabel} (${currentExportOrientation === 'portrait' ? 'Portrait' : 'Landscape'})`;
+        }
+
+        if (overlay) {
+            overlay.classList.remove('d-none');
+            overlay.classList.add('d-flex');
+        }
+        if (iframe) {
+            iframe.src = baseExportPdfUrl + buildExportQuery({ inline: '1', _t: String(Date.now()) });
+        }
+    }
+
+    const previewIframeEl = document.getElementById('iframePreviewPdf');
+    if (previewIframeEl) {
+        previewIframeEl.addEventListener('load', function() {
+            const overlay = document.getElementById('previewLoadingOverlay');
+            if (overlay) {
+                overlay.classList.remove('d-flex');
+                overlay.classList.add('d-none');
+            }
+        });
+    }
+
+    document.querySelectorAll('.js-preview-export').forEach(btn => {
+        btn.addEventListener('click', function() {
+            syncExportLinks();
+            loadPreviewPdf();
+            if (window.jQuery) {
+                window.jQuery('#modalPreviewExport').modal('show');
+            }
         });
     });
 
-    // Filter Change Event
-    document.getElementById('selectPekan').addEventListener('change', function(e) {
-        currentFilteredPekan = e.target.value;
-        syncExportLinks(currentFilteredPekan, currentExportOrientation);
-        if (allData) {
-            renderMapData(allData.pekan, currentFilteredPekan);
-            renderTimeline(allData.pekan, currentFilteredPekan);
-            renderRab(allData, currentFilteredPekan);
-        }
+    function renderAllViews() {
+        if (!allData) return;
+        const filteredPekan = getFilteredPekan(allData.pekan, currentFilteredBulan, currentFilteredPekan);
+        syncExportLinks();
+        renderMapData(filteredPekan);
+        renderTimeline(filteredPekan);
+        renderRab(allData, filteredPekan);
+    }
+
+    // Segmented Toggle Orientasi (Landscape / Portrait)
+    document.querySelectorAll('.js-orient-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-orientation') === 'portrait' ? 'portrait' : 'landscape';
+            currentExportOrientation = val;
+            document.querySelectorAll('.js-orient-btn').forEach(b => {
+                const isActive = (b.getAttribute('data-orientation') === val);
+                b.classList.toggle('btn-dark', isActive);
+                b.classList.toggle('active', isActive);
+                b.classList.toggle('btn-outline-dark', !isActive);
+            });
+            syncExportLinks();
+            const modalEl = document.getElementById('modalPreviewExport');
+            if (modalEl && modalEl.classList.contains('show')) {
+                loadPreviewPdf();
+            }
+        });
     });
+
+    function onBulanChanged(val) {
+        currentFilteredBulan = val || 'all';
+        currentFilteredPekan = 'all';
+        if (allData) {
+            populatePekanOptions(allData, currentFilteredBulan);
+            renderAllViews();
+        }
+    }
+
+    function onPekanChanged(val) {
+        currentFilteredPekan = val || 'all';
+        renderAllViews();
+    }
+
+    // Filter Change Events (support native & jQuery/Select2)
+    if (window.jQuery) {
+        window.jQuery('#selectBulan').on('change', function() {
+            onBulanChanged(this.value);
+        });
+        window.jQuery('#selectPekan').on('change', function() {
+            onPekanChanged(this.value);
+        });
+    } else {
+        document.getElementById('selectBulan').addEventListener('change', function(e) {
+            onBulanChanged(e.target.value);
+        });
+        document.getElementById('selectPekan').addEventListener('change', function(e) {
+            onPekanChanged(e.target.value);
+        });
+    }
 
     // Toggle Garis Jalan Raya (OSRM)
     document.getElementById('toggleRoadRouting').addEventListener('change', function(e) {
         followRoads = e.target.checked;
         if (allData) {
-            renderMapData(allData.pekan, currentFilteredPekan);
+            const filteredPekan = getFilteredPekan(allData.pekan, currentFilteredBulan, currentFilteredPekan);
+            renderMapData(filteredPekan);
         }
     });
 
@@ -1318,13 +1514,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Reset View Button
     document.getElementById('btnResetView').addEventListener('click', function() {
-        document.getElementById('selectPekan').value = 'all';
+        currentFilteredBulan = 'all';
         currentFilteredPekan = 'all';
-        syncExportLinks('all');
+        const selectBulanEl = document.getElementById('selectBulan');
+        selectBulanEl.value = 'all';
+        refreshSelect2(selectBulanEl);
         if (allData) {
-            renderMapData(allData.pekan, 'all');
-            renderTimeline(allData.pekan, 'all');
-            renderRab(allData, 'all');
+            populatePekanOptions(allData, 'all');
+            renderAllViews();
         }
     });
 });

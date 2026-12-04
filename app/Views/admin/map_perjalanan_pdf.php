@@ -147,12 +147,23 @@ $sum = $payload['rab_summary'] ?? [];
 $pekanList = $payload['pekan'] ?? [];
 $personil = (int) ($cfg['jumlah_personil'] ?? 4);
 $timStr = implode(', ', $cfg['tim_inti'] ?? []);
-$filterLabel = $filterPekanId !== null ? ('Filter: Pekan ' . $filterPekanId) : 'Seluruh Pekan (Pekan 1 s/d ' . count($pekanList) . ')';
+$bulanLabelMap = [];
+foreach (($payload['bulan_options'] ?? []) as $bo) {
+    $bulanLabelMap[$bo['kode']] = $bo['label'];
+}
+$filterParts = [];
+if (! empty($filterBulan)) {
+    $filterParts[] = 'Bulan ' . ($bulanLabelMap[$filterBulan] ?? $filterBulan);
+}
+if ($filterPekanId !== null) {
+    $filterParts[] = 'Pekan ' . $filterPekanId;
+}
+$filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts)) : 'Seluruh Pekan (Pekan 1 s/d ' . count($pekanList) . ')';
 ?>
 
     <div class="header">
         <h1>Rencana Jadwal Perjalanan Dinas &amp; RAB Labelisasi Aset BMN</h1>
-        <h2>Satuan Kerja Pelaksanaan Prasarana Strategis Provinsi Riau &mdash; Periode <?= esc($payload['periode_global'] ?? '14 Des 2026 - 19 Feb 2027') ?> (<?= esc($filterLabel) ?>)</h2>
+        <h2>Satuan Kerja Pelaksanaan Prasarana Strategis Provinsi Riau &mdash; Periode <?= esc($payload['periode_global'] ?? '14 Des 2026 - 04 Feb 2027') ?> (<?= esc($filterLabel) ?>)</h2>
     </div>
 
     <div class="meta-box">
