@@ -895,6 +895,9 @@ class Dashboard extends BaseController
         if (isset($globalOv['tim_inti']) && is_array($globalOv['tim_inti']) && $globalOv['tim_inti'] !== []) {
             $timInti = array_values(array_filter(array_map('trim', $globalOv['tim_inti']), static fn ($v) => $v !== ''));
         }
+        $periodeGlobal = (isset($globalOv['periode_global']) && trim((string) $globalOv['periode_global']) !== '')
+            ? trim((string) $globalOv['periode_global'])
+            : '14 Des 2026 – 04 Feb 2027';
 
         // Definisi 8 Pekan Perjalanan (Mulai Senin, 14 Des 2026 dari Indragiri Hilir; akhir tahun tetap masuk kerja, libur hanya Natal 25 Des, Tahun Baru 1 Jan & Isra Mikraj 5 Jan)
         $pekanConfig = [
@@ -1147,6 +1150,9 @@ class Dashboard extends BaseController
                 $pCfg['transport_items'] = $cleanItems;
                 $pCfg['has_custom_transport_items'] = true;
             }
+            if (isset($ov['sekolah_jadwal']) && is_array($ov['sekolah_jadwal'])) {
+                $pCfg['sekolah_jadwal_override'] = $ov['sekolah_jadwal'];
+            }
             if (isset($ov['ket_transport'])) {
                 $pCfg['ket_transport'] = trim((string) $ov['ket_transport']);
             }
@@ -1225,6 +1231,28 @@ class Dashboard extends BaseController
             }
             $pekanConfig = $reorderedConfig;
         }
+
+        // Terapkan override jadwal per sekolah (tanggal & status inap) jika pernah diedit manual
+        foreach ($pekanConfig as &$pCfgFinal) {
+            $sjOv = $pCfgFinal['sekolah_jadwal_override'] ?? null;
+            if (! is_array($sjOv)) {
+                continue;
+            }
+            foreach ($pCfgFinal['npsn_list'] as $npsnKey => &$metaRef) {
+                $rowOv = $sjOv[(string) $npsnKey] ?? null;
+                if (! is_array($rowOv)) {
+                    continue;
+                }
+                if (isset($rowOv['tgl']) && trim((string) $rowOv['tgl']) !== '') {
+                    $metaRef['tgl'] = trim((string) $rowOv['tgl']);
+                }
+                if (isset($rowOv['inap']) && trim((string) $rowOv['inap']) !== '') {
+                    $metaRef['inap'] = trim((string) $rowOv['inap']);
+                }
+            }
+            unset($metaRef);
+        }
+        unset($pCfgFinal);
 
         // Daftar pilihan pegawai dari master pegawai (digabung dengan tim inti & anggota tersimpan)
         $pegawaiOptionsMap = [];
@@ -1573,7 +1601,7 @@ class Dashboard extends BaseController
             'is_order_swapped' => $isOrderSwapped,
             'basecamp'         => $basecamp,
             'transit_hubs'    => $transitHubs,
-            'periode_global'  => '14 Des 2026 – 04 Feb 2027',
+            'periode_global'  => $periodeGlobal,
             'catatan_jadwal'  => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; Cuti Bersama & Libur Nasional TIDAK MASUK (24–25 Des, 1 Jan, 5 Jan, 5–6 Feb); Sabtu & Minggu tentatif; akhir tahun hari kerja (28–31 Des) tetap masuk.',
             'hari_libur'      => $hariLiburList,
             'pegawai_options' => $pegawaiOptions,
@@ -2007,6 +2035,7 @@ class Dashboard extends BaseController
                 'tarif_sewa_kendaraan'  => $tarifSewa,
                 'tarif_transport_lokal' => $tarifLokal,
                 'tim_inti'              => $timArr,
+                'periode_global'        => trim((string) $this->request->getPost('periode_global')),
             ];
             $msg = 'Pengaturan global RAB berhasil disimpan.';
         } elseif ($mode === 'pekan') {
@@ -2040,6 +2069,27 @@ class Dashboard extends BaseController
                 'hari_dinas' => max(0, (int) $this->request->getPost('hari_dinas')),
                 'malam_inap' => max(0, (int) $this->request->getPost('malam_inap')),
             ];
+
+            $sekNpsns = $this->request->getPost('sekolah_npsn');
+            $sekTgls  = $this->request->getPost('sekolah_tgl');
+            $sekInaps = $this->request->getPost('sekolah_inap');
+            if (is_array($sekNpsns)) {
+                $sekJadwal = [];
+                $cntSek = count($sekNpsns);
+                for ($i = 0; $i < $cntSek; $i++) {
+                    $npsnKey = trim((string) ($sekNpsns[$i] ?? ''));
+                    if ($npsnKey === '') {
+                        continue;
+                    }
+                    $sekJadwal[$npsnKey] = [
+                        'tgl'  => trim((string) ($sekTgls[$i] ?? '')),
+                        'inap' => trim((string) ($sekInaps[$i] ?? '')),
+                    ];
+                }
+                if ($sekJadwal !== []) {
+                    $pekanPayload['sekolah_jadwal'] = $sekJadwal;
+                }
+            }
 
             if ((string) $this->request->getPost('has_transport_items') === '1') {
                 $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
@@ -2112,20 +2162,20 @@ class Dashboard extends BaseController
             $curOrder[$pekanB - 1] = $origA;
             $overrides['pekan_order'] = $curOrder;
 
-            // Bersihkan override teks periode manual pada dua wilayah yang ditukar agar tanggal slot baru tampil otomatis
-            if (isset($overrides['pekan'][(string) $origA]['periode'])) {
-                unset($overrides['pekan'][(string) $origA]['periode']);
-            }
-            if (isset($overrides['pekan'][(string) $origB]['periode'])) {
-                unset($overrides['pekan'][(string) $origB]['periode']);
-            }
+            // Bersihkan override tanggal manual pada dua wilayah yang ditukar agar tanggal slot baru tampil otomatis
+            unset(
+                $overrides['pekan'][(string) $origA]['periode'],
+                $overrides['pekan'][(string) $origB]['periode'],
+                $overrides['pekan'][(string) $origA]['sekolah_jadwal'],
+                $overrides['pekan'][(string) $origB]['sekolah_jadwal']
+            );
 
             $msg = 'Jadwal Pekan ' . $pekanA . ' berhasil ditukar dengan Pekan ' . $pekanB . '.';
         } elseif ($mode === 'reset_order') {
             $overrides['pekan_order'] = [1, 2, 3, 4, 5, 6, 7, 8];
             foreach ($overrides['pekan'] as $k => $v) {
-                if (is_array($v) && isset($v['periode'])) {
-                    unset($overrides['pekan'][$k]['periode']);
+                if (is_array($v)) {
+                    unset($overrides['pekan'][$k]['periode'], $overrides['pekan'][$k]['sekolah_jadwal']);
                 }
             }
             $msg = 'Urutan jadwal 8 pekan berhasil dikembalikan ke default.';

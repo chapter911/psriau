@@ -500,7 +500,26 @@
 
                     <div class="rab-edit-section">
                         <div class="rab-edit-section-title">
-                            <span><i class="fas fa-list-ul text-success mr-1"></i> 2. Rincian Biaya Transportasi &amp; Logistik</span>
+                            <span><i class="fas fa-calendar-day text-info mr-1"></i> 2. Jadwal Kunjungan per Sekolah</span>
+                            <span class="text-muted font-weight-normal" style="text-transform: none; font-size: 11px;">Ubah tanggal (ketik atau pilih kalender) jika hari dinas bertambah</span>
+                        </div>
+                        <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered mb-1 bg-white" id="tblEditSekolahJadwal" style="font-size: 12px;">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th style="width: 36%;">Nama Sekolah / Madrasah</th>
+                                        <th style="width: 36%;">Hari &amp; Tanggal Kunjungan</th>
+                                        <th style="width: 28%;">Akomodasi / Status Inap</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="editSekolahJadwalBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="rab-edit-section">
+                        <div class="rab-edit-section-title">
+                            <span><i class="fas fa-list-ul text-success mr-1"></i> 3. Rincian Biaya Transportasi &amp; Logistik</span>
                             <button type="button" class="btn btn-success btn-xs" id="btnAddTransportRow">
                                 <i class="fas fa-plus mr-1"></i> Tambah Item
                             </button>
@@ -608,6 +627,11 @@
                             <label class="small font-weight-bold mb-1">Transport Lokal / OK (Rp)</label>
                             <input type="number" min="0" step="1" class="form-control form-control-sm" name="tarif_transport_lokal" id="editGlobalLokal" placeholder="0">
                         </div>
+                    </div>
+
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1" for="editGlobalPeriodeGlobal">Periode Global Pelaksanaan</label>
+                        <input type="text" class="form-control form-control-sm" name="periode_global" id="editGlobalPeriodeGlobal" placeholder="mis. 14 Des 2026 – 10 Feb 2027">
                     </div>
 
                     <div class="form-group mb-0">
@@ -1973,6 +1997,16 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanLiveTotal').innerText = formatRupiah(sub);
     }
 
+    function formatIsoToIndoDate(isoStr) {
+        if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '';
+        const parts = isoStr.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const dd = String(parts[2]).padStart(2, '0');
+        return `${days[dt.getDay()]}, ${dd} ${months[parts[1] - 1]} ${parts[0]}`;
+    }
+
     function openEditPekanModal(pekanId) {
         if (!allData) return;
         const p = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
@@ -1994,6 +2028,44 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanPeriode').value = p.periode || '';
         document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
         document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
+
+        // Isi tabel jadwal kunjungan per sekolah
+        const sekTbody = document.getElementById('editSekolahJadwalBody');
+        if (sekTbody) {
+            sekTbody.innerHTML = '';
+            (p.sekolah || []).forEach(s => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-1 align-middle">
+                        <input type="hidden" name="sekolah_npsn[]" value="${escapeHtml(s.npsn)}">
+                        <div class="font-weight-bold text-dark" style="line-height:1.2;">${escapeHtml(s.nama)}</div>
+                        <div class="text-muted" style="font-size:10px;">${escapeHtml(s.kecamatan || '')}, ${escapeHtml(s.kabupaten || '')}</div>
+                    </td>
+                    <td class="p-1 align-middle">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="sekolah_tgl[]" class="form-control form-control-sm js-sek-tgl-text" value="${escapeHtml(s.jadwal_tgl || '')}" placeholder="mis. Jumat, 18 Des 2026">
+                            <div class="input-group-append">
+                                <input type="date" class="form-control form-control-sm js-sek-tgl-picker" style="width: 34px; padding: 0 2px; cursor: pointer;" title="Pilih tanggal dari kalender">
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-1 align-middle">
+                        <input type="text" name="sekolah_inap[]" class="form-control form-control-sm" value="${escapeHtml(s.status_inap || '')}" placeholder="mis. Inap / PP Pekanbaru">
+                    </td>
+                `;
+                const txtInp = tr.querySelector('.js-sek-tgl-text');
+                const dateInp = tr.querySelector('.js-sek-tgl-picker');
+                if (dateInp && txtInp) {
+                    dateInp.addEventListener('change', function() {
+                        const formatted = formatIsoToIndoDate(this.value);
+                        if (formatted) {
+                            txtInp.value = formatted;
+                        }
+                    });
+                }
+                sekTbody.appendChild(tr);
+            });
+        }
 
         const tbody = document.getElementById('editTransportItemsBody');
         if (tbody) {
@@ -2155,6 +2227,10 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editGlobalHarian').value = cfg.tarif_harian ?? 370000;
         document.getElementById('editGlobalPenginapan').value = cfg.tarif_penginapan ?? 852000;
         document.getElementById('editGlobalLokal').value = cfg.tarif_transport_lokal ?? 99000;
+        const pgEl = document.getElementById('editGlobalPeriodeGlobal');
+        if (pgEl) {
+            pgEl.value = allData.periode_global || '14 Des 2026 – 04 Feb 2027';
+        }
         populateMemberMultiSelect('editGlobalTim', '#modalEditGlobalRab', cfg.tim_inti || []);
         if (window.jQuery) {
             window.jQuery('#modalEditGlobalRab').modal('show');
@@ -2163,6 +2239,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function applyUpdatedPayload(newData) {
         allData = newData;
+        if (allData.periode_global) {
+            const mpEl = document.getElementById('metricPeriode');
+            if (mpEl) mpEl.innerText = allData.periode_global;
+        }
         if (allData.rab_summary) {
             document.getElementById('metricRabTotal').innerText = formatRupiah(allData.rab_summary.grand_total);
         }
