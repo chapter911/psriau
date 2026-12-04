@@ -1221,6 +1221,17 @@ class Dashboard extends BaseController
             $transportLokal = $jumlahPersonil * $lokalKali * $tarifTransportLokal;
             $totalTransport = $sewaKendaraan + $bbm + $tol + $penyeberangan + $transportLokal;
             $subtotalPekan  = $uangHarian + $penginapan + $totalTransport;
+            $ketTransport   = $this->buildAutoKetTransport(
+                (string) ($p['route_type'] ?? 'darat'),
+                $hariSewa,
+                $sewaKendaraan,
+                $bbm,
+                $tol,
+                $penyeberangan,
+                $lokalKali,
+                $jumlahPersonil,
+                $transportLokal
+            );
 
             $rabTotals['total_hari']           += $hariDinas;
             $rabTotals['total_malam']          += $malamInap;
@@ -1263,7 +1274,7 @@ class Dashboard extends BaseController
                     'transport_lokal' => $transportLokal,
                     'total_transport' => $totalTransport,
                     'subtotal'        => $subtotalPekan,
-                    'ket_transport'   => $p['ket_transport'],
+                    'ket_transport'   => $ketTransport,
                 ],
             ];
         }
@@ -1756,7 +1767,6 @@ class Dashboard extends BaseController
                 'tol'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tol'))),
                 'penyeberangan' => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('penyeberangan'))),
                 'lokal_kali'    => max(0, (int) $this->request->getPost('lokal_kali')),
-                'ket_transport' => trim((string) $this->request->getPost('ket_transport')),
             ];
             $msg = 'Rincian jadwal & RAB Pekan ' . $pekanId . ' berhasil disimpan.';
         } else {
@@ -1775,6 +1785,42 @@ class Dashboard extends BaseController
             'csrf_hash' => csrf_hash(),
             'data'      => $this->buildMapPerjalananPayload(),
         ]);
+    }
+
+    private function buildAutoKetTransport(
+        string $routeType,
+        int $hariSewa,
+        int $sewaKendaraan,
+        int $bbm,
+        int $tol,
+        int $penyeberangan,
+        int $lokalKali,
+        int $jumlahPersonil,
+        int $transportLokal
+    ): string {
+        $fmt = static fn (int $n): string => 'Rp ' . number_format($n, 0, ',', '.');
+        $parts = [];
+
+        if ($hariSewa > 0 && $sewaKendaraan > 0) {
+            $parts[] = 'Sewa Kendaraan (' . $hariSewa . ' hr: ' . $fmt($sewaKendaraan) . ')';
+        }
+        if ($bbm > 0) {
+            $parts[] = 'BBM (' . $fmt($bbm) . ')';
+        }
+        if ($tol > 0) {
+            $parts[] = 'Tol (' . $fmt($tol) . ')';
+        }
+        if ($penyeberangan > 0) {
+            $airLabel = in_array($routeType, ['inhil', 'meranti'], true)
+                ? 'Speedboat'
+                : (in_array($routeType, ['dumai_rupat', 'bengkalis'], true) ? 'Kapal RORO KMP' : 'Speedboat/RORO');
+            $parts[] = $airLabel . ' (' . $fmt($penyeberangan) . ')';
+        }
+        if ($lokalKali > 0 && $transportLokal > 0) {
+            $parts[] = 'Transport Lokal (' . $jumlahPersonil . ' org × ' . $lokalKali . 'x: ' . $fmt($transportLokal) . ')';
+        }
+
+        return $parts !== [] ? implode(', ', $parts) : '-';
     }
 
     public function mapPerjalananRabReset()
