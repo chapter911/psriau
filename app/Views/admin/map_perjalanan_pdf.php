@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Jadwal Perjalanan &amp; RAB Labelisasi Aset BMN - Satker PPS Riau</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 12mm 12mm 14mm 12mm;
+        }
+        body {
+            font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
+            font-size: 9px;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            margin: 0 0 2px 0;
+            font-size: 14px;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .header h2 {
+            margin: 0 0 4px 0;
+            font-size: 10.5px;
+            color: #334155;
+            font-weight: normal;
+        }
+        .meta-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 6px 8px;
+            margin-bottom: 10px;
+            font-size: 8.5px;
+            line-height: 1.45;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        .summary-table td {
+            width: 25%;
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            background: #ffffff;
+            vertical-align: top;
+        }
+        .summary-table td.highlight {
+            background: #ecfdf5;
+            border-color: #10b981;
+        }
+        .summary-label {
+            font-size: 8px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .summary-value {
+            font-size: 12px;
+            font-weight: bold;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+        .summary-table td.highlight .summary-value {
+            color: #047857;
+        }
+        .summary-sub {
+            font-size: 7.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        h3.section-title {
+            font-size: 10.5px;
+            color: #0f172a;
+            margin: 10px 0 5px 0;
+            padding: 4px 7px;
+            background: #e2e8f0;
+            border-left: 4px solid #1d4ed8;
+        }
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        table.data-table th,
+        table.data-table td {
+            border: 1px solid #cbd5e1;
+            padding: 4px 5px;
+            vertical-align: top;
+        }
+        table.data-table thead th {
+            background: #1e293b;
+            color: #ffffff;
+            font-weight: bold;
+            text-align: left;
+            font-size: 8.2px;
+        }
+        table.data-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        table.data-table tfoot td {
+            background: #e2e8f0;
+            font-weight: bold;
+            border-top: 2px solid #0f172a;
+        }
+        .text-right { text-align: right !important; }
+        .text-center { text-align: center !important; }
+        .font-bold { font-weight: bold; }
+        .text-success { color: #047857; }
+        .text-muted { color: #64748b; }
+        .badge-pekan {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 3px;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 7.8px;
+        }
+        .page-break {
+            page-break-before: always;
+        }
+        .footer-note {
+            margin-top: 8px;
+            font-size: 7.8px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<?php
+$rp = static function ($n): string {
+    return 'Rp ' . number_format((int) $n, 0, ',', '.');
+};
+$cfg = $payload['rab_config'] ?? [];
+$sum = $payload['rab_summary'] ?? [];
+$pekanList = $payload['pekan'] ?? [];
+$personil = (int) ($cfg['jumlah_personil'] ?? 4);
+$timStr = implode(', ', $cfg['tim_inti'] ?? []);
+$filterLabel = $filterPekanId !== null ? ('Filter: Pekan ' . $filterPekanId) : 'Seluruh Pekan (Pekan 1 s/d ' . count($pekanList) . ')';
+?>
+
+    <div class="header">
+        <h1>Rencana Jadwal Perjalanan Dinas &amp; RAB Labelisasi Aset BMN</h1>
+        <h2>Satuan Kerja Pelaksanaan Prasarana Strategis Provinsi Riau &mdash; Periode <?= esc($payload['periode_global'] ?? '14 Des 2026 - 19 Feb 2027') ?> (<?= esc($filterLabel) ?>)</h2>
+    </div>
+
+    <div class="meta-box">
+        <strong>Tim Pelaksana:</strong> <?= $personil ?> Personil Tim Inti BMN (<?= esc($timStr) ?>) &bull;
+        <strong>Golongan/Eselon:</strong> <?= esc($cfg['golongan'] ?? 'Eselon IV / Gol. III-II-I') ?> &bull;
+        <strong>Standar Biaya (SBM Provinsi Riau):</strong>
+        Uang Harian <?= $rp($cfg['tarif_harian'] ?? 370000) ?>/OH,
+        Penginapan Penuh <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/malam,
+        Transport Lokal <?= $rp($cfg['tarif_transport_lokal'] ?? 99000) ?>/OK.<br>
+        <strong>Ketentuan Jadwal:</strong> <?= esc($payload['catatan_jadwal'] ?? '') ?>
+    </div>
+
+    <table class="summary-table">
+        <tr>
+            <td>
+                <div class="summary-label">Uang Harian (SBM Riau)</div>
+                <div class="summary-value"><?= $rp($sum['total_uang_harian'] ?? 0) ?></div>
+                <div class="summary-sub"><?= $personil ?> org &times; <?= (int) ($sum['total_hari'] ?? 0) ?> hari (<?= $personil * (int) ($sum['total_hari'] ?? 0) ?> OH)</div>
+            </td>
+            <td>
+                <div class="summary-label">Penginapan Penuh (Es. IV)</div>
+                <div class="summary-value"><?= $rp($sum['total_penginapan'] ?? 0) ?></div>
+                <div class="summary-sub"><?= $personil ?> org &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $personil * (int) ($sum['total_malam'] ?? 0) ?> OH)</div>
+            </td>
+            <td>
+                <div class="summary-label">Transport &amp; Logistik</div>
+                <div class="summary-value"><?= $rp($sum['total_transport'] ?? 0) ?></div>
+                <div class="summary-sub">
+                    BBM/Tol <?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?> &bull;
+                    Air/Lokal <?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?>
+                </div>
+            </td>
+            <td class="highlight">
+                <div class="summary-label">Grand Total Estimasi RAB</div>
+                <div class="summary-value"><?= $rp($sum['grand_total'] ?? 0) ?></div>
+                <div class="summary-sub"><?= (int) ($payload['total_sekolah'] ?? 0) ?> Sekolah &bull; <?= number_format((int) ($payload['total_aset'] ?? 0), 0, ',', '.') ?> Aset BMN</div>
+            </td>
+        </tr>
+    </table>
+
+    <h3 class="section-title">I. Rekapitulasi RAB Perjalanan Dinas per Pekan</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 17%;">Pekan &amp; Wilayah</th>
+                <th style="width: 10%;">Periode</th>
+                <th class="text-center" style="width: 7%;">Hari/Mlm</th>
+                <th class="text-right" style="width: 10%;">Uang Harian</th>
+                <th class="text-right" style="width: 10%;">Penginapan</th>
+                <th class="text-right" style="width: 9%;">BBM &amp; Tol</th>
+                <th class="text-right" style="width: 9%;">Air &amp; Lokal</th>
+                <th class="text-right" style="width: 10%;">Subtotal RAB</th>
+                <th style="width: 18%;">Rincian Transportasi &amp; Logistik</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($pekanList as $p):
+                $r = $p['rab'] ?? [];
+                $bbmTol = ((int) ($r['bbm'] ?? 0)) + ((int) ($r['tol'] ?? 0));
+                $airLokal = ((int) ($r['penyeberangan'] ?? 0)) + ((int) ($r['transport_lokal'] ?? 0));
+            ?>
+            <tr>
+                <td>
+                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">P<?= (int) $p['id'] ?></span>
+                    <strong><?= esc(preg_replace('/^Pekan \d+:\s*/', '', (string) ($p['label'] ?? ''))) ?></strong><br>
+                    <span class="text-muted"><?= (int) ($p['total_sekolah'] ?? 0) ?> sekolah &bull; <?= number_format((int) ($p['total_aset'] ?? 0), 0, ',', '.') ?> aset</span>
+                </td>
+                <td><?= esc($p['periode'] ?? '') ?></td>
+                <td class="text-center"><strong><?= (int) ($r['hari_dinas'] ?? 0) ?></strong> hr / <strong><?= (int) ($r['malam_inap'] ?? 0) ?></strong> mlm</td>
+                <td class="text-right"><?= $rp($r['uang_harian'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($r['penginapan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($bbmTol) ?></td>
+                <td class="text-right"><?= $rp($airLokal) ?></td>
+                <td class="text-right font-bold text-success"><?= $rp($r['subtotal'] ?? 0) ?></td>
+                <td class="text-muted"><?= esc($r['ket_transport'] ?? '-') ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2" class="text-right">TOTAL (<?= count($pekanList) ?> Pekan)</td>
+                <td class="text-center"><?= (int) ($sum['total_hari'] ?? 0) ?> hr / <?= (int) ($sum['total_malam'] ?? 0) ?> mlm</td>
+                <td class="text-right"><?= $rp($sum['total_uang_harian'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($sum['total_penginapan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?></td>
+                <td class="text-right"><?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?></td>
+                <td class="text-right text-success"><?= $rp($sum['grand_total'] ?? 0) ?></td>
+                <td class="text-muted">Total Transport: <?= $rp($sum['total_transport'] ?? 0) ?></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="page-break"></div>
+
+    <div class="header">
+        <h1>Jadwal Rinci Kunjungan Sekolah &amp; Madrasah Sasaran</h1>
+        <h2>Monitoring &amp; Labelisasi Aset BMN &mdash; Satker PPS Provinsi Riau (<?= esc($payload['periode_global'] ?? '') ?>)</h2>
+    </div>
+
+    <h3 class="section-title">II. Daftar Rinci Titik Kunjungan Sekolah per Pekan</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th class="text-center" style="width: 4%;">No</th>
+                <th style="width: 11%;">Pekan &amp; Periode</th>
+                <th style="width: 13%;">Hari &amp; Tanggal</th>
+                <th style="width: 9%;">Paket</th>
+                <th style="width: 8%;">NPSN</th>
+                <th style="width: 19%;">Nama Sekolah / Madrasah</th>
+                <th style="width: 12%;">Kecamatan / Kab.</th>
+                <th class="text-right" style="width: 7%;">Aset BMN</th>
+                <th style="width: 17%;">Akomodasi &amp; Moda</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php
+            $no = 1;
+            $totalAsetTable = 0;
+            foreach ($pekanList as $p):
+                foreach (($p['sekolah'] ?? []) as $s):
+                    $totalAsetTable += (int) ($s['estimasi_aset'] ?? 0);
+            ?>
+            <tr>
+                <td class="text-center"><?= $no++ ?></td>
+                <td>
+                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">Pekan <?= (int) $p['id'] ?></span><br>
+                    <span class="text-muted"><?= esc($p['periode'] ?? '') ?></span>
+                </td>
+                <td><strong><?= esc($s['jadwal_tgl'] ?? '-') ?></strong></td>
+                <td><?= esc($s['nama_paket'] ?? '-') ?></td>
+                <td><?= esc($s['npsn'] ?? '-') ?></td>
+                <td><strong><?= esc($s['nama'] ?? '-') ?></strong></td>
+                <td><?= esc(($s['kecamatan'] ?? '-') . ', ' . ($s['kabupaten'] ?? '-')) ?></td>
+                <td class="text-right font-bold"><?= number_format((int) ($s['estimasi_aset'] ?? 0), 0, ',', '.') ?></td>
+                <td>
+                    <strong><?= esc($s['status_inap'] ?? '-') ?></strong><br>
+                    <span class="text-muted"><?= esc($p['moda'] ?? '-') ?></span>
+                </td>
+            </tr>
+            <?php
+                endforeach;
+            endforeach;
+            ?>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="7" class="text-right">TOTAL SEKOLAH: <?= $no - 1 ?> Sekolah / Madrasah</td>
+                <td class="text-right"><?= number_format($totalAsetTable, 0, ',', '.') ?></td>
+                <td>Tuntas Pra-Lebaran 1448 H</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer-note">
+        Dicetak otomatis dari Sistem Informasi Satker PPS Riau (<?= esc(site_url('admin/map/perjalanan')) ?>) pada <?= date('d/m/Y H:i') ?> WIB.
+    </div>
+</body>
+</html>

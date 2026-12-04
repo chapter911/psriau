@@ -732,6 +732,11 @@ class Dashboard extends BaseController
 
     public function mapPerjalananData()
     {
+        return $this->response->setJSON($this->buildMapPerjalananPayload());
+    }
+
+    private function buildMapPerjalananPayload(?int $filterPekanId = null): array
+    {
         $db = db_connect();
 
         // Basecamp Satker PPS Riau (Pekanbaru)
@@ -1075,6 +1080,9 @@ class Dashboard extends BaseController
         ];
 
         foreach ($pekanConfig as $pId => $p) {
+            if ($filterPekanId !== null && $filterPekanId > 0 && (int) $pId !== $filterPekanId) {
+                continue;
+            }
             $sekolahs = [];
             $pekanAset = 0;
 
@@ -1159,7 +1167,7 @@ class Dashboard extends BaseController
             ];
         }
 
-        return $this->response->setJSON([
+        return [
             'status'         => 'ok',
             'basecamp'       => $basecamp,
             'transit_hubs'   => $transitHubs,
@@ -1179,7 +1187,279 @@ class Dashboard extends BaseController
             ],
             'rab_summary'    => $rabTotals,
             'pekan'          => $pekanData,
+        ];
+    }
+
+    public function mapPerjalananExportExcel()
+    {
+        $pekanParam = trim((string) $this->request->getGet('pekan'));
+        $filterPekanId = ($pekanParam !== '' && $pekanParam !== 'all' && ctype_digit($pekanParam))
+            ? (int) $pekanParam
+            : null;
+
+        $payload = $this->buildMapPerjalananPayload($filterPekanId);
+        $cfg = $payload['rab_config'];
+        $pekanList = $payload['pekan'];
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $headerStyle = [
+            'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
+            'fill'      => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E293B']],
+            'alignment' => [
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                'vertical'   => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                'wrapText'   => true,
+            ],
+            'borders'   => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
+        ];
+
+        $cellBorder = [
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ];
+
+        $totalStyle = [
+            'font'    => ['bold' => true, 'size' => 10, 'color' => ['rgb' => '0F172A']],
+            'fill'    => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => '94A3B8']]],
+        ];
+
+        // ============================================================
+        // SHEET 1: RAB & RINGKASAN PERJALANAN
+        // ============================================================
+        $sheet1 = $spreadsheet->getActiveSheet();
+        $sheet1->setTitle('RAB & Ringkasan');
+
+        $sheet1->setCellValue('A1', 'RENCANA JADWAL PERJALANAN DINAS & RAB LABELISASI ASET BMN');
+        $sheet1->mergeCells('A1:N1');
+        $sheet1->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
+
+        $sheet1->setCellValue('A2', 'SATUAN KERJA PELAKSANAAN PRASARANA STRATEGIS PROVINSI RIAU');
+        $sheet1->mergeCells('A2:N2');
+        $sheet1->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('334155');
+
+        $sheet1->setCellValue('A3', 'Periode: ' . $payload['periode_global'] . ' | Tim Pelaksana: ' . $cfg['jumlah_personil'] . ' Personil Tim Inti (' . implode(', ', $cfg['tim_inti']) . ') | ' . $cfg['golongan']);
+        $sheet1->mergeCells('A3:N3');
+        $sheet1->getStyle('A3')->getFont()->setSize(10)->getColor()->setRGB('475569');
+
+        $sheet1->setCellValue('A4', 'Standar Biaya SBM Riau: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Penuh Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/malam | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
+        $sheet1->mergeCells('A4:N4');
+        $sheet1->getStyle('A4')->getFont()->setItalic(true)->setSize(9.5)->getColor()->setRGB('0F766E');
+
+        $sheet1->setCellValue('A5', 'Catatan: ' . $payload['catatan_jadwal']);
+        $sheet1->mergeCells('A5:N5');
+        $sheet1->getStyle('A5')->getFont()->setSize(9.5)->getColor()->setRGB('475569');
+
+        $headers1 = [
+            'A7' => 'Pekan',
+            'B7' => 'Wilayah / Koridor',
+            'C7' => 'Periode',
+            'D7' => 'Sekolah',
+            'E7' => 'Aset BMN',
+            'F7' => 'Hari Dinas',
+            'G7' => 'Malam Inap',
+            'H7' => 'Uang Harian (Rp)',
+            'I7' => 'Penginapan (Rp)',
+            'J7' => 'BBM (Rp)',
+            'K7' => 'Tol (Rp)',
+            'L7' => 'Penyeberangan/Air (Rp)',
+            'M7' => 'Transport Lokal (Rp)',
+            'N7' => 'Subtotal RAB (Rp)',
+            'O7' => 'Rincian Transportasi & Logistik',
+        ];
+        foreach ($headers1 as $cell => $label) {
+            $sheet1->setCellValue($cell, $label);
+        }
+        $sheet1->getStyle('A7:O7')->applyFromArray($headerStyle);
+        $sheet1->getRowDimension(7)->setRowHeight(28);
+
+        $row = 8;
+        foreach ($pekanList as $p) {
+            $r = $p['rab'];
+            $sheet1->setCellValue('A' . $row, 'Pekan ' . $p['id']);
+            $sheet1->setCellValue('B' . $row, preg_replace('/^Pekan \d+:\s*/', '', (string) $p['label']));
+            $sheet1->setCellValue('C' . $row, $p['periode']);
+            $sheet1->setCellValue('D' . $row, (int) $p['total_sekolah']);
+            $sheet1->setCellValue('E' . $row, (int) $p['total_aset']);
+            $sheet1->setCellValue('F' . $row, (int) $r['hari_dinas']);
+            $sheet1->setCellValue('G' . $row, (int) $r['malam_inap']);
+            $sheet1->setCellValue('H' . $row, (int) $r['uang_harian']);
+            $sheet1->setCellValue('I' . $row, (int) $r['penginapan']);
+            $sheet1->setCellValue('J' . $row, (int) $r['bbm']);
+            $sheet1->setCellValue('K' . $row, (int) $r['tol']);
+            $sheet1->setCellValue('L' . $row, (int) $r['penyeberangan']);
+            $sheet1->setCellValue('M' . $row, (int) $r['transport_lokal']);
+            $sheet1->setCellValue('N' . $row, '=SUM(H' . $row . ':M' . $row . ')');
+            $sheet1->setCellValue('O' . $row, $r['ket_transport']);
+
+            $sheet1->getStyle('A' . $row . ':O' . $row)->applyFromArray($cellBorder);
+            $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $sheet1->getStyle('C' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet1->getStyle('H' . $row . ':N' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet1->getStyle('N' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+            $row++;
+        }
+
+        $lastDataRow = $row - 1;
+        $sheet1->setCellValue('A' . $row, 'TOTAL');
+        $sheet1->mergeCells('A' . $row . ':C' . $row);
+        if ($lastDataRow >= 8) {
+            foreach (['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'] as $col) {
+                $sheet1->setCellValue($col . $row, '=SUM(' . $col . '8:' . $col . $lastDataRow . ')');
+            }
+        }
+        $sheet1->setCellValue('O' . $row, 'Grand Total Estimasi RAB (' . $cfg['jumlah_personil'] . ' Tim Inti BMN)');
+        $sheet1->getStyle('A' . $row . ':O' . $row)->applyFromArray($totalStyle);
+        $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+        $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet1->getStyle('H' . $row . ':N' . $row)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet1->getStyle('N' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+        $sheet1->getRowDimension($row)->setRowHeight(24);
+
+        $colWidths1 = [
+            'A' => 11, 'B' => 36, 'C' => 18, 'D' => 10, 'E' => 12,
+            'F' => 11, 'G' => 11, 'H' => 17, 'I' => 17, 'J' => 14,
+            'K' => 13, 'L' => 19, 'M' => 18, 'N' => 19, 'O' => 48,
+        ];
+        foreach ($colWidths1 as $col => $w) {
+            $sheet1->getColumnDimension($col)->setWidth($w);
+        }
+        $sheet1->freezePane('A8');
+        $sheet1->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet1->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
+        $sheet1->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+
+        // ============================================================
+        // SHEET 2: JADWAL RINCI SEKOLAH
+        // ============================================================
+        $sheet2 = $spreadsheet->createSheet();
+        $sheet2->setTitle('Jadwal Rinci Sekolah');
+
+        $sheet2->setCellValue('A1', 'JADWAL RINCI KUNJUNGAN MONITORING & LABELISASI ASET BMN');
+        $sheet2->mergeCells('A1:L1');
+        $sheet2->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
+
+        $sheet2->setCellValue('A2', 'Satker PPS Provinsi Riau | Periode: ' . $payload['periode_global']);
+        $sheet2->mergeCells('A2:L2');
+        $sheet2->getStyle('A2')->getFont()->setBold(true)->setSize(10.5)->getColor()->setRGB('334155');
+
+        $headers2 = [
+            'A4' => 'No',
+            'B4' => 'Pekan',
+            'C4' => 'Periode Pekan',
+            'D4' => 'Hari & Tanggal Kunjungan',
+            'E4' => 'Paket Kegiatan',
+            'F4' => 'NPSN',
+            'G4' => 'Nama Sekolah / Madrasah',
+            'H4' => 'Kecamatan',
+            'I4' => 'Kabupaten / Kota',
+            'J4' => 'Estimasi Aset BMN',
+            'K4' => 'Akomodasi / Inap',
+            'L4' => 'Moda Transportasi',
+        ];
+        foreach ($headers2 as $cell => $label) {
+            $sheet2->setCellValue($cell, $label);
+        }
+        $sheet2->getStyle('A4:L4')->applyFromArray($headerStyle);
+        $sheet2->getRowDimension(4)->setRowHeight(26);
+
+        $r2 = 5;
+        $no = 1;
+        foreach ($pekanList as $p) {
+            foreach ($p['sekolah'] as $s) {
+                $sheet2->setCellValue('A' . $r2, $no++);
+                $sheet2->setCellValue('B' . $r2, 'Pekan ' . $p['id']);
+                $sheet2->setCellValue('C' . $r2, $p['periode']);
+                $sheet2->setCellValue('D' . $r2, $s['jadwal_tgl']);
+                $sheet2->setCellValue('E' . $r2, $s['nama_paket']);
+                $sheet2->setCellValueExplicit('F' . $r2, (string) $s['npsn'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet2->setCellValue('G' . $r2, $s['nama']);
+                $sheet2->setCellValue('H' . $r2, $s['kecamatan']);
+                $sheet2->setCellValue('I' . $r2, $s['kabupaten']);
+                $sheet2->setCellValue('J' . $r2, (int) $s['estimasi_aset']);
+                $sheet2->setCellValue('K' . $r2, $s['status_inap']);
+                $sheet2->setCellValue('L' . $r2, $p['moda']);
+
+                $sheet2->getStyle('A' . $r2 . ':L' . $r2)->applyFromArray($cellBorder);
+                $sheet2->getStyle('A' . $r2 . ':C' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                $sheet2->getStyle('F' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                $sheet2->getStyle('J' . $r2)->getNumberFormat()->setFormatCode('#,##0');
+                $r2++;
+            }
+        }
+
+        $lastRow2 = $r2 - 1;
+        $sheet2->setCellValue('A' . $r2, 'TOTAL SEKOLAH: ' . ($no - 1) . ' Sekolah / Madrasah');
+        $sheet2->mergeCells('A' . $r2 . ':I' . $r2);
+        if ($lastRow2 >= 5) {
+            $sheet2->setCellValue('J' . $r2, '=SUM(J5:J' . $lastRow2 . ')');
+        }
+        $sheet2->setCellValue('K' . $r2, 'Tuntas Pra-Lebaran 1448 H');
+        $sheet2->mergeCells('K' . $r2 . ':L' . $r2);
+        $sheet2->getStyle('A' . $r2 . ':L' . $r2)->applyFromArray($totalStyle);
+        $sheet2->getStyle('A' . $r2)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+        $sheet2->getStyle('J' . $r2)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet2->getRowDimension($r2)->setRowHeight(22);
+
+        $colWidths2 = [
+            'A' => 6, 'B' => 11, 'C' => 17, 'D' => 23, 'E' => 16, 'F' => 13,
+            'G' => 34, 'H' => 20, 'I' => 20, 'J' => 16, 'K' => 24, 'L' => 34,
+        ];
+        foreach ($colWidths2 as $col => $w) {
+            $sheet2->getColumnDimension($col)->setWidth($w);
+        }
+        $sheet2->freezePane('A5');
+        $sheet2->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet2->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
+        $sheet2->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
+        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
+    }
+
+    public function mapPerjalananExportPdf()
+    {
+        $pekanParam = trim((string) $this->request->getGet('pekan'));
+        $filterPekanId = ($pekanParam !== '' && $pekanParam !== 'all' && ctype_digit($pekanParam))
+            ? (int) $pekanParam
+            : null;
+
+        $payload = $this->buildMapPerjalananPayload($filterPekanId);
+
+        $html = view('admin/map_perjalanan_pdf', [
+            'payload'       => $payload,
+            'filterPekanId' => $filterPekanId,
         ]);
+
+        $options = new \Dompdf\Options();
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new \Dompdf\Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        $suffix = $filterPekanId !== null ? ('_Pekan_' . $filterPekanId) : '_Semua_Pekan';
+        $filename = 'Jadwal_dan_RAB_Perjalanan_BMN_Riau' . $suffix . '.pdf';
+
+        $dompdf->stream($filename, ['Attachment' => true]);
+        exit;
     }
 
     public function mapKecamatanOptions()

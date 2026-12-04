@@ -125,11 +125,11 @@
                 <a href="<?= site_url('admin/map'); ?>" class="btn btn-outline-secondary btn-sm mr-1">
                     <i class="fas fa-school mr-1"></i> Peta Sebaran Sekolah
                 </a>
-                <button type="button" id="btnExportRabCsvTop" class="btn btn-primary btn-sm mr-1">
-                    <i class="fas fa-file-csv mr-1"></i> Unduh RAB (CSV)
-                </button>
-                <a href="<?= site_url('Rencana_Monitoring_dan_Labelisasi_BMN_Riau.xlsx'); ?>" class="btn btn-success btn-sm">
-                    <i class="fas fa-file-excel mr-1"></i> Unduh Jadwal Excel
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel'); ?>" class="btn btn-success btn-sm mr-1 js-export-excel">
+                    <i class="fas fa-file-excel mr-1"></i> Unduh Excel (Jadwal &amp; RAB)
+                </a>
+                <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf'); ?>" class="btn btn-danger btn-sm js-export-pdf">
+                    <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (Jadwal &amp; RAB)
                 </a>
             </div>
         </div>
@@ -278,12 +278,12 @@
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
                 <div class="mt-2 mt-md-0">
-                    <button type="button" id="btnExportRabCsv" class="btn btn-outline-success btn-sm mr-1">
-                        <i class="fas fa-file-csv mr-1"></i> Unduh CSV
-                    </button>
-                    <button type="button" id="btnPrintRab" class="btn btn-outline-secondary btn-sm">
-                        <i class="fas fa-print mr-1"></i> Cetak RAB
-                    </button>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-excel'); ?>" class="btn btn-outline-success btn-sm mr-1 js-export-excel">
+                        <i class="fas fa-file-excel mr-1"></i> Unduh Excel (1 File)
+                    </a>
+                    <a href="<?= site_url('admin/dashboard/map-perjalanan-export-pdf'); ?>" class="btn btn-outline-danger btn-sm js-export-pdf">
+                        <i class="fas fa-file-pdf mr-1"></i> Unduh PDF (1 File)
+                    </a>
                 </div>
             </div>
             <div class="card-body p-3">
@@ -1240,73 +1240,23 @@ document.addEventListener('DOMContentLoaded', function() {
             filterPekanId === 'all' ? `Total ${filteredPekan.length} Pekan (${personil} Tim Inti)` : `Filter Pekan ${filterPekanId} (${personil} Tim Inti)`;
     }
 
-    function exportRabCsv() {
-        if (!allData || !allData.pekan) return;
-        const cfg = allData.rab_config || {};
-        const filteredPekan = allData.pekan.filter(p => currentFilteredPekan === 'all' || String(p.id) === String(currentFilteredPekan));
+    const baseExportExcelUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-excel"); ?>';
+    const baseExportPdfUrl = '<?= site_url("admin/dashboard/map-perjalanan-export-pdf"); ?>';
 
-        const rows = [
-            ['RAB PERJALANAN DINAS MONITORING & LABELISASI ASET BMN - SATKER PPS RIAU'],
-            ['Periode', allData.periode_global || '14 Des 2026 - 19 Feb 2027'],
-            ['Tim Pelaksana', `${cfg.jumlah_personil || 4} Orang Tim Inti (${(cfg.tim_inti || []).join(', ')})`],
-            ['Standar Biaya', `Uang Harian Rp ${cfg.tarif_harian || 370000}/OH | Penginapan Penuh Eselon IV Rp ${cfg.tarif_penginapan || 852000}/malam | Transport Lokal Rp ${cfg.tarif_transport_lokal || 99000}/OK`],
-            [],
-            ['Pekan', 'Wilayah / Koridor', 'Periode', 'Sekolah', 'Hari Dinas', 'Malam Inap', 'Uang Harian (Rp)', 'Penginapan (Rp)', 'BBM (Rp)', 'Tol (Rp)', 'Penyeberangan/Air (Rp)', 'Transport Lokal (Rp)', 'Subtotal RAB (Rp)', 'Keterangan Transportasi']
-        ];
-
-        let tHari = 0, tMalam = 0, tHarian = 0, tInap = 0, tBbm = 0, tTol = 0, tAir = 0, tLokal = 0, tSub = 0, tSek = 0;
-
-        filteredPekan.forEach(p => {
-            const r = p.rab || {};
-            tSek += (p.total_sekolah || 0);
-            tHari += (r.hari_dinas || 0);
-            tMalam += (r.malam_inap || 0);
-            tHarian += (r.uang_harian || 0);
-            tInap += (r.penginapan || 0);
-            tBbm += (r.bbm || 0);
-            tTol += (r.tol || 0);
-            tAir += (r.penyeberangan || 0);
-            tLokal += (r.transport_lokal || 0);
-            tSub += (r.subtotal || 0);
-
-            rows.push([
-                `Pekan ${p.id}`,
-                p.label,
-                p.periode,
-                p.total_sekolah,
-                r.hari_dinas || 0,
-                r.malam_inap || 0,
-                r.uang_harian || 0,
-                r.penginapan || 0,
-                r.bbm || 0,
-                r.tol || 0,
-                r.penyeberangan || 0,
-                r.transport_lokal || 0,
-                r.subtotal || 0,
-                r.ket_transport || ''
-            ]);
+    function syncExportLinks(pekanId) {
+        const suffix = (pekanId && pekanId !== 'all') ? `?pekan=${encodeURIComponent(pekanId)}` : '';
+        document.querySelectorAll('.js-export-excel').forEach(el => {
+            el.setAttribute('href', baseExportExcelUrl + suffix);
         });
-
-        rows.push(['TOTAL', '', '', tSek, tHari, tMalam, tHarian, tInap, tBbm, tTol, tAir, tLokal, tSub, '']);
-
-        const csvContent = '\uFEFF' + rows.map(row =>
-            row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
-        ).join('\r\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `RAB_Perjalanan_Labelisasi_BMN_Riau_${currentFilteredPekan === 'all' ? 'Semua_Pekan' : 'Pekan_' + currentFilteredPekan}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        document.querySelectorAll('.js-export-pdf').forEach(el => {
+            el.setAttribute('href', baseExportPdfUrl + suffix);
+        });
     }
 
     // Filter Change Event
     document.getElementById('selectPekan').addEventListener('change', function(e) {
         currentFilteredPekan = e.target.value;
+        syncExportLinks(currentFilteredPekan);
         if (allData) {
             renderMapData(allData.pekan, currentFilteredPekan);
             renderTimeline(allData.pekan, currentFilteredPekan);
@@ -1344,18 +1294,12 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('btnResetView').addEventListener('click', function() {
         document.getElementById('selectPekan').value = 'all';
         currentFilteredPekan = 'all';
+        syncExportLinks('all');
         if (allData) {
             renderMapData(allData.pekan, 'all');
             renderTimeline(allData.pekan, 'all');
             renderRab(allData, 'all');
         }
-    });
-
-    // Export RAB CSV & Print Buttons
-    document.getElementById('btnExportRabCsv').addEventListener('click', exportRabCsv);
-    document.getElementById('btnExportRabCsvTop').addEventListener('click', exportRabCsv);
-    document.getElementById('btnPrintRab').addEventListener('click', function() {
-        window.print();
     });
 });
 </script>
