@@ -337,9 +337,9 @@
                     </div>
                     <div class="col-md-3 col-6 mb-2">
                         <div class="p-2 border rounded bg-light h-100">
-                            <div class="small text-muted">Transport &amp; Sewa Kendaraan</div>
+                            <div class="small text-muted">Transport, Sewa &amp; Travel</div>
                             <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardTransport">Rp 0</div>
-                            <div class="small text-muted" id="rabCardTransportSub">Sewa Kendaraan, BBM, Tol, Speedboat/RORO</div>
+                            <div class="small text-muted" id="rabCardTransportSub">Sewa Kendaraan, Travel, BBM, Tol, Speedboat/RORO</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-6 mb-2">
@@ -361,7 +361,7 @@
                                 <th class="text-center" style="width: 75px;">Hari / Malam</th>
                                 <th class="text-right" style="min-width: 100px;">Uang Harian</th>
                                 <th class="text-right" style="min-width: 100px;">Penginapan</th>
-                                <th class="text-right" style="min-width: 105px;">Sewa Kendaraan</th>
+                                <th class="text-right" style="min-width: 105px;">Sewa / Travel</th>
                                 <th class="text-right" style="min-width: 90px;">BBM &amp; Tol</th>
                                 <th class="text-right" style="min-width: 105px;">Speedboat / RORO</th>
                                 <th class="text-right" style="min-width: 110px;">Subtotal RAB</th>
@@ -457,15 +457,28 @@
                         </div>
                         <div class="form-group col-md-2 col-4">
                             <label class="small font-weight-bold mb-1">Hari Dinas</label>
-                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
                         </div>
                         <div class="form-group col-md-3 col-4">
                             <label class="small font-weight-bold mb-1">Malam Inap</label>
-                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
                         </div>
                         <div class="form-group col-md-3 col-4">
                             <label class="small font-weight-bold mb-1">Hari Sewa Kendaraan</label>
-                            <input type="number" min="0" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_sewa" id="editPekanHariSewa" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-6 col-6">
+                            <label class="small font-weight-bold mb-1">Tarif Travel / Orang (Rp)</label>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_tarif" id="editPekanTravelTarif" placeholder="0">
+                            <small class="text-muted">Isi jika naik travel (set Hari Sewa = 0 jika tanpa sewa mobil)</small>
+                        </div>
+                        <div class="form-group col-md-6 col-6">
+                            <label class="small font-weight-bold mb-1">Frekuensi Travel (Kali)</label>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="travel_kali" id="editPekanTravelKali" placeholder="0">
+                            <small class="text-muted">Contoh: 1 = sekali jalan, 2 = PP (Pulang-Pergi)</small>
                         </div>
                     </div>
 
@@ -1486,19 +1499,32 @@ document.addEventListener('DOMContentLoaded', function() {
         const tfoot = document.getElementById('rabTableFoot');
         tbody.innerHTML = '';
 
-        let sumHari = 0, sumMalam = 0, sumHariSewa = 0, sumHarian = 0, sumInap = 0, sumSewa = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
+        let sumHari = 0, sumMalam = 0, sumHariSewa = 0, sumHarian = 0, sumInap = 0, sumSewa = 0, sumTravel = 0, sumBbmTol = 0, sumAirLokal = 0, sumTotal = 0;
 
         filteredPekan.forEach(p => {
             const r = p.rab || {};
+            const sewaVal = r.sewa_kendaraan || 0;
+            const travelVal = r.travel_total || 0;
+            const sewaTravel = sewaVal + travelVal;
             const bbmTol = (r.bbm || 0) + (r.tol || 0);
             const airLokal = (r.penyeberangan || 0) + (r.transport_lokal || 0);
+
+            const sewaTravelSubParts = [];
+            if ((r.hari_sewa || 0) > 0) {
+                sewaTravelSubParts.push(`${r.hari_sewa} hr sewa`);
+            }
+            if ((r.travel_kali || 0) > 0 && travelVal > 0) {
+                sewaTravelSubParts.push(`Travel ${r.travel_kali}x`);
+            }
+            const sewaTravelSub = sewaTravelSubParts.length > 0 ? sewaTravelSubParts.join(' • ') : '0 hari';
 
             sumHari += (r.hari_dinas || 0);
             sumMalam += (r.malam_inap || 0);
             sumHariSewa += (r.hari_sewa || 0);
             sumHarian += (r.uang_harian || 0);
             sumInap += (r.penginapan || 0);
-            sumSewa += (r.sewa_kendaraan || 0);
+            sumSewa += sewaVal;
+            sumTravel += travelVal;
             sumBbmTol += bbmTol;
             sumAirLokal += airLokal;
             sumTotal += (r.subtotal || 0);
@@ -1515,8 +1541,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td class="text-right">${formatRupiah(r.uang_harian)}</td>
                 <td class="text-right">${formatRupiah(r.penginapan)}</td>
                 <td class="text-right">
-                    ${formatRupiah(r.sewa_kendaraan)}
-                    <div class="text-muted" style="font-size:10px;">${r.hari_sewa || 0} hari</div>
+                    ${formatRupiah(sewaTravel)}
+                    <div class="text-muted" style="font-size:10px;">${sewaTravelSub}</div>
                 </td>
                 <td class="text-right">${formatRupiah(bbmTol)}</td>
                 <td class="text-right">${formatRupiah(airLokal)}</td>
@@ -1531,18 +1557,22 @@ document.addEventListener('DOMContentLoaded', function() {
             tbody.appendChild(tr);
         });
 
-        const totalTransport = sumSewa + sumBbmTol + sumAirLokal;
+        const totalTransport = sumSewa + sumTravel + sumBbmTol + sumAirLokal;
+        const footSewaSubParts = [`${sumHariSewa} hr sewa`];
+        if (sumTravel > 0) {
+            footSewaSubParts.push(`Travel ${formatRupiah(sumTravel)}`);
+        }
         tfoot.innerHTML = `
             <tr>
                 <td colspan="2" class="text-right">TOTAL (${filteredPekan.length} Pekan Terpilih)</td>
                 <td class="text-center">${sumHari} hr / ${sumMalam} mlm</td>
                 <td class="text-right">${formatRupiah(sumHarian)}</td>
                 <td class="text-right">${formatRupiah(sumInap)}</td>
-                <td class="text-right">${formatRupiah(sumSewa)}<div class="text-muted font-weight-normal" style="font-size:10px;">${sumHariSewa} hari</div></td>
+                <td class="text-right">${formatRupiah(sumSewa + sumTravel)}<div class="text-muted font-weight-normal" style="font-size:10px;">${footSewaSubParts.join(' • ')}</div></td>
                 <td class="text-right">${formatRupiah(sumBbmTol)}</td>
                 <td class="text-right">${formatRupiah(sumAirLokal)}</td>
                 <td class="text-right text-success" style="font-size:13px;">${formatRupiah(sumTotal)}</td>
-                <td colspan="2" class="text-muted" style="font-size:11px;">Total Transport &amp; Sewa: ${formatRupiah(totalTransport)}</td>
+                <td colspan="2" class="text-muted" style="font-size:11px;">Total Transport, Sewa &amp; Travel: ${formatRupiah(totalTransport)}</td>
             </tr>
         `;
 
@@ -1553,7 +1583,13 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardPenginapanSub').innerText = `${kamar} kamar × ${sumMalam} malam (${kamar * sumMalam} kamar-malam)`;
 
         document.getElementById('rabCardTransport').innerText = formatRupiah(totalTransport);
-        document.getElementById('rabCardTransportSub').innerText = `Sewa ${formatRupiah(sumSewa)} • BBM/Tol ${formatRupiah(sumBbmTol)} • Speedboat/RORO ${formatRupiah(sumAirLokal)}`;
+        const cardTransportParts = [`Sewa ${formatRupiah(sumSewa)}`];
+        if (sumTravel > 0) {
+            cardTransportParts.push(`Travel ${formatRupiah(sumTravel)}`);
+        }
+        cardTransportParts.push(`BBM/Tol ${formatRupiah(sumBbmTol)}`);
+        cardTransportParts.push(`Speedboat/RORO ${formatRupiah(sumAirLokal)}`);
+        document.getElementById('rabCardTransportSub').innerText = cardTransportParts.join(' • ');
 
         document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
         let scopeText = `Total ${filteredPekan.length} Pekan (${personil} Personil)`;
@@ -1620,6 +1656,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const hari = Math.max(0, Number(document.getElementById('editPekanHari').value || 0));
         const malam = Math.max(0, Number(document.getElementById('editPekanMalam').value || 0));
         const hariSewa = Math.max(0, Number(document.getElementById('editPekanHariSewa').value || 0));
+        const travelTarif = Math.max(0, Number(document.getElementById('editPekanTravelTarif').value || 0));
+        const travelKali = Math.max(0, Number(document.getElementById('editPekanTravelKali').value || 0));
         const bbm = Math.max(0, Number(document.getElementById('editPekanBbm').value || 0));
         const tol = Math.max(0, Number(document.getElementById('editPekanTol').value || 0));
         const air = Math.max(0, Number(document.getElementById('editPekanAir').value || 0));
@@ -1628,8 +1666,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const harianTotal = personil * hari * tHarian;
         const inapTotal = kamar * malam * tInap;
         const sewaTotal = hariSewa * tSewa;
+        const travelTotal = personil * travelKali * travelTarif;
         const lokalTotal = personil * lokalKali * tLokal;
-        const sub = harianTotal + inapTotal + sewaTotal + bbm + tol + air + lokalTotal;
+        const sub = harianTotal + inapTotal + sewaTotal + travelTotal + bbm + tol + air + lokalTotal;
 
         const airLabel = (routeType === 'inhil' || routeType === 'meranti')
             ? 'Speedboat'
@@ -1638,8 +1677,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const breakdownRows = [
             `<tr><td>Uang Harian</td><td class="text-muted">${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</td><td class="text-right font-weight-bold">${formatRupiah(harianTotal)}</td></tr>`,
             `<tr><td>Penginapan</td><td class="text-muted">${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</td><td class="text-right font-weight-bold">${formatRupiah(inapTotal)}</td></tr>`,
-            `<tr><td>Sewa Kendaraan</td><td class="text-muted">${hariSewa} hr × ${formatRupiah(tSewa)}</td><td class="text-right font-weight-bold">${formatRupiah(sewaTotal)}</td></tr>`,
         ];
+        if (hariSewa > 0 || travelTotal === 0) {
+            breakdownRows.push(`<tr><td>Sewa Kendaraan</td><td class="text-muted">${hariSewa} hr × ${formatRupiah(tSewa)}</td><td class="text-right font-weight-bold">${formatRupiah(sewaTotal)}</td></tr>`);
+        }
+        if (travelKali > 0 && travelTotal > 0) {
+            breakdownRows.push(`<tr><td>Travel</td><td class="text-muted">${personil} org × ${travelKali}x × ${formatRupiah(travelTarif)}</td><td class="text-right font-weight-bold">${formatRupiah(travelTotal)}</td></tr>`);
+        }
         if (bbm > 0) {
             breakdownRows.push(`<tr><td>BBM</td><td class="text-muted">Estimasi at cost</td><td class="text-right font-weight-bold">${formatRupiah(bbm)}</td></tr>`);
         }
@@ -1673,6 +1717,8 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
         document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
         document.getElementById('editPekanHariSewa').value = r.hari_sewa ?? (r.hari_dinas ?? 0);
+        document.getElementById('editPekanTravelTarif').value = r.travel_tarif ?? 0;
+        document.getElementById('editPekanTravelKali').value = r.travel_kali ?? 0;
         document.getElementById('editPekanBbm').value = r.bbm ?? 0;
         document.getElementById('editPekanTol').value = r.tol ?? 0;
         document.getElementById('editPekanAir').value = r.penyeberangan ?? 0;

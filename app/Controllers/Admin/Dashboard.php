@@ -1107,7 +1107,7 @@ class Dashboard extends BaseController
             if (isset($ov['periode']) && trim((string) $ov['periode']) !== '') {
                 $pCfg['periode'] = trim((string) $ov['periode']);
             }
-            foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
+            foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'travel_tarif', 'travel_kali', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
                 if (isset($ov[$intField]) && $ov[$intField] !== '') {
                     $pCfg[$intField] = max(0, (int) $ov[$intField]);
                 }
@@ -1158,6 +1158,7 @@ class Dashboard extends BaseController
             'total_uang_harian'    => 0,
             'total_penginapan'     => 0,
             'total_sewa_kendaraan' => 0,
+            'total_travel'         => 0,
             'total_bbm'            => 0,
             'total_tol'            => 0,
             'total_penyeberangan'  => 0,
@@ -1207,25 +1208,31 @@ class Dashboard extends BaseController
             $totalAsetAll += $pekanAset;
             $totalSekolahAll += count($sekolahs);
 
-            // Kalkulasi RAB per Pekan (Personil, Kamar 2 org/1 kmr, Sewa Kendaraan/hari)
+            // Kalkulasi RAB per Pekan (Personil, Kamar 2 org/1 kmr, Sewa Kendaraan/hari, Travel org×kali)
             $hariDinas      = (int) $p['hari_dinas'];
             $malamInap      = (int) $p['malam_inap'];
             $hariSewa       = (int) ($p['hari_sewa'] ?? $hariDinas);
+            $travelTarif    = (int) ($p['travel_tarif'] ?? 0);
+            $travelKali     = (int) ($p['travel_kali'] ?? 0);
             $lokalKali      = (int) $p['lokal_kali'];
             $uangHarian     = $jumlahPersonil * $hariDinas * $tarifHarian;
             $penginapan     = $jumlahKamar * $malamInap * $tarifPenginapan;
             $sewaKendaraan  = $hariSewa * $tarifSewaKendaraan;
+            $travelTotal    = $jumlahPersonil * $travelKali * $travelTarif;
             $bbm            = (int) $p['bbm'];
             $tol            = (int) $p['tol'];
             $penyeberangan  = (int) $p['penyeberangan'];
             $transportLokal = $jumlahPersonil * $lokalKali * $tarifTransportLokal;
-            $totalTransport = $sewaKendaraan + $bbm + $tol + $penyeberangan + $transportLokal;
+            $totalTransport = $sewaKendaraan + $travelTotal + $bbm + $tol + $penyeberangan + $transportLokal;
             $subtotalPekan  = $uangHarian + $penginapan + $totalTransport;
             $ketTransport   = $this->buildAutoKetTransport(
                 (string) ($p['route_type'] ?? 'darat'),
                 $hariSewa,
                 $tarifSewaKendaraan,
                 $sewaKendaraan,
+                $travelKali,
+                $travelTarif,
+                $travelTotal,
                 $bbm,
                 $tol,
                 $penyeberangan,
@@ -1241,6 +1248,7 @@ class Dashboard extends BaseController
             $rabTotals['total_uang_harian']    += $uangHarian;
             $rabTotals['total_penginapan']     += $penginapan;
             $rabTotals['total_sewa_kendaraan'] += $sewaKendaraan;
+            $rabTotals['total_travel']         += $travelTotal;
             $rabTotals['total_bbm']            += $bbm;
             $rabTotals['total_tol']            += $tol;
             $rabTotals['total_penyeberangan']  += $penyeberangan;
@@ -1265,6 +1273,9 @@ class Dashboard extends BaseController
                     'hari_dinas'      => $hariDinas,
                     'malam_inap'      => $malamInap,
                     'hari_sewa'       => $hariSewa,
+                    'travel_tarif'    => $travelTarif,
+                    'travel_kali'     => $travelKali,
+                    'travel_total'    => $travelTotal,
                     'jumlah_kamar'    => $jumlahKamar,
                     'lokal_kali'      => $lokalKali,
                     'uang_harian'     => $uangHarian,
@@ -1421,23 +1432,23 @@ class Dashboard extends BaseController
         $sheet1->setTitle('RAB & Ringkasan');
 
         $sheet1->setCellValue('A1', 'RENCANA JADWAL PERJALANAN DINAS & RAB LABELISASI ASET BMN');
-        $sheet1->mergeCells('A1:P1');
+        $sheet1->mergeCells('A1:Q1');
         $sheet1->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0F172A');
 
         $sheet1->setCellValue('A2', 'SATUAN KERJA PELAKSANAAN PRASARANA STRATEGIS PROVINSI RIAU');
-        $sheet1->mergeCells('A2:P2');
+        $sheet1->mergeCells('A2:Q2');
         $sheet1->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('334155');
 
         $sheet1->setCellValue('A3', 'Periode: ' . $payload['periode_global'] . ' | Tim Pelaksana: ' . $cfg['jumlah_personil'] . ' Personil Tim Inti (' . implode(', ', $cfg['tim_inti']) . ') | ' . $cfg['golongan']);
-        $sheet1->mergeCells('A3:P3');
+        $sheet1->mergeCells('A3:Q3');
         $sheet1->getStyle('A3')->getFont()->setSize(10)->getColor()->setRGB('475569');
 
         $sheet1->setCellValue('A4', 'Standar Biaya: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/kamar/mlm (' . $cfg['jumlah_kamar'] . ' kmr) | Sewa Kendaraan Rp ' . number_format($cfg['tarif_sewa_kendaraan'], 0, ',', '.') . '/hr | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
-        $sheet1->mergeCells('A4:P4');
+        $sheet1->mergeCells('A4:Q4');
         $sheet1->getStyle('A4')->getFont()->setItalic(true)->setSize(9.5)->getColor()->setRGB('0F766E');
 
         $sheet1->setCellValue('A5', 'Catatan: ' . $payload['catatan_jadwal']);
-        $sheet1->mergeCells('A5:P5');
+        $sheet1->mergeCells('A5:Q5');
         $sheet1->getStyle('A5')->getFont()->setSize(9.5)->getColor()->setRGB('475569');
 
         $headers1 = [
@@ -1451,17 +1462,18 @@ class Dashboard extends BaseController
             'H7' => 'Uang Harian (Rp)',
             'I7' => 'Penginapan ' . $cfg['jumlah_kamar'] . ' Kmr (Rp)',
             'J7' => 'Sewa Kendaraan (Rp)',
-            'K7' => 'BBM (Rp)',
-            'L7' => 'Tol (Rp)',
-            'M7' => 'Speedboat / RORO (Rp)',
-            'N7' => 'Transport Lokal (Rp)',
-            'O7' => 'Subtotal RAB (Rp)',
-            'P7' => 'Rincian Transportasi & Logistik',
+            'K7' => 'Travel (Rp)',
+            'L7' => 'BBM (Rp)',
+            'M7' => 'Tol (Rp)',
+            'N7' => 'Speedboat / RORO (Rp)',
+            'O7' => 'Transport Lokal (Rp)',
+            'P7' => 'Subtotal RAB (Rp)',
+            'Q7' => 'Rincian Transportasi & Logistik',
         ];
         foreach ($headers1 as $cell => $label) {
             $sheet1->setCellValue($cell, $label);
         }
-        $sheet1->getStyle('A7:P7')->applyFromArray($headerStyle);
+        $sheet1->getStyle('A7:Q7')->applyFromArray($headerStyle);
         $sheet1->getRowDimension(7)->setRowHeight(28);
 
         $row = 8;
@@ -1477,20 +1489,21 @@ class Dashboard extends BaseController
             $sheet1->setCellValue('H' . $row, (int) $r['uang_harian']);
             $sheet1->setCellValue('I' . $row, (int) $r['penginapan']);
             $sheet1->setCellValue('J' . $row, (int) $r['sewa_kendaraan']);
-            $sheet1->setCellValue('K' . $row, (int) $r['bbm']);
-            $sheet1->setCellValue('L' . $row, (int) $r['tol']);
-            $sheet1->setCellValue('M' . $row, (int) $r['penyeberangan']);
-            $sheet1->setCellValue('N' . $row, (int) $r['transport_lokal']);
-            $sheet1->setCellValue('O' . $row, '=SUM(H' . $row . ':N' . $row . ')');
-            $sheet1->setCellValue('P' . $row, $r['ket_transport']);
+            $sheet1->setCellValue('K' . $row, (int) ($r['travel_total'] ?? 0));
+            $sheet1->setCellValue('L' . $row, (int) $r['bbm']);
+            $sheet1->setCellValue('M' . $row, (int) $r['tol']);
+            $sheet1->setCellValue('N' . $row, (int) $r['penyeberangan']);
+            $sheet1->setCellValue('O' . $row, (int) $r['transport_lokal']);
+            $sheet1->setCellValue('P' . $row, '=SUM(H' . $row . ':O' . $row . ')');
+            $sheet1->setCellValue('Q' . $row, $r['ket_transport']);
 
-            $sheet1->getStyle('A' . $row . ':P' . $row)->applyFromArray($cellBorder);
+            $sheet1->getStyle('A' . $row . ':Q' . $row)->applyFromArray($cellBorder);
             $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('C' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
-            $sheet1->getStyle('H' . $row . ':O' . $row)->getNumberFormat()->setFormatCode('#,##0');
-            $sheet1->getStyle('O' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+            $sheet1->getStyle('H' . $row . ':P' . $row)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet1->getStyle('P' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
             $row++;
         }
 
@@ -1498,29 +1511,29 @@ class Dashboard extends BaseController
         $sheet1->setCellValue('A' . $row, 'TOTAL');
         $sheet1->mergeCells('A' . $row . ':C' . $row);
         if ($lastDataRow >= 8) {
-            foreach (['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'] as $col) {
+            foreach (['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'] as $col) {
                 $sheet1->setCellValue($col . $row, '=SUM(' . $col . '8:' . $col . $lastDataRow . ')');
             }
         }
-        $sheet1->setCellValue('P' . $row, 'Grand Total Estimasi RAB (' . $cfg['jumlah_personil'] . ' Tim Inti BMN)');
-        $sheet1->getStyle('A' . $row . ':P' . $row)->applyFromArray($totalStyle);
+        $sheet1->setCellValue('Q' . $row, 'Grand Total Estimasi RAB (' . $cfg['jumlah_personil'] . ' Tim Inti BMN)');
+        $sheet1->getStyle('A' . $row . ':Q' . $row)->applyFromArray($totalStyle);
         $sheet1->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $sheet1->getStyle('D' . $row . ':G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $sheet1->getStyle('E' . $row)->getNumberFormat()->setFormatCode('#,##0');
-        $sheet1->getStyle('H' . $row . ':O' . $row)->getNumberFormat()->setFormatCode('#,##0');
-        $sheet1->getStyle('O' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
+        $sheet1->getStyle('H' . $row . ':P' . $row)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet1->getStyle('P' . $row)->getFont()->setBold(true)->getColor()->setRGB('047857');
         $sheet1->getRowDimension($row)->setRowHeight(24);
 
         // Info Kelanjutan & Ketentuan Hari Libur / Cuti Bersama di bawah TOTAL
         $kel = $payload['kelanjutan'] ?? [];
         $infoRow = $row + 2;
         $sheet1->setCellValue('A' . $infoRow, 'INFORMASI KELANJUTAN PELAKSANAAN:');
-        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
         $sheet1->getStyle('A' . $infoRow)->getFont()->setBold(true)->setSize(10)->getColor()->setRGB(! empty($kel['ada_lanjutan']) ? 'B45309' : '047857');
         $infoRow++;
 
         $sheet1->setCellValue('A' . $infoRow, (string) ($kel['ringkasan'] ?? ''));
-        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
         $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9.5)->getColor()->setRGB('1E293B');
         $infoRow++;
 
@@ -1530,7 +1543,7 @@ class Dashboard extends BaseController
                     'A' . $infoRow,
                     '  • Pekan ' . $nxt['id'] . ' (' . $nxt['bulan_label'] . ' | ' . $nxt['periode'] . '): ' . $nxt['label'] . ' — ' . $nxt['total_sekolah'] . ' sekolah (' . number_format($nxt['total_aset'], 0, ',', '.') . ' aset BMN)'
                 );
-                $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+                $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
                 $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9)->getColor()->setRGB('475569');
                 $infoRow++;
             }
@@ -1538,23 +1551,23 @@ class Dashboard extends BaseController
 
         $infoRow++;
         $sheet1->setCellValue('A' . $infoRow, 'KETENTUAN HARI LIBUR NASIONAL, CUTI BERSAMA & AKHIR PEKAN:');
-        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
         $sheet1->getStyle('A' . $infoRow)->getFont()->setBold(true)->setSize(9.5)->getColor()->setRGB('991B1B');
         $infoRow++;
 
         $sheet1->setCellValue('A' . $infoRow, 'Libur Nasional & Cuti Bersama TIDAK MASUK: ' . implode(' | ', $payload['hari_libur'] ?? []));
-        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
         $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9)->getColor()->setRGB('475569');
         $infoRow++;
 
         $sheet1->setCellValue('A' . $infoRow, 'Sabtu & Minggu: Tentatif (tidak dijadwalkan sebagai hari kerja wajib, menyesuaikan kebutuhan lapangan).');
-        $sheet1->mergeCells('A' . $infoRow . ':P' . $infoRow);
+        $sheet1->mergeCells('A' . $infoRow . ':Q' . $infoRow);
         $sheet1->getStyle('A' . $infoRow)->getFont()->setItalic(true)->setSize(9)->getColor()->setRGB('475569');
 
         $colWidths1 = [
             'A' => 11, 'B' => 34, 'C' => 18, 'D' => 9, 'E' => 11,
             'F' => 10, 'G' => 10, 'H' => 16, 'I' => 16, 'J' => 17,
-            'K' => 13, 'L' => 12, 'M' => 18, 'N' => 16, 'O' => 18, 'P' => 46,
+            'K' => 15, 'L' => 13, 'M' => 12, 'N' => 18, 'O' => 16, 'P' => 18, 'Q' => 46,
         ];
         foreach ($colWidths1 as $col => $w) {
             $sheet1->getColumnDimension($col)->setWidth($w);
@@ -1765,6 +1778,8 @@ class Dashboard extends BaseController
                 'hari_dinas'    => max(0, (int) $this->request->getPost('hari_dinas')),
                 'malam_inap'    => max(0, (int) $this->request->getPost('malam_inap')),
                 'hari_sewa'     => max(0, (int) $this->request->getPost('hari_sewa')),
+                'travel_tarif'  => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('travel_tarif'))),
+                'travel_kali'   => max(0, (int) $this->request->getPost('travel_kali')),
                 'bbm'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('bbm'))),
                 'tol'           => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('tol'))),
                 'penyeberangan' => max(0, (int) preg_replace('/\D/', '', (string) $this->request->getPost('penyeberangan'))),
@@ -1794,6 +1809,9 @@ class Dashboard extends BaseController
         int $hariSewa,
         int $tarifSewa,
         int $sewaKendaraan,
+        int $travelKali,
+        int $travelTarif,
+        int $travelTotal,
         int $bbm,
         int $tol,
         int $penyeberangan,
@@ -1807,6 +1825,9 @@ class Dashboard extends BaseController
 
         if ($hariSewa > 0 && $sewaKendaraan > 0) {
             $parts[] = 'Sewa Kendaraan (' . $hariSewa . ' hr × ' . $fmt($tarifSewa) . ' = ' . $fmt($sewaKendaraan) . ')';
+        }
+        if ($travelKali > 0 && $travelTotal > 0) {
+            $parts[] = 'Travel (' . $jumlahPersonil . ' org × ' . $travelKali . 'x × ' . $fmt($travelTarif) . ' = ' . $fmt($travelTotal) . ')';
         }
         if ($bbm > 0) {
             $parts[] = 'BBM (' . $fmt($bbm) . ')';

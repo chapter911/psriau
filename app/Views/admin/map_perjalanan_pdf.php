@@ -191,10 +191,10 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <div class="summary-sub"><?= $kamar ?> kamar &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $kamar * (int) ($sum['total_malam'] ?? 0) ?> kamar-malam)</div>
             </td>
             <td>
-                <div class="summary-label">Transport &amp; Sewa Kendaraan</div>
+                <div class="summary-label">Transport, Sewa &amp; Travel</div>
                 <div class="summary-value"><?= $rp($sum['total_transport'] ?? 0) ?></div>
                 <div class="summary-sub">
-                    Sewa <?= $rp($sum['total_sewa_kendaraan'] ?? 0) ?> &bull;
+                    Sewa <?= $rp($sum['total_sewa_kendaraan'] ?? 0) ?><?php if (((int) ($sum['total_travel'] ?? 0)) > 0): ?> &bull; Travel <?= $rp($sum['total_travel'] ?? 0) ?><?php endif; ?> &bull;
                     BBM/Tol <?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?> &bull;
                     Speedboat/RORO/Lokal <?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?>
                 </div>
@@ -216,7 +216,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <th class="text-center" style="width: 6%;">Hr/Mlm</th>
                 <th class="text-right" style="width: 9%;">Uang Harian</th>
                 <th class="text-right" style="width: 9%;">Penginapan</th>
-                <th class="text-right" style="width: 9%;">Sewa Kend.</th>
+                <th class="text-right" style="width: 9%;">Sewa / Travel</th>
                 <th class="text-right" style="width: 8%;">BBM &amp; Tol</th>
                 <th class="text-right" style="width: 9%;">Speedboat/RORO</th>
                 <th class="text-right" style="width: 10%;">Subtotal RAB</th>
@@ -226,6 +226,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         <tbody>
             <?php foreach ($pekanList as $p):
                 $r = $p['rab'] ?? [];
+                $sewaTravel = ((int) ($r['sewa_kendaraan'] ?? 0)) + ((int) ($r['travel_total'] ?? 0));
                 $bbmTol = ((int) ($r['bbm'] ?? 0)) + ((int) ($r['tol'] ?? 0));
                 $airLokal = ((int) ($r['penyeberangan'] ?? 0)) + ((int) ($r['transport_lokal'] ?? 0));
             ?>
@@ -239,7 +240,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td class="text-center"><strong><?= (int) ($r['hari_dinas'] ?? 0) ?></strong> hr / <strong><?= (int) ($r['malam_inap'] ?? 0) ?></strong> mlm</td>
                 <td class="text-right"><?= $rp($r['uang_harian'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($r['penginapan'] ?? 0) ?></td>
-                <td class="text-right"><?= $rp($r['sewa_kendaraan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp($sewaTravel) ?></td>
                 <td class="text-right"><?= $rp($bbmTol) ?></td>
                 <td class="text-right"><?= $rp($airLokal) ?></td>
                 <td class="text-right font-bold text-success"><?= $rp($r['subtotal'] ?? 0) ?></td>
@@ -253,7 +254,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
                 <td class="text-center"><?= (int) ($sum['total_hari'] ?? 0) ?> hr / <?= (int) ($sum['total_malam'] ?? 0) ?> mlm</td>
                 <td class="text-right"><?= $rp($sum['total_uang_harian'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($sum['total_penginapan'] ?? 0) ?></td>
-                <td class="text-right"><?= $rp($sum['total_sewa_kendaraan'] ?? 0) ?></td>
+                <td class="text-right"><?= $rp(((int) ($sum['total_sewa_kendaraan'] ?? 0)) + ((int) ($sum['total_travel'] ?? 0))) ?></td>
                 <td class="text-right"><?= $rp(((int) ($sum['total_bbm'] ?? 0)) + ((int) ($sum['total_tol'] ?? 0))) ?></td>
                 <td class="text-right"><?= $rp(((int) ($sum['total_penyeberangan'] ?? 0)) + ((int) ($sum['total_lokal'] ?? 0))) ?></td>
                 <td class="text-right text-success"><?= $rp($sum['grand_total'] ?? 0) ?></td>
