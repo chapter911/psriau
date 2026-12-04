@@ -1078,17 +1078,24 @@ graph TD
     G3 --> W2
     G4 --> W2
 
-    W2 --> EDIT_META["Pengeditan Metadata Bebas: Sesuaikan Tanggal, Jam, Lokasi, GPS &amp; Catatan"]
+    W2 --> REF_TIME["Acuan Rentang Waktu Foto: Pindai EXIF Seluruh Foto (Jam Paling Awal, Paling Akhir, Durasi &amp; Estimasi Hasil)"]
+    REF_TIME --> EDIT_META["Pengeditan Metadata Bebas: Sesuaikan Tanggal, Jam, Lokasi, GPS &amp; Catatan"]
     EDIT_META --> L{"Pengaturan Waktu &amp; Tanggal Independen"}
     L -->|Opsi 1: Asli EXIF| M["Gunakan Tanggal &amp; Jam Asli Kamera per Foto (+ Offset)"]
     L -->|Opsi 2: Ganti Tanggal Saja| N1["Ganti Tanggal Saja: Tanggal Diubah Manual, Jam Tetap Jam Pemotretan Asli Masing-Masing Foto"]
-    L -->|Opsi 3: Ganti Jam Saja| N2["Ganti Jam Saja: Jam Diubah Manual/Sekarang, Tanggal Tetap Tanggal Asli Kamera"]
-    L -->|Opsi 4: Ubah Keduanya| N3["Ganti Tanggal &amp; Jam Sekaligus ke Nilai Manual"]
+    L -->|Opsi 3: Ganti Jam Saja| N2["Ganti Jam Saja: Jam Manual/Sekarang + Pilih Mode Urutan Jam Manual"]
+    L -->|Opsi 4: Ubah Keduanya| N3["Ganti Tanggal &amp; Jam Sekaligus + Pilih Mode Urutan Jam Manual"]
+    N2 --> SEQ{"Mode Urutan Jam Manual (Urut EXIF Awal &rarr; Akhir, Fallback Nama File)"}
+    N3 --> SEQ
+    SEQ -->|Geser Relatif EXIF| SEQ1["Mulai dari Jam Manual, Foto Berikutnya Ikuti Jeda EXIF Asli (+1 Hari Jika Lewat 00:00)"]
+    SEQ -->|Interval Tetap/Acak| SEQ2["Berurutan dengan Jeda Menit Tetap atau Acak Natural (Cocok untuk Foto Tanpa EXIF)"]
+    SEQ -->|Sama Semua| SEQ3["Seluruh Foto Memakai Jam Manual Identik"]
     M --> O{"Terapkan Penyesuaian Jam (Offset)"}
     N1 --> O
-    N2 --> O
-    N3 --> O
-    O -->|Tombol Cepat| P["Pilih Offset: -1j, +0j, +1j, +2j, +3j, +5j, atau Kustom"]
+    SEQ1 --> O
+    SEQ2 --> O
+    SEQ3 --> O
+    O -->|Tombol Cepat| P["Pilih Offset: -3j, -2j, -1j, +0j, +1j, +2j, +3j, +5j, atau Kustom"]
 
     P --> Q{"Penentuan Lokasi &amp; Koordinat GPS"}
     Q -->|Otomatis Reverse Geocoding| Q0["Identifikasi Terstruktur: Kabupaten &amp; Kecamatan Resmi + Koordinat Bersih (Bebas Mojibake)"]
@@ -2507,7 +2514,7 @@ graph TD
                             <li><strong>Antarmuka Studio Modern Berbasis Tab Langkah (Step Wizard):</strong>
                                 <ul>
                                     <li><strong>Langkah 1 (Foto, Format &amp; Ukuran):</strong> Memilih salah satu dari 4 gaya template TimeMark, menentukan ukuran watermark proporsional (Kecil, Sedang/Standar, Besar), dan memilih/tarik-lepas file foto (JPG, PNG, WebP, iPhone HEIC, arsip ZIP, atau <strong>pilih satu folder langsung</strong>).</li>
-                                    <li><strong>Langkah 2 (Waktu, Lokasi &amp; Pengelompokan):</strong> Pengaturan deteksi EXIF kamera, tombol penyesuaian offset jam (+1j, +2j, +3j, +5j, -1j, kustom), penentuan titik lokasi kegiatan serta koordinat GPS via popup peta interaktif Leaflet, serta opsi <strong>Pengelompokan Berdasarkan Lokasi Koordinat (GPS Clustering)</strong>.</li>
+                                    <li><strong>Langkah 2 (Waktu, Lokasi &amp; Pengelompokan):</strong> Deteksi EXIF &amp; <strong>Acuan Rentang Waktu Foto (Awal–Akhir)</strong> beserta estimasi hasil real-time, <strong>Mode Urutan Jam Manual Berurutan</strong> (Geser Relatif EXIF / Interval Tetap &amp; Acak), tombol cepat offset jam (-3j, -2j, -1j, +0j, +1j, +2j, +3j, +5j, kustom), penentuan titik lokasi &amp; koordinat GPS via popup peta interaktif Leaflet, serta opsi <strong>GPS Clustering</strong>.</li>
                                     <li><strong>Langkah 3 (Logo &amp; Proses):</strong> Opsi unggah logo instansi kustom opsional, tinjauan ringkasan konfigurasi sebelum memproses, serta tombol eksekusi pemrosesan watermark.</li>
                                 </ul>
                             </li>
@@ -2540,13 +2547,21 @@ graph TD
                                     <li><strong>Pengeditan Mandiri (Ganti Tanggal Saja / Jam Saja):</strong> Pengguna dapat secara independen memilih untuk:
                                         <ul class="mt-1">
                                             <li><strong>Ganti Tanggal Saja:</strong> Mengubah tanggal kegiatan (misal menyesuaikan tanggal Surat Tugas / SPT), sementara jam pemotretan asli masing-masing foto (atau seluruh berkas di dalam ZIP) tetap dipertahankan sesuai kronologi pemotretan kamera.</li>
-                                            <li><strong>Ganti Jam Saja:</strong> Mengubah jam pemotretan ke jam tertentu atau menekan tombol <strong>"Sekarang"</strong>, sementara tanggal asli foto tetap dipertahankan.</li>
-                                            <li><strong>Ganti Tanggal &amp; Jam Sekaligus:</strong> Mengubah kedua komponen secara manual jika foto tidak memiliki EXIF atau ingin diseragamkan total.</li>
+                                            <li><strong>Ganti Jam Saja / Jam Manual Berurutan:</strong> Saat saklar <em>Gunakan Jam EXIF</em> dimatikan, sistem menampilkan <strong>Mode Urutan Jam Manual</strong> agar foto-foto dalam satu batch tidak menumpuk di jam yang sama:
+                                                <ul class="mt-1">
+                                                    <li><strong>Geser Relatif (Ikuti Jeda EXIF Asli — Rekomendasi):</strong> Foto paling awal dimulai dari jam manual yang diinput, lalu foto berikutnya otomatis melanjutkan sesuai selisih jeda waktu asli EXIF masing-masing (foto tanpa EXIF otomatis berlanjut berurutan).</li>
+                                                    <li><strong>Berurutan dengan Interval (Tetap / Acak Natural):</strong> Mengatur jeda menit tetap (misal +2 menit/foto) atau acak natural (misal +1 s/d 3 menit/foto), ideal untuk foto tanpa metadata EXIF.</li>
+                                                    <li><strong>Sama Semua (Jam Identik):</strong> Menyeragamkan seluruh foto ke satu jam yang sama.</li>
+                                                </ul>
+                                                Seluruh foto otomatis diurutkan kronologis berdasarkan waktu EXIF paling awal &rarr; akhir (fallback nama file A–Z), dan tanggal otomatis maju (+1 hari) apabila urutan jam melewati tengah malam (00:00).
+                                            </li>
+                                            <li><strong>Acuan Rentang Waktu Foto (Awal &amp; Akhir):</strong> Saat foto/folder/ZIP dipilih, sistem memindai metadata waktu seluruh foto dan menampilkan jam paling awal, jam paling akhir, jumlah EXIF, durasi rentang, serta <strong>Estimasi Hasil</strong> secara live sebelum diproses.</li>
+                                            <li><strong>Ganti Tanggal &amp; Jam Sekaligus:</strong> Mengubah tanggal dan jam awal sekaligus secara manual dengan tetap mendukung mode berurutan di atas.</li>
                                             <li><strong>Ikuti EXIF Asli (Default):</strong> Mempertahankan tanggal dan jam pemotretan asli per foto, ditambah penyesuaian offset jika dibutuhkan.</li>
                                         </ul>
                                     </li>
                                     <li><strong>Tombol Pemulih EXIF Mandiri:</strong> Tersedia tombol cepat pemulih tanggal asli (<strong>EXIF Tanggal</strong>), jam asli (<strong>EXIF Jam</strong>), maupun tombol <strong>"Pulihkan Waktu EXIF (Semua)"</strong>.</li>
-                                    <li><strong>Tombol Penyesuaian Offset Cepat:</strong> Tersedia tombol cepat (<strong>-1j, +0j, +1j, +2j, +3j, +5j</strong>, atau offset kustom jam/menit) untuk mengoreksi zona waktu atau deviasi jam kamera.</li>
+                                    <li><strong>Tombol Penyesuaian Offset Cepat:</strong> Tersedia tombol cepat (<strong>-3j, -2j, -1j, +0j, +1j, +2j, +3j, +5j</strong>, atau offset kustom jam/menit) untuk mengoreksi zona waktu atau deviasi jam kamera.</li>
                                 </ul>
                             </li>
                             <li><strong>Deteksi Koordinat GPS, Reverse Geocoding &amp; Pengeditan Lokasi:</strong>

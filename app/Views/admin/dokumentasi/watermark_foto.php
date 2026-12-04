@@ -302,10 +302,100 @@
                                 </div>
                             </div>
 
+                            <!-- Kotak Acuan Rentang Waktu Foto (Awal & Akhir) -->
+                            <div class="bg-white border rounded p-2 mb-2 shadow-xs d-none" id="batchTimeReferenceBox" style="font-size: 11px;">
+                                <div class="d-flex justify-content-between align-items-center mb-1 pb-1 border-bottom">
+                                    <span class="font-weight-bold text-dark">
+                                        <i class="fas fa-history text-info mr-1"></i> Acuan Rentang Waktu Foto
+                                    </span>
+                                    <span class="badge badge-info" id="refScanStatusBadge">Memindai EXIF...</span>
+                                </div>
+                                <div class="row no-gutters text-left">
+                                    <div class="col-6 pr-1">
+                                        <div class="text-muted" style="font-size: 10px;">Foto Paling Awal:</div>
+                                        <div class="font-weight-bold text-primary" id="refEarliestTime">-</div>
+                                        <div class="text-muted text-truncate" id="refEarliestFile" style="font-size: 10px;"></div>
+                                    </div>
+                                    <div class="col-6 pl-1 border-left">
+                                        <div class="text-muted" style="font-size: 10px;">Foto Paling Akhir:</div>
+                                        <div class="font-weight-bold text-danger" id="refLatestTime">-</div>
+                                        <div class="text-muted text-truncate" id="refLatestFile" style="font-size: 10px;"></div>
+                                    </div>
+                                </div>
+                                <div class="mt-1 pt-1 border-top d-flex justify-content-between align-items-center flex-wrap">
+                                    <span class="text-dark">
+                                        <i class="fas fa-arrow-right text-success mr-1"></i> <strong>Estimasi Hasil:</strong>
+                                        <span id="refResultRangePreview" class="text-success font-weight-bold">-</span>
+                                    </span>
+                                </div>
+                            </div>
+
                             <!-- Banner Status Mode Waktu yang Dipilih -->
                             <div class="alert alert-light border py-1 px-2 small mb-2 text-muted" id="dateTimeModeStatus" style="font-size: 11px;">
                                 <i class="fas fa-info-circle text-info mr-1"></i>
                                 <span id="dateTimeModeStatusText">Tanggal &amp; Jam disinkronkan dari EXIF asli foto masing-masing.</span>
+                            </div>
+
+                            <!-- Pengaturan Urutan Jam Manual (Muncul saat Gunakan Jam EXIF dimatikan) -->
+                            <div class="bg-white border border-warning rounded p-2 mb-2 d-none" id="manualTimeSequenceBox" style="font-size: 11px;">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="font-weight-bold text-dark">
+                                        <i class="fas fa-sort-amount-down text-warning mr-1"></i> Mode Urutan Jam Manual
+                                    </span>
+                                    <span class="badge badge-light border text-muted" style="font-size: 9.5px;">Urut: EXIF Awal &rarr; Akhir (fallback Nama File)</span>
+                                </div>
+
+                                <div class="custom-control custom-radio mb-1">
+                                    <input type="radio" id="seqModeRelative" name="manual_time_mode" value="relative" class="custom-control-input" checked>
+                                    <label class="custom-control-label font-weight-bold text-dark" for="seqModeRelative" style="cursor: pointer;">
+                                        Geser Relatif (Ikuti Jeda EXIF Asli)
+                                        <span class="badge badge-success ml-1" style="font-size: 9px;">Rekomendasi</span>
+                                    </label>
+                                    <div class="text-muted" style="font-size: 10px;">Foto paling awal mulai dari <strong>Jam Manual</strong>, foto selanjutnya mengikuti selisih waktu asli EXIF (otomatis berlanjut jika tanpa EXIF).</div>
+                                </div>
+
+                                <div class="custom-control custom-radio mb-1">
+                                    <input type="radio" id="seqModeInterval" name="manual_time_mode" value="interval" class="custom-control-input">
+                                    <label class="custom-control-label font-weight-bold text-dark" for="seqModeInterval" style="cursor: pointer;">
+                                        Berurutan dengan Interval (Tetap / Acak)
+                                    </label>
+                                    <div class="text-muted" style="font-size: 10px;">Cocok untuk foto tanpa EXIF atau jika ingin mengatur jarak menit antar foto secara manual.</div>
+                                </div>
+
+                                <!-- Detail Pengaturan Interval -->
+                                <div class="bg-light rounded p-2 mt-1 mb-2 border d-none" id="intervalSettingsSubBox">
+                                    <div class="form-row align-items-center">
+                                        <div class="col-5">
+                                            <label for="intervalModeSelect" class="small text-muted mb-0" style="font-size: 10px;">Jenis Jeda:</label>
+                                            <select class="form-control form-control-sm" id="intervalModeSelect" name="interval_mode">
+                                                <option value="fixed" selected>Interval Tetap</option>
+                                                <option value="random">Acak Natural</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-7" id="intervalFixedGroup">
+                                            <label for="intervalMinutes" class="small text-muted mb-0" style="font-size: 10px;">Tambah per Foto:</label>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control" id="intervalMinutes" name="interval_minutes" value="2" min="1" max="180">
+                                                <div class="input-group-append"><span class="input-group-text">Menit</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-7 d-none" id="intervalRandomGroup">
+                                            <label class="small text-muted mb-0" style="font-size: 10px;">Rentang Acak (Menit):</label>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control" id="intervalMin" name="interval_min" value="1" min="1" max="120" title="Minimal menit">
+                                                <div class="input-group-prepend input-group-append"><span class="input-group-text">s/d</span></div>
+                                                <input type="number" class="form-control" id="intervalMax" name="interval_max" value="3" min="1" max="180" title="Maksimal menit">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="custom-control custom-radio">
+                                    <input type="radio" id="seqModeFixed" name="manual_time_mode" value="fixed" class="custom-control-input">
+                                    <label class="custom-control-label text-muted" for="seqModeFixed" style="cursor: pointer;">
+                                        Sama Semua (Jam Identik untuk Seluruh Foto)
+                                    </label>
+                                </div>
                             </div>
 
                             <!-- Tombol Cepat Offset Jam -->
@@ -314,6 +404,15 @@
                                 <span class="badge badge-info ml-1" id="currentOffsetBadge">+0 Jam</span>
                             </label>
                             <div class="btn-group btn-group-toggle w-100 mb-2 flex-wrap shadow-xs" data-toggle="buttons">
+                                <label class="btn btn-outline-danger btn-sm flex-fill">
+                                    <input type="radio" name="quick_offset" value="-3"> -3 Jam
+                                </label>
+                                <label class="btn btn-outline-danger btn-sm flex-fill">
+                                    <input type="radio" name="quick_offset" value="-2"> -2 Jam
+                                </label>
+                                <label class="btn btn-outline-secondary btn-sm flex-fill">
+                                    <input type="radio" name="quick_offset" value="-1"> -1 Jam
+                                </label>
                                 <label class="btn btn-outline-secondary btn-sm active flex-fill">
                                     <input type="radio" name="quick_offset" value="0" checked> Asli (+0j)
                                 </label>
@@ -328,9 +427,6 @@
                                 </label>
                                 <label class="btn btn-outline-primary btn-sm flex-fill font-weight-bold">
                                     <input type="radio" name="quick_offset" value="5"> +5 Jam
-                                </label>
-                                <label class="btn btn-outline-secondary btn-sm flex-fill">
-                                    <input type="radio" name="quick_offset" value="-1"> -1 Jam
                                 </label>
                             </div>
 
@@ -1224,6 +1320,17 @@ $(function() {
     var lastExifDate = null;
     var lastExifTime = null;
     var lastExifCoordinates = null;
+    var batchTimeScanState = {
+        scanning: false,
+        total: 0,
+        exifCount: 0,
+        earliest: null,
+        latest: null,
+        anchorTimestamp: null,
+        durationMinutes: 0,
+        isZip: false
+    };
+    var batchScanToken = 0;
 
     // Raw original selected file before any client-side canvas conversion
     var rawOriginalFirstFile = null;
@@ -1673,11 +1780,34 @@ $(function() {
 
             var convertPromises = rawFiles.map(function(f) {
                 if (isHeic(f)) {
-                    return convertSingleHeic(f)
-                        .catch(function(err) {
+                    // Simpan EXIF timestamp dari berkas HEIC asli sebelum dikonversi ke JPEG
+                    var exifPromise = (typeof exifr !== 'undefined')
+                        ? exifr.parse(f, { tiff: true, exif: true, gps: false, pick: ['DateTimeOriginal', 'CreateDate', 'ModifyDate'] }).catch(function() { return null; })
+                        : Promise.resolve(null);
+
+                    return Promise.all([
+                        exifPromise,
+                        convertSingleHeic(f).catch(function(err) {
                             console.info('Konversi HEIC client dilewati (dialihkan ke server):', err && err.message ? err.message : err);
                             return f;
-                        });
+                        })
+                    ]).then(function(resArr) {
+                        var exifRes = resArr[0];
+                        var converted = resArr[1];
+                        if (exifRes) {
+                            var dtO = exifRes.DateTimeOriginal || exifRes.CreateDate || exifRes.ModifyDate;
+                            if (dtO) {
+                                var parsedDt = (dtO instanceof Date) ? dtO : new Date(dtO);
+                                if (!isNaN(parsedDt.getTime())) {
+                                    converted.__exifTimestamp = Math.floor(parsedDt.getTime() / 1000);
+                                    converted.__hasExifTime = true;
+                                    converted.__exifDateObj = parsedDt;
+                                }
+                            }
+                        }
+                        if (f.customRelativePath) converted.customRelativePath = f.customRelativePath;
+                        return converted;
+                    });
                 }
                 return Promise.resolve(f);
             });
@@ -1797,8 +1927,438 @@ $(function() {
             extractExifPreview(rawOriginalFirstFile);
         }
 
+        // Pindai rentang waktu (jam paling awal & paling akhir) untuk acuan pengguna
+        scanBatchTimeReference(selectedFiles, hasZip);
+
         updateSummaryCard();
         updateExifSummaryDisplay();
+    }
+
+    function formatDateIndoShort(dt) {
+        if (!dt || isNaN(dt.getTime())) return '-';
+        var dd = String(dt.getDate()).padStart(2, '0');
+        var mm = String(dt.getMonth() + 1).padStart(2, '0');
+        var yyyy = dt.getFullYear();
+        var hh = String(dt.getHours()).padStart(2, '0');
+        var ii = String(dt.getMinutes()).padStart(2, '0');
+        return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + ii + ' WIB';
+    }
+
+    function formatTimeOnlyWib(dt) {
+        if (!dt || isNaN(dt.getTime())) return '-';
+        var hh = String(dt.getHours()).padStart(2, '0');
+        var ii = String(dt.getMinutes()).padStart(2, '0');
+        return hh + ':' + ii + ' WIB';
+    }
+
+    function formatDurationHuman(totalMinutes) {
+        var mins = Math.max(0, Math.round(totalMinutes || 0));
+        var h = Math.floor(mins / 60);
+        var m = mins % 60;
+        if (h > 0 && m > 0) return h + 'j ' + m + 'm';
+        if (h > 0) return h + ' jam';
+        return m + ' menit';
+    }
+
+    function resetBatchTimeReference() {
+        batchScanToken++;
+        batchTimeScanState = {
+            scanning: false,
+            total: 0,
+            exifCount: 0,
+            earliest: null,
+            latest: null,
+            anchorTimestamp: null,
+            durationMinutes: 0,
+            isZip: false
+        };
+        $('#batchTimeReferenceBox').addClass('d-none');
+        $('#refEarliestTime, #refLatestTime, #refResultRangePreview').text('-');
+        $('#refEarliestFile, #refLatestFile').text('');
+    }
+
+    function scanBatchTimeReference(files, isZipUpload) {
+        var token = ++batchScanToken;
+        if (!files || files.length === 0) {
+            resetBatchTimeReference();
+            return;
+        }
+
+        batchTimeScanState = {
+            scanning: true,
+            total: files.length,
+            exifCount: 0,
+            earliest: null,
+            latest: null,
+            anchorTimestamp: null,
+            durationMinutes: 0,
+            isZip: !!isZipUpload
+        };
+
+        $('#batchTimeReferenceBox').removeClass('d-none');
+        $('#refScanStatusBadge').removeClass('badge-success badge-warning badge-secondary').addClass('badge-info')
+            .html('<i class="fas fa-spinner fa-spin mr-1"></i> Memindai EXIF...');
+        $('#refEarliestTime').text('Memindai...');
+        $('#refLatestTime').text('Memindai...');
+        $('#refEarliestFile, #refLatestFile').text('');
+        $('#refResultRangePreview').text('Menghitung...');
+
+        // Kasus Arsip ZIP
+        if (isZipUpload && files.length === 1 && files[0].name.toLowerCase().endsWith('.zip')) {
+            var zipFile = files[0];
+            if (typeof JSZip === 'undefined' || zipFile.size > 40 * 1024 * 1024) {
+                batchTimeScanState.scanning = false;
+                $('#refScanStatusBadge').removeClass('badge-info').addClass('badge-secondary').text('ZIP Besar (Dipindai di Server)');
+                $('#refEarliestTime').text('Otomatis di Server');
+                $('#refLatestTime').text('Otomatis di Server');
+                $('#refEarliestFile').text('Arsip ' + zipFile.name);
+                $('#refLatestFile').text('Urut EXIF Awal → Akhir');
+                updateBatchTimeRangePreview();
+                return;
+            }
+
+            JSZip.loadAsync(zipFile).then(function(zip) {
+                if (token !== batchScanToken) return;
+                var imgEntries = [];
+                zip.forEach(function(relPath, entry) {
+                    if (entry.dir) return;
+                    if (relPath.indexOf('__MACOSX') !== -1 || entry.name.indexOf('._') === 0) return;
+                    if (/\.(jpe?g|png|webp|heic|heif)$/i.test(entry.name)) {
+                        imgEntries.push(entry);
+                    }
+                });
+                if (imgEntries.length === 0) {
+                    batchTimeScanState.scanning = false;
+                    $('#refScanStatusBadge').removeClass('badge-info').addClass('badge-warning').text('Tidak ada foto di ZIP');
+                    updateBatchTimeRangePreview();
+                    return;
+                }
+                batchTimeScanState.total = imgEntries.length;
+
+                var scannedEntries = [];
+                var idx = 0;
+                var concurrency = 6;
+                function nextZipBatch() {
+                    var chunk = imgEntries.slice(idx, idx + concurrency);
+                    idx += concurrency;
+                    if (chunk.length === 0) return Promise.resolve();
+                    return Promise.all(chunk.map(function(entry) {
+                        return entry.async('arraybuffer').then(function(buf) {
+                            if (typeof exifr === 'undefined') {
+                                return { name: entry.name.split('/').pop(), dt: entry.date || new Date(), hasExif: false };
+                            }
+                            return exifr.parse(buf, { tiff: true, exif: true, gps: false, pick: ['DateTimeOriginal', 'CreateDate', 'ModifyDate'] })
+                                .then(function(ex) {
+                                    var dtO = ex && (ex.DateTimeOriginal || ex.CreateDate || ex.ModifyDate);
+                                    var d = dtO ? ((dtO instanceof Date) ? dtO : new Date(dtO)) : null;
+                                    if (d && !isNaN(d.getTime())) {
+                                        return { name: entry.name.split('/').pop(), dt: d, hasExif: true };
+                                    }
+                                    return { name: entry.name.split('/').pop(), dt: entry.date || new Date(), hasExif: false };
+                                }).catch(function() {
+                                    return { name: entry.name.split('/').pop(), dt: entry.date || new Date(), hasExif: false };
+                                });
+                        }).catch(function() {
+                            return { name: entry.name.split('/').pop(), dt: entry.date || new Date(), hasExif: false };
+                        });
+                    })).then(function(resList) {
+                        scannedEntries = scannedEntries.concat(resList);
+                        return nextZipBatch();
+                    });
+                }
+
+                nextZipBatch().then(function() {
+                    if (token !== batchScanToken) return;
+                    finalizeBatchTimeScan(scannedEntries);
+                });
+            }).catch(function() {
+                if (token !== batchScanToken) return;
+                batchTimeScanState.scanning = false;
+                $('#refScanStatusBadge').removeClass('badge-info').addClass('badge-secondary').text('Dipindai di Server');
+                updateBatchTimeRangePreview();
+            });
+            return;
+        }
+
+        // Kasus Foto Satuan / Multi-Foto / Folder
+        var scannedItems = [];
+        var cursor = 0;
+        var batchConcurrency = 8;
+
+        function nextFileBatch() {
+            var slice = files.slice(cursor, cursor + batchConcurrency);
+            cursor += batchConcurrency;
+            if (slice.length === 0) return Promise.resolve();
+
+            return Promise.all(slice.map(function(f) {
+                // Jika EXIF sudah disimpan (misal dari HEIC pra-konversi)
+                if (f.__hasExifTime && f.__exifDateObj instanceof Date && !isNaN(f.__exifDateObj.getTime())) {
+                    return Promise.resolve({ name: f.name, dt: f.__exifDateObj, hasExif: true, fileRef: f });
+                }
+                if (typeof exifr === 'undefined') {
+                    var fb = f.lastModified ? new Date(f.lastModified) : new Date();
+                    f.__exifTimestamp = Math.floor(fb.getTime() / 1000);
+                    f.__hasExifTime = false;
+                    f.__exifDateObj = fb;
+                    return Promise.resolve({ name: f.name, dt: fb, hasExif: false, fileRef: f });
+                }
+                return exifr.parse(f, {
+                    tiff: true,
+                    exif: true,
+                    gps: false,
+                    pick: ['DateTimeOriginal', 'CreateDate', 'ModifyDate']
+                }).then(function(ex) {
+                    var dtO = ex && (ex.DateTimeOriginal || ex.CreateDate || ex.ModifyDate);
+                    var d = dtO ? ((dtO instanceof Date) ? dtO : new Date(dtO)) : null;
+                    if (d && !isNaN(d.getTime())) {
+                        f.__exifTimestamp = Math.floor(d.getTime() / 1000);
+                        f.__hasExifTime = true;
+                        f.__exifDateObj = d;
+                        return { name: f.name, dt: d, hasExif: true, fileRef: f };
+                    }
+                    var fb = f.lastModified ? new Date(f.lastModified) : new Date();
+                    f.__exifTimestamp = Math.floor(fb.getTime() / 1000);
+                    f.__hasExifTime = false;
+                    f.__exifDateObj = fb;
+                    return { name: f.name, dt: fb, hasExif: false, fileRef: f };
+                }).catch(function() {
+                    var fb = f.lastModified ? new Date(f.lastModified) : new Date();
+                    f.__exifTimestamp = Math.floor(fb.getTime() / 1000);
+                    f.__hasExifTime = false;
+                    f.__exifDateObj = fb;
+                    return { name: f.name, dt: fb, hasExif: false, fileRef: f };
+                });
+            })).then(function(resList) {
+                scannedItems = scannedItems.concat(resList);
+                return nextFileBatch();
+            });
+        }
+
+        nextFileBatch().then(function() {
+            if (token !== batchScanToken) return;
+            finalizeBatchTimeScan(scannedItems);
+        });
+    }
+
+    function finalizeBatchTimeScan(items) {
+        var total = items.length;
+        var exifItems = items.filter(function(it) { return it.hasExif; });
+        var sourcePool = exifItems.length > 0 ? exifItems : items;
+
+        var earliest = null;
+        var latest = null;
+        sourcePool.forEach(function(it) {
+            if (!earliest || it.dt.getTime() < earliest.dt.getTime()) earliest = it;
+            if (!latest || it.dt.getTime() > latest.dt.getTime()) latest = it;
+        });
+
+        var durationMin = (earliest && latest)
+            ? Math.max(0, Math.round((latest.dt.getTime() - earliest.dt.getTime()) / 60000))
+            : 0;
+
+        batchTimeScanState.scanning = false;
+        batchTimeScanState.total = total;
+        batchTimeScanState.exifCount = exifItems.length;
+        batchTimeScanState.earliest = earliest;
+        batchTimeScanState.latest = latest;
+        batchTimeScanState.anchorTimestamp = earliest ? Math.floor(earliest.dt.getTime() / 1000) : null;
+        batchTimeScanState.durationMinutes = durationMin;
+
+        if (earliest) {
+            $('#refEarliestTime').text(formatDateIndoShort(earliest.dt));
+            $('#refEarliestFile').text(earliest.name + (earliest.hasExif ? '' : ' (filemtime)'));
+        }
+        if (latest) {
+            $('#refLatestTime').text(formatDateIndoShort(latest.dt));
+            $('#refLatestFile').text(latest.name + (latest.hasExif ? '' : ' (filemtime)'));
+        }
+
+        var badgeText = exifItems.length + '/' + total + ' EXIF';
+        if (total > 1) {
+            badgeText += ' • Rentang ' + formatDurationHuman(durationMin);
+        }
+        $('#refScanStatusBadge')
+            .removeClass('badge-info badge-warning badge-secondary badge-success')
+            .addClass(exifItems.length > 0 ? 'badge-success' : 'badge-warning')
+            .text(badgeText);
+
+        // Jika foto paling awal punya EXIF dan user masih di mode default EXIF, jadikan acuan default jam awal
+        if (earliest && earliest.hasExif) {
+            var d = earliest.dt;
+            var eDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            var eTime = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            lastExifDate = eDate;
+            lastExifTime = eTime;
+            if ($('#useExifDate').is(':checked')) {
+                baseDate = eDate;
+                $('#manualDate').val(eDate);
+            }
+            if ($('#useExifTime').is(':checked')) {
+                baseTime = eTime;
+                $('#manualTime').val(eTime);
+            }
+        }
+
+        updateBatchTimeRangePreview();
+        updateLiveSimulator();
+        updateExifSummaryDisplay();
+    }
+
+    function updateBatchTimeRangePreview() {
+        if ($('#batchTimeReferenceBox').hasClass('d-none')) return;
+
+        var total = batchTimeScanState.total || selectedFiles.length || 0;
+        var h = parseInt($('#offsetHours').val(), 10) || 0;
+        var m = parseInt($('#offsetMinutes').val(), 10) || 0;
+        var offsetMs = ((h * 60) + m) * 60000;
+
+        var isDateExif = $('#useExifDate').is(':checked');
+        var isTimeExif = $('#useExifTime').is(':checked');
+        var manualDateVal = $('#manualDate').val() || baseDate;
+        var manualTimeVal = $('#manualTime').val() || baseTime;
+        var seqMode = $('input[name="manual_time_mode"]:checked').val() || 'relative';
+        var intervalMode = $('#intervalModeSelect').val() || 'fixed';
+        var intervalMinVal = Math.max(1, parseInt($('#intervalMinutes').val(), 10) || 2);
+        var randMin = Math.max(1, parseInt($('#intervalMin').val(), 10) || 1);
+        var randMax = Math.max(randMin, parseInt($('#intervalMax').val(), 10) || 3);
+
+        var earliestDt = batchTimeScanState.earliest ? new Date(batchTimeScanState.earliest.dt.getTime()) : null;
+        var latestDt = batchTimeScanState.latest ? new Date(batchTimeScanState.latest.dt.getTime()) : null;
+
+        function buildDateFromParts(dStr, tStr) {
+            var dt = new Date(dStr + 'T' + (tStr && tStr.length === 5 ? tStr + ':00' : (tStr || '08:00:00')));
+            return isNaN(dt.getTime()) ? new Date() : dt;
+        }
+
+        var estStart = null;
+        var estEnd = null;
+        var isRangeEstimate = false;
+
+        if (isTimeExif) {
+            if (earliestDt && latestDt) {
+                estStart = new Date(earliestDt.getTime());
+                estEnd = new Date(latestDt.getTime());
+                if (!isDateExif && manualDateVal) {
+                    var p = manualDateVal.split('-');
+                    if (p.length === 3) {
+                        estStart.setFullYear(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+                        estEnd.setFullYear(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+                    }
+                }
+                estStart = new Date(estStart.getTime() + offsetMs);
+                estEnd = new Date(estEnd.getTime() + offsetMs);
+            }
+        } else {
+            // Jam manual aktif
+            var anchorDateStr = (!isDateExif && manualDateVal)
+                ? manualDateVal
+                : (earliestDt
+                    ? (earliestDt.getFullYear() + '-' + String(earliestDt.getMonth() + 1).padStart(2, '0') + '-' + String(earliestDt.getDate()).padStart(2, '0'))
+                    : manualDateVal);
+            estStart = new Date(buildDateFromParts(anchorDateStr, manualTimeVal).getTime() + offsetMs);
+
+            if (total <= 1 || seqMode === 'fixed') {
+                estEnd = new Date(estStart.getTime());
+            } else if (seqMode === 'relative') {
+                var spanMs = (earliestDt && latestDt) ? Math.max(0, latestDt.getTime() - earliestDt.getTime()) : 0;
+                if (spanMs === 0 && total > 1 && batchTimeScanState.exifCount === 0) {
+                    spanMs = (total - 1) * intervalMinVal * 60000;
+                }
+                estEnd = new Date(estStart.getTime() + spanMs);
+            } else if (seqMode === 'interval') {
+                if (intervalMode === 'random') {
+                    var avgStep = (randMin + randMax) / 2;
+                    estEnd = new Date(estStart.getTime() + Math.round((total - 1) * avgStep) * 60000);
+                    isRangeEstimate = true;
+                } else {
+                    estEnd = new Date(estStart.getTime() + ((total - 1) * intervalMinVal * 60000));
+                }
+            }
+        }
+
+        if (!estStart) {
+            $('#refResultRangePreview').text('Dihitung otomatis di server');
+            return;
+        }
+
+        if (!estEnd || total <= 1 || estStart.getTime() === estEnd.getTime()) {
+            $('#refResultRangePreview').text(formatDateIndoShort(estStart));
+            return;
+        }
+
+        var sameDay = (
+            estStart.getFullYear() === estEnd.getFullYear() &&
+            estStart.getMonth() === estEnd.getMonth() &&
+            estStart.getDate() === estEnd.getDate()
+        );
+
+        var prefix = isRangeEstimate ? '~' : '';
+        if (sameDay) {
+            $('#refResultRangePreview').html(
+                formatDateIndoShort(estStart) + ' &rarr; ' + prefix + formatTimeOnlyWib(estEnd)
+            );
+        } else {
+            $('#refResultRangePreview').html(
+                formatDateIndoShort(estStart) + ' &rarr; ' + prefix + formatDateIndoShort(estEnd) +
+                ' <span class="badge badge-warning text-dark ml-1">+Hari</span>'
+            );
+        }
+    }
+
+    function prepareSubmissionFilesAndSequence(rawFiles) {
+        var isTimeExif = $('#useExifTime').is(':checked');
+        var seqMode = $('input[name="manual_time_mode"]:checked').val() || 'relative';
+        var intervalMode = $('#intervalModeSelect').val() || 'fixed';
+        var intervalMinutes = Math.max(1, Math.min(180, parseInt($('#intervalMinutes').val(), 10) || 2));
+        var intervalMin = Math.max(1, Math.min(120, parseInt($('#intervalMin').val(), 10) || 1));
+        var intervalMax = Math.max(intervalMin, Math.min(180, parseInt($('#intervalMax').val(), 10) || 3));
+
+        var ordered = rawFiles.slice();
+        var shouldSort = (!isTimeExif && (seqMode === 'relative' || seqMode === 'interval') && ordered.length > 1);
+
+        if (shouldSort) {
+            ordered.sort(function(a, b) {
+                var aHas = !!a.__hasExifTime;
+                var bHas = !!b.__hasExifTime;
+                var aTs = typeof a.__exifTimestamp === 'number' ? a.__exifTimestamp : 0;
+                var bTs = typeof b.__exifTimestamp === 'number' ? b.__exifTimestamp : 0;
+
+                if (aHas && bHas && aTs !== bTs) {
+                    return aTs - bTs;
+                }
+                if (aHas !== bHas) {
+                    return aHas ? -1 : 1;
+                }
+                return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' });
+            });
+        }
+
+        // Hitung jeda kumulatif per foto (detik) agar konsisten lintas chunk
+        var offsets = [];
+        var runningSec = 0;
+        for (var i = 0; i < ordered.length; i++) {
+            if (i === 0) {
+                offsets.push(0);
+            } else {
+                var stepMin = intervalMinutes;
+                if (seqMode === 'interval' && intervalMode === 'random') {
+                    stepMin = Math.floor(Math.random() * (intervalMax - intervalMin + 1)) + intervalMin;
+                }
+                runningSec += (stepMin * 60);
+                offsets.push(runningSec);
+            }
+        }
+
+        return {
+            files: ordered,
+            offsets: offsets,
+            manualTimeMode: seqMode,
+            intervalMode: intervalMode,
+            intervalMinutes: intervalMinutes,
+            intervalMin: intervalMin,
+            intervalMax: intervalMax,
+            anchorTimestamp: batchTimeScanState.anchorTimestamp || ''
+        };
     }
 
     function extractExifPreview(file) {
@@ -1896,6 +2456,7 @@ $(function() {
         updateOffsetBadge(val, 0);
         updateLiveSimulator();
         updateExifSummaryDisplay();
+        updateBatchTimeRangePreview();
     });
 
     $('#offsetHours, #offsetMinutes').on('input change', function() {
@@ -1904,6 +2465,40 @@ $(function() {
         updateOffsetBadge(h, m);
         updateLiveSimulator();
         updateExifSummaryDisplay();
+        updateBatchTimeRangePreview();
+    });
+
+    // Pengaturan mode urutan jam manual (relative / interval / fixed)
+    $('input[name="manual_time_mode"]').on('change', function() {
+        var mode = $(this).val();
+        if (mode === 'interval') {
+            $('#intervalSettingsSubBox').removeClass('d-none').slideDown(120);
+        } else {
+            $('#intervalSettingsSubBox').slideUp(120);
+        }
+        updateDateTimeStatusText();
+        updateBatchTimeRangePreview();
+        updateSummaryCard();
+    });
+
+    $('#intervalModeSelect').on('change', function() {
+        var iMode = $(this).val();
+        if (iMode === 'random') {
+            $('#intervalFixedGroup').addClass('d-none');
+            $('#intervalRandomGroup').removeClass('d-none');
+        } else {
+            $('#intervalRandomGroup').addClass('d-none');
+            $('#intervalFixedGroup').removeClass('d-none');
+        }
+        updateDateTimeStatusText();
+        updateBatchTimeRangePreview();
+        updateSummaryCard();
+    });
+
+    $('#intervalMinutes, #intervalMin, #intervalMax').on('input change', function() {
+        updateDateTimeStatusText();
+        updateBatchTimeRangePreview();
+        updateSummaryCard();
     });
 
     function updateOffsetBadge(h, m) {
@@ -2042,6 +2637,36 @@ $(function() {
         var isTimeExif = $('#useExifTime').is(':checked');
         var dVal = $('#manualDate').val() || '';
         var tVal = $('#manualTime').val() || '';
+        var seqMode = $('input[name="manual_time_mode"]:checked').val() || 'relative';
+        var intervalMode = $('#intervalModeSelect').val() || 'fixed';
+        var intervalMinVal = Math.max(1, parseInt($('#intervalMinutes').val(), 10) || 2);
+        var randMin = Math.max(1, parseInt($('#intervalMin').val(), 10) || 1);
+        var randMax = Math.max(randMin, parseInt($('#intervalMax').val(), 10) || 3);
+
+        // Tampilkan pengaturan urutan jam manual hanya saat Jam EXIF dimatikan
+        if (!isTimeExif) {
+            $('#manualTimeSequenceBox').removeClass('d-none');
+            if (seqMode === 'interval') {
+                $('#intervalSettingsSubBox').removeClass('d-none').show();
+            } else {
+                $('#intervalSettingsSubBox').hide();
+            }
+        } else {
+            $('#manualTimeSequenceBox').addClass('d-none');
+        }
+
+        var seqDesc = '';
+        if (!isTimeExif) {
+            if (seqMode === 'relative') {
+                seqDesc = ' (berurutan mengikuti jeda EXIF asli)';
+            } else if (seqMode === 'interval') {
+                seqDesc = intervalMode === 'random'
+                    ? ' (berurutan acak +' + randMin + '–' + randMax + ' mnt/foto)'
+                    : ' (berurutan tetap +' + intervalMinVal + ' mnt/foto)';
+            } else {
+                seqDesc = ' (jam sama semua)';
+            }
+        }
 
         var $box = $('#dateTimeModeStatus');
         var $txt = $('#dateTimeModeStatusText');
@@ -2058,15 +2683,17 @@ $(function() {
             $('#labelUseExifTime').text('Gunakan Jam EXIF').removeClass('text-warning text-danger').addClass('text-muted');
         } else if (isDateExif && !isTimeExif) {
             $box.removeClass('alert-light alert-primary alert-danger').addClass('alert-warning');
-            $txt.html('<i class="fas fa-clock text-warning mr-1"></i> <strong>Ganti Jam Saja:</strong> Semua foto diubah ke jam <strong>' + (tVal || 'manual') + ' WIB</strong>, tanggal tetap mempertahankan tanggal asli kamera per foto.');
+            $txt.html('<i class="fas fa-clock text-warning mr-1"></i> <strong>Ganti Jam Saja:</strong> Mulai dari jam <strong>' + (tVal || 'manual') + ' WIB</strong>' + seqDesc + ', tanggal mempertahankan EXIF.');
             $('#labelUseExifDate').text('Gunakan Tanggal EXIF').removeClass('text-primary text-danger').addClass('text-muted');
             $('#labelUseExifTime').text('Jam Manual').removeClass('text-muted text-danger').addClass('text-warning font-weight-bold');
         } else {
             $box.removeClass('alert-light alert-primary alert-warning').addClass('alert-danger');
-            $txt.html('<i class="fas fa-edit text-danger mr-1"></i> <strong>Ganti Tanggal &amp; Jam:</strong> Semua foto disetel manual ke tanggal <strong>' + (dVal || 'manual') + '</strong> jam <strong>' + (tVal || 'manual') + '</strong>.');
+            $txt.html('<i class="fas fa-edit text-danger mr-1"></i> <strong>Ganti Tanggal &amp; Jam:</strong> Mulai tanggal <strong>' + (dVal || 'manual') + '</strong> jam <strong>' + (tVal || 'manual') + ' WIB</strong>' + seqDesc + '.');
             $('#labelUseExifDate').text('Tanggal Manual').removeClass('text-muted text-primary').addClass('text-danger font-weight-bold');
             $('#labelUseExifTime').text('Jam Manual').removeClass('text-muted text-warning').addClass('text-danger font-weight-bold');
         }
+
+        updateBatchTimeRangePreview();
     }
 
     $('#lokasi, #koordinat, #catatan, #useExifLocation, #updateExif').on('input change', function() {
@@ -2079,6 +2706,8 @@ $(function() {
     var monthsIndo = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     function updateLiveSimulator() {
+        var h = parseInt($('#offsetHours').val(), 10) || 0;
+        var m = parseInt($('#offsetMinutes').val(), 10) || 0;
         var isDateExif = $('#useExifDate').is(':checked') && lastExifDate;
         var isTimeExif = $('#useExifTime').is(':checked') && lastExifTime;
 
@@ -2234,15 +2863,19 @@ $(function() {
         var sz = $('input[name="watermark_size"]:checked').val() || 'medium';
         $('#summarySize').text(sizeLabels[sz] || sz);
         var total = selectedFiles.length;
+        var h = parseInt($('#offsetHours').val(), 10) || 0;
+        var m = parseInt($('#offsetMinutes').val(), 10) || 0;
         var isDateExif = $('#useExifDate').is(':checked');
         var isTimeExif = $('#useExifTime').is(':checked');
+        var seqMode = $('input[name="manual_time_mode"]:checked').val() || 'relative';
+        var seqLabel = seqMode === 'relative' ? 'Berurutan EXIF' : (seqMode === 'interval' ? 'Berurutan Interval' : 'Jam Sama');
         var summaryWaktu = 'EXIF Kamera Asli';
         if (!isDateExif && isTimeExif) {
             summaryWaktu = 'Ganti Tanggal Saja (' + ($('#manualDate').val() || '') + ')';
         } else if (isDateExif && !isTimeExif) {
-            summaryWaktu = 'Ganti Jam Saja (' + ($('#manualTime').val() || '') + ')';
+            summaryWaktu = 'Jam Manual ' + ($('#manualTime').val() || '') + ' (' + seqLabel + ')';
         } else if (!isDateExif && !isTimeExif) {
-            summaryWaktu = 'Tanggal & Jam Manual';
+            summaryWaktu = 'Tanggal & Jam Manual (' + seqLabel + ')';
         }
         $('#summaryWaktuMode').text(summaryWaktu);
 
@@ -2346,24 +2979,29 @@ $(function() {
         });
 
         var isZip = (selectedFiles.length === 1 && selectedFiles[0].name.toLowerCase().endsWith('.zip'));
+        var prep = prepareSubmissionFilesAndSequence(selectedFiles);
 
         // Jika jumlah foto > 5 dan bukan zip, jalankan pemrosesan bertahap / parsial secara otomatis (5 foto per tahap)
-        if (selectedFiles.length > 5 && !isZip) {
-            executeUploadChunked(selectedFiles, 5);
+        if (prep.files.length > 5 && !isZip) {
+            executeUploadChunked(prep.files, 5, prep);
             return;
         }
 
         if (isZip) {
-            formData.append('zip_file', selectedFiles[0]);
-        } else if (selectedFiles.length === 1) {
-            formData.append('foto', selectedFiles[0]);
-            var singleRel = selectedFiles[0].customRelativePath || selectedFiles[0].webkitRelativePath || selectedFiles[0].name;
+            formData.append('zip_file', prep.files[0]);
+        } else if (prep.files.length === 1) {
+            formData.append('foto', prep.files[0]);
+            var singleRel = prep.files[0].customRelativePath || prep.files[0].webkitRelativePath || prep.files[0].name;
             formData.append('foto_path', singleRel);
+            formData.append('photo_sequence_indices[]', '0');
+            formData.append('photo_sequence_offsets[]', '0');
         } else {
-            for (var i = 0; i < selectedFiles.length; i++) {
-                formData.append('fotos[]', selectedFiles[i]);
-                var multiRel = selectedFiles[i].customRelativePath || selectedFiles[i].webkitRelativePath || selectedFiles[i].name;
+            for (var i = 0; i < prep.files.length; i++) {
+                formData.append('fotos[]', prep.files[i]);
+                var multiRel = prep.files[i].customRelativePath || prep.files[i].webkitRelativePath || prep.files[i].name;
                 formData.append('foto_paths[]', multiRel);
+                formData.append('photo_sequence_indices[]', String(i));
+                formData.append('photo_sequence_offsets[]', String(prep.offsets[i] || 0));
             }
         }
 
@@ -2381,6 +3019,14 @@ $(function() {
         formData.append('offset_minutes', $('#offsetMinutes').val() || '0');
         formData.append('manual_date', $('#manualDate').val() || '');
         formData.append('manual_time', $('#manualTime').val() || '');
+        formData.append('manual_time_mode', prep.manualTimeMode);
+        formData.append('interval_mode', prep.intervalMode);
+        formData.append('interval_minutes', String(prep.intervalMinutes));
+        formData.append('interval_min', String(prep.intervalMin));
+        formData.append('interval_max', String(prep.intervalMax));
+        if (prep.anchorTimestamp) {
+            formData.append('anchor_exif_timestamp', String(prep.anchorTimestamp));
+        }
         formData.append('lokasi', $('#lokasi').val() || '');
         formData.append('koordinat', $('#koordinat').val() || '');
         formData.append('catatan', $('#catatan').val() || '');
@@ -2624,8 +3270,9 @@ $(function() {
      * Memproses foto secara bertahap / parsial (Chunked Upload).
      * Mencegah timeout, memory limit, dan connection reset saat memproses puluhan/ratusan foto.
      */
-    function executeUploadChunked(files, chunkSize) {
+    function executeUploadChunked(files, chunkSize, prepMeta) {
         chunkSize = chunkSize || 5;
+        var prep = prepMeta || prepareSubmissionFilesAndSequence(files);
         var totalFiles = files.length;
         var totalChunks = Math.ceil(totalFiles / chunkSize);
         var batchId = 'bm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
@@ -2692,6 +3339,14 @@ $(function() {
             chunkFormData.append('offset_minutes', $('#offsetMinutes').val() || '0');
             chunkFormData.append('manual_date', $('#manualDate').val() || '');
             chunkFormData.append('manual_time', $('#manualTime').val() || '');
+            chunkFormData.append('manual_time_mode', prep.manualTimeMode);
+            chunkFormData.append('interval_mode', prep.intervalMode);
+            chunkFormData.append('interval_minutes', String(prep.intervalMinutes));
+            chunkFormData.append('interval_min', String(prep.intervalMin));
+            chunkFormData.append('interval_max', String(prep.intervalMax));
+            if (prep.anchorTimestamp) {
+                chunkFormData.append('anchor_exif_timestamp', String(prep.anchorTimestamp));
+            }
             chunkFormData.append('lokasi', $('#lokasi').val() || '');
             chunkFormData.append('koordinat', $('#koordinat').val() || '');
             chunkFormData.append('catatan', $('#catatan').val() || '');
@@ -2706,9 +3361,12 @@ $(function() {
 
             // Append chunk files
             for (var i = 0; i < chunkSlice.length; i++) {
+                var globalIdx = startIdx + i;
                 chunkFormData.append('fotos[]', chunkSlice[i]);
                 var rel = chunkSlice[i].customRelativePath || chunkSlice[i].webkitRelativePath || chunkSlice[i].name;
                 chunkFormData.append('foto_paths[]', rel);
+                chunkFormData.append('photo_sequence_indices[]', String(globalIdx));
+                chunkFormData.append('photo_sequence_offsets[]', String(prep.offsets[globalIdx] || 0));
             }
 
             // CSRF
@@ -3035,6 +3693,15 @@ $(function() {
         currentZipDownloadUrl = null;
         $('#useExifDate').prop('checked', true);
         $('#useExifTime').prop('checked', true);
+        $('#seqModeRelative').prop('checked', true);
+        $('#intervalModeSelect').val('fixed');
+        $('#intervalMinutes').val('2');
+        $('#intervalMin').val('1');
+        $('#intervalMax').val('3');
+        $('#intervalRandomGroup').addClass('d-none');
+        $('#intervalFixedGroup').removeClass('d-none');
+        $('#manualTimeSequenceBox').addClass('d-none');
+        resetBatchTimeReference();
         $('#btnRestoreDateExif').addClass('d-none').hide();
         $('#btnRestoreTimeExif').addClass('d-none').hide();
         $('#btnTimeFromExif').addClass('d-none').hide();

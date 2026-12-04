@@ -517,15 +517,36 @@ class TimeMarkWatermarkService
         $width = imagesx($sourceImage);
         $height = imagesy($sourceImage);
 
-        // 2. Tentukan Tanggal & Jam dengan dukungan EXIF dan Offset
+        // 2. Tentukan Tanggal & Jam dengan dukungan EXIF, Offset, dan Mode Berurutan
         $useExifDate = (bool) ($options['use_exif_date'] ?? ($options['use_exif_time'] ?? true));
         $useExifTime = (bool) ($options['use_exif_time'] ?? true);
         $offsetHours = (int) ($options['offset_hours'] ?? 0);
         $offsetMinutes = (int) ($options['offset_minutes'] ?? 0);
         $manualDate = trim((string) ($options['manual_date'] ?? ''));
         $manualTime = trim((string) ($options['manual_time'] ?? ''));
+        $sequenceOptions = [
+            'manual_time_mode'            => (string) ($options['manual_time_mode'] ?? 'fixed'),
+            'sequence_index'              => (int) ($options['sequence_index'] ?? 0),
+            'anchor_exif_timestamp'       => isset($options['anchor_exif_timestamp']) && $options['anchor_exif_timestamp'] !== '' && $options['anchor_exif_timestamp'] !== null
+                ? (int) $options['anchor_exif_timestamp']
+                : null,
+            'interval_minutes'            => max(1, (int) ($options['interval_minutes'] ?? 2)),
+            'cumulative_interval_seconds' => isset($options['cumulative_interval_seconds']) && $options['cumulative_interval_seconds'] !== '' && $options['cumulative_interval_seconds'] !== null
+                ? (int) $options['cumulative_interval_seconds']
+                : null,
+        ];
 
-        $dateTimeMeta = $this->resolveDateTime($exifData, $sourcePath, $useExifDate, $useExifTime, $offsetHours, $offsetMinutes, $manualDate, $manualTime);
+        $dateTimeMeta = $this->resolveDateTime(
+            $exifData,
+            $sourcePath,
+            $useExifDate,
+            $useExifTime,
+            $offsetHours,
+            $offsetMinutes,
+            $manualDate,
+            $manualTime,
+            $sequenceOptions
+        );
 
         // 3. Tentukan Koordinat GPS (Prioritas: input user -> EXIF foto)
         $useExifLocation = (bool) ($options['use_exif_location'] ?? true);
@@ -734,7 +755,52 @@ class TimeMarkWatermarkService
     }
 
     /**
-     * Resolusi DateTime dengan kemampuan mengubah tanggal saja, jam saja, atau keduanya secara independen.
+     * Ekstrak timestamp EXIF dari data EXIF atau fallback filemtime untuk pengurutan kronologis batch.
+     *
+     * @param mixed  $exifData
+     * @param string $filePath
+     * @return array{timestamp: int, has_exif: bool, datetime_obj: \DateTime}
+     */
+    public function extractExifTimestamp($exifData, string $filePath): array
+    {
+        $baseDt = null;
+        $hasExif = false;
+
+        if (is_array($exifData)) {
+            $exifDateStr = $exifData['DateTimeOriginal'] ?? $exifData['DateTimeDigitized'] ?? $exifData['DateTime'] ?? null;
+            if (is_string($exifDateStr) && trim($exifDateStr) !== '') {
+                $formatted = preg_replace('/^(\d{4}):(\d{2}):(\d{2})/', '$1-$2-$3', trim($exifDateStr));
+                try {
+                    $baseDt = new \DateTime($formatted);
+                    $hasExif = true;
+                } catch (\Throwable $e) {
+                    $baseDt = null;
+                }
+            }
+        }
+
+        if ($baseDt === null && is_file($filePath)) {
+            $mtime = @filemtime($filePath);
+            if ($mtime !== false && $mtime > 0) {
+                $baseDt = new \DateTime();
+                $baseDt->setTimestamp($mtime);
+            }
+        }
+
+        if ($baseDt === null) {
+            $baseDt = new \DateTime();
+        }
+
+        return [
+            'timestamp'    => $baseDt->getTimestamp(),
+            'has_exif'     => $hasExif,
+            'datetime_obj' => $baseDt,
+        ];
+    }
+
+    /**
+     * Resolusi DateTime dengan kemampuan mengubah tanggal saja, jam saja, keduanya secara independen,
+     * serta dukungan jam manual berurutan (geser relatif EXIF atau interval tetap/acak).
      */
     public function resolveDateTime(
         $exifData,
@@ -744,7 +810,8 @@ class TimeMarkWatermarkService
         $offsetHours = 0,
         $offsetMinutes = 0,
         string $manualDate = '',
-        string $manualTime = ''
+        string $manualTime = '',
+        array $sequenceOptions = []
     ): array {
         // Deteksi kompatibilitas pemanggilan argumen lama
         if (is_int($useExifTime) && is_int($offsetHours)) {
@@ -764,55 +831,86 @@ class TimeMarkWatermarkService
         }
 
         // 1. Ekstrak DateTime dasar dari EXIF kamera jika tersedia
-        $baseDt = null;
-        if (is_array($exifData)) {
-            $exifDateStr = $exifData['DateTimeOriginal'] ?? $exifData['DateTimeDigitized'] ?? $exifData['DateTime'] ?? null;
-            if (is_string($exifDateStr) && trim($exifDateStr) !== '') {
-                // Format standar EXIF: "YYYY:MM:DD HH:MM:SS"
-                $formatted = preg_replace('/^(\d{4}):(\d{2}):(\d{2})/', '$1-$2-$3', trim($exifDateStr));
-                try {
-                    $baseDt = new \DateTime($formatted);
-                } catch (\Throwable $e) {
-                    $baseDt = null;
+        $extracted = $this->extractExifTimestamp($exifData, $filePath);
+        $baseDt = $extracted['datetime_obj'];
+        $hasExifTime = $extracted['has_exif'];
+
+        $manualTimeMode = strtolower(trim((string) ($sequenceOptions['manual_time_mode'] ?? 'fixed')));
+        if (! in_array($manualTimeMode, ['relative', 'interval', 'fixed'], true)) {
+            $manualTimeMode = 'fixed';
+        }
+        $sequenceIndex = max(0, (int) ($sequenceOptions['sequence_index'] ?? 0));
+        $anchorExifTs = isset($sequenceOptions['anchor_exif_timestamp']) && $sequenceOptions['anchor_exif_timestamp'] !== null
+            ? (int) $sequenceOptions['anchor_exif_timestamp']
+            : null;
+        $intervalMinutes = max(1, (int) ($sequenceOptions['interval_minutes'] ?? 2));
+        $cumulativeSeconds = isset($sequenceOptions['cumulative_interval_seconds']) && $sequenceOptions['cumulative_interval_seconds'] !== null
+            ? (int) $sequenceOptions['cumulative_interval_seconds']
+            : null;
+
+        // 2. Tentukan komponen Tanggal & Jam (termasuk mode jam manual berurutan)
+        if (! $actualUseExifTime && $actualManualTime !== '' && in_array($manualTimeMode, ['relative', 'interval'], true)) {
+            $startTimeStr = (strlen($actualManualTime) === 5) ? ($actualManualTime . ':00') : $actualManualTime;
+
+            if (! $actualUseExifDate && $actualManualDate !== '') {
+                $startDateStr = $actualManualDate;
+            } elseif ($anchorExifTs !== null && $anchorExifTs > 0) {
+                $anchorDt = new \DateTime();
+                $anchorDt->setTimestamp($anchorExifTs);
+                $startDateStr = $anchorDt->format('Y-m-d');
+            } else {
+                $startDateStr = $baseDt->format('Y-m-d');
+            }
+
+            try {
+                $dt = new \DateTime($startDateStr . ' ' . $startTimeStr);
+            } catch (\Throwable $e) {
+                $dt = clone $baseDt;
+            }
+
+            if ($manualTimeMode === 'relative') {
+                if ($hasExifTime && $anchorExifTs !== null && $anchorExifTs > 0) {
+                    $deltaSeconds = $baseDt->getTimestamp() - $anchorExifTs;
+                    if ($deltaSeconds !== 0) {
+                        $dt->modify(($deltaSeconds >= 0 ? '+' : '') . $deltaSeconds . ' seconds');
+                    }
+                } else {
+                    // Fallback untuk foto tanpa EXIF di dalam batch: lanjutkan berurutan agar tidak bertumpuk di jam yang sama
+                    $fallbackSeconds = $cumulativeSeconds !== null
+                        ? $cumulativeSeconds
+                        : ($sequenceIndex * $intervalMinutes * 60);
+                    if ($fallbackSeconds !== 0) {
+                        $dt->modify(($fallbackSeconds >= 0 ? '+' : '') . $fallbackSeconds . ' seconds');
+                    }
+                }
+            } else {
+                // Mode 'interval': tambahkan jeda kumulatif (tetap atau acak) dari jam awal
+                $stepSeconds = $cumulativeSeconds !== null
+                    ? $cumulativeSeconds
+                    : ($sequenceIndex * $intervalMinutes * 60);
+                if ($stepSeconds !== 0) {
+                    $dt->modify(($stepSeconds >= 0 ? '+' : '') . $stepSeconds . ' seconds');
                 }
             }
-        }
-
-        // Fallback jika tidak ada di EXIF: gunakan filemtime atau waktu sekarang
-        if ($baseDt === null && is_file($filePath)) {
-            $mtime = @filemtime($filePath);
-            if ($mtime !== false && $mtime > 0) {
-                $baseDt = new \DateTime();
-                $baseDt->setTimestamp($mtime);
+        } else {
+            // Mode standar (EXIF asli, ganti tanggal saja, atau jam manual identik/statis)
+            if (! $actualUseExifDate && $actualManualDate !== '') {
+                $finalDateStr = $actualManualDate;
+            } else {
+                $finalDateStr = $baseDt->format('Y-m-d');
             }
-        }
-        if ($baseDt === null) {
-            $baseDt = new \DateTime();
-        }
 
-        // 2. Tentukan komponen Tanggal (Date):
-        // Jika useExifDate nonaktif dan user mengisi manualDate, gunakan manualDate!
-        // Jika useExifDate aktif, gunakan tanggal asli dari EXIF ($baseDt).
-        if (! $actualUseExifDate && $actualManualDate !== '') {
-            $finalDateStr = $actualManualDate;
-        } else {
-            $finalDateStr = $baseDt->format('Y-m-d');
-        }
+            if (! $actualUseExifTime && $actualManualTime !== '') {
+                $finalTimeStr = (strlen($actualManualTime) === 5) ? ($actualManualTime . ':00') : $actualManualTime;
+            } else {
+                $finalTimeStr = $baseDt->format('H:i:s');
+            }
 
-        // 3. Tentukan komponen Jam (Time):
-        // Jika useExifTime nonaktif dan user mengisi manualTime, gunakan manualTime!
-        // Jika useExifTime aktif, gunakan jam asli dari EXIF ($baseDt).
-        if (! $actualUseExifTime && $actualManualTime !== '') {
-            $finalTimeStr = (strlen($actualManualTime) === 5) ? ($actualManualTime . ':00') : $actualManualTime;
-        } else {
-            $finalTimeStr = $baseDt->format('H:i:s');
-        }
-
-        // 4. Gabungkan Tanggal & Jam menjadi DateTime
-        try {
-            $dt = new \DateTime($finalDateStr . ' ' . $finalTimeStr);
-        } catch (\Throwable $e) {
-            $dt = clone $baseDt;
+            try {
+                $dt = new \DateTime($finalDateStr . ' ' . $finalTimeStr);
+            } catch (\Throwable $e) {
+                $dt = clone $baseDt;
+            }
         }
 
         // 5. Terapkan Offset Jam & Menit

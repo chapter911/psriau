@@ -1308,6 +1308,23 @@ class Dokumentasi extends BaseController
         $offsetMinutes = (int) ($this->request->getPost('offset_minutes') ?? 0);
         $manualDate = trim((string) $this->request->getPost('manual_date'));
         $manualTime = trim((string) $this->request->getPost('manual_time'));
+        $manualTimeMode = strtolower(trim((string) ($this->request->getPost('manual_time_mode') ?? 'fixed')));
+        if (! in_array($manualTimeMode, ['relative', 'interval', 'fixed'], true)) {
+            $manualTimeMode = 'fixed';
+        }
+        $intervalMode = strtolower(trim((string) ($this->request->getPost('interval_mode') ?? 'fixed')));
+        if (! in_array($intervalMode, ['fixed', 'random'], true)) {
+            $intervalMode = 'fixed';
+        }
+        $intervalMinutes = max(1, min(180, (int) ($this->request->getPost('interval_minutes') ?? 2)));
+        $intervalMin = max(1, min(120, (int) ($this->request->getPost('interval_min') ?? 1)));
+        $intervalMax = max($intervalMin, min(180, (int) ($this->request->getPost('interval_max') ?? 3)));
+        $anchorExifTimestampPost = $this->request->getPost('anchor_exif_timestamp');
+        $anchorExifTimestamp = ($anchorExifTimestampPost !== null && $anchorExifTimestampPost !== '')
+            ? (int) $anchorExifTimestampPost
+            : null;
+        $photoSeqOffsetsPost = (array) ($this->request->getPost('photo_sequence_offsets') ?? []);
+        $photoSeqIndicesPost = (array) ($this->request->getPost('photo_sequence_indices') ?? []);
         $lokasi = trim((string) $this->request->getPost('lokasi'));
         $koordinat = trim((string) $this->request->getPost('koordinat'));
         $catatan = trim((string) $this->request->getPost('catatan'));
@@ -1496,6 +1513,78 @@ class Dokumentasi extends BaseController
                 $clustersSummary = $clusteringResult['clusters'];
             }
 
+            // Jika mode jam manual berurutan aktif (relative / interval) pada batch > 1 foto,
+            // pindai EXIF waktu, urutkan kronologis (EXIF paling awal -> akhir, fallback nama file A-Z),
+            // dan siapkan anchor timestamp serta jeda kumulatif per foto.
+            $sequenceMetaByIndex = [];
+            if (! $useExifTime && in_array($manualTimeMode, ['relative', 'interval'], true) && count($imageFilesToProcess) > 1) {
+                $earliestExifTs = null;
+                $earliestAnyTs = null;
+
+                foreach ($imageFilesToProcess as $k => &$imgItem) {
+                    $exifRaw = $watermarkService->readExifData($imgItem['path']);
+                    $tsInfo = $watermarkService->extractExifTimestamp($exifRaw, $imgItem['path']);
+                    $imgItem['_exif_ts'] = $tsInfo['timestamp'];
+                    $imgItem['_has_exif'] = $tsInfo['has_exif'];
+                    $imgItem['_orig_pos'] = $k;
+
+                    if ($tsInfo['has_exif'] && ($earliestExifTs === null || $tsInfo['timestamp'] < $earliestExifTs)) {
+                        $earliestExifTs = $tsInfo['timestamp'];
+                    }
+                    if ($earliestAnyTs === null || $tsInfo['timestamp'] < $earliestAnyTs) {
+                        $earliestAnyTs = $tsInfo['timestamp'];
+                    }
+                }
+                unset($imgItem);
+
+                // Urutkan: foto ber-EXIF terlebih dahulu berdasarkan waktu EXIF terawal, lalu fallback nama file (A-Z)
+                usort($imageFilesToProcess, static function (array $a, array $b): int {
+                    $aHas = ! empty($a['_has_exif']);
+                    $bHas = ! empty($b['_has_exif']);
+                    if ($aHas && $bHas && $a['_exif_ts'] !== $b['_exif_ts']) {
+                        return $a['_exif_ts'] <=> $b['_exif_ts'];
+                    }
+                    if ($aHas !== $bHas) {
+                        return $aHas ? -1 : 1;
+                    }
+                    $cmp = strnatcasecmp((string) ($a['original_name'] ?? ''), (string) ($b['original_name'] ?? ''));
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    return ($a['_orig_pos'] ?? 0) <=> ($b['_orig_pos'] ?? 0);
+                });
+
+                if ($anchorExifTimestamp === null || $anchorExifTimestamp <= 0) {
+                    $anchorExifTimestamp = $earliestExifTs ?? $earliestAnyTs;
+                }
+
+                // Hitung jeda kumulatif per urutan foto (untuk mode interval atau fallback foto tanpa EXIF)
+                $runningSeconds = 0;
+                foreach ($imageFilesToProcess as $seqIdx => $sortedItem) {
+                    $origPos = (int) ($sortedItem['_orig_pos'] ?? $seqIdx);
+                    if (isset($photoSeqOffsetsPost[$origPos]) && $photoSeqOffsetsPost[$origPos] !== '') {
+                        $cumSec = (int) $photoSeqOffsetsPost[$origPos];
+                    } else {
+                        if ($seqIdx > 0) {
+                            if ($manualTimeMode === 'interval' && $intervalMode === 'random') {
+                                $stepMin = random_int($intervalMin, $intervalMax);
+                            } else {
+                                $stepMin = $intervalMinutes;
+                            }
+                            $runningSeconds += ($stepMin * 60);
+                        }
+                        $cumSec = $runningSeconds;
+                    }
+
+                    $sequenceMetaByIndex[$seqIdx] = [
+                        'sequence_index'              => isset($photoSeqIndicesPost[$origPos]) && $photoSeqIndicesPost[$origPos] !== ''
+                            ? (int) $photoSeqIndicesPost[$origPos]
+                            : $seqIdx,
+                        'cumulative_interval_seconds' => $cumSec,
+                    ];
+                }
+            }
+
             $processedResults = [];
             $totalImages = count($imageFilesToProcess);
             $isBatchMode = ($totalImages > 1 || $isZip || $groupByCoords);
@@ -1555,16 +1644,23 @@ class Dokumentasi extends BaseController
 
                 $needFullUri = (! $isBatchMode && $totalImages === 1);
 
+                $seqMeta = $sequenceMetaByIndex[$index] ?? null;
+
                 $processOptions = [
-                    'template'          => $template,
-                    'watermark_size'    => $watermarkSize,
-                    'logo_path'         => $customLogoPath,
-                    'manual_date'       => $manualDate,
-                    'manual_time'       => $manualTime,
-                    'offset_hours'      => $offsetHours,
-                    'offset_minutes'    => $offsetMinutes,
-                    'use_exif_date'     => $useExifDate,
-                    'use_exif_time'     => $useExifTime,
+                    'template'                    => $template,
+                    'watermark_size'              => $watermarkSize,
+                    'logo_path'                   => $customLogoPath,
+                    'manual_date'                 => $manualDate,
+                    'manual_time'                 => $manualTime,
+                    'manual_time_mode'            => $manualTimeMode,
+                    'sequence_index'              => $seqMeta ? $seqMeta['sequence_index'] : $index,
+                    'anchor_exif_timestamp'       => $anchorExifTimestamp,
+                    'interval_minutes'            => $intervalMinutes,
+                    'cumulative_interval_seconds' => $seqMeta ? $seqMeta['cumulative_interval_seconds'] : null,
+                    'offset_hours'                => $offsetHours,
+                    'offset_minutes'              => $offsetMinutes,
+                    'use_exif_date'               => $useExifDate,
+                    'use_exif_time'               => $useExifTime,
                     'use_exif_location' => $useExifLocation,
                     'update_exif'       => $updateExif,
                     'location'          => $lokasi,
@@ -1828,6 +1924,23 @@ class Dokumentasi extends BaseController
         $offsetMinutes = (int) ($this->request->getPost('offset_minutes') ?? 0);
         $manualDate = trim((string) $this->request->getPost('manual_date'));
         $manualTime = trim((string) $this->request->getPost('manual_time'));
+        $manualTimeMode = strtolower(trim((string) ($this->request->getPost('manual_time_mode') ?? 'fixed')));
+        if (! in_array($manualTimeMode, ['relative', 'interval', 'fixed'], true)) {
+            $manualTimeMode = 'fixed';
+        }
+        $intervalMode = strtolower(trim((string) ($this->request->getPost('interval_mode') ?? 'fixed')));
+        if (! in_array($intervalMode, ['fixed', 'random'], true)) {
+            $intervalMode = 'fixed';
+        }
+        $intervalMinutes = max(1, min(180, (int) ($this->request->getPost('interval_minutes') ?? 2)));
+        $intervalMin = max(1, min(120, (int) ($this->request->getPost('interval_min') ?? 1)));
+        $intervalMax = max($intervalMin, min(180, (int) ($this->request->getPost('interval_max') ?? 3)));
+        $anchorExifTimestampPost = $this->request->getPost('anchor_exif_timestamp');
+        $anchorExifTimestamp = ($anchorExifTimestampPost !== null && $anchorExifTimestampPost !== '')
+            ? (int) $anchorExifTimestampPost
+            : null;
+        $photoSeqOffsetsPost = (array) ($this->request->getPost('photo_sequence_offsets') ?? []);
+        $photoSeqIndicesPost = (array) ($this->request->getPost('photo_sequence_indices') ?? []);
         $lokasi = trim((string) $this->request->getPost('lokasi'));
         $koordinat = trim((string) $this->request->getPost('koordinat'));
         $catatan = trim((string) $this->request->getPost('catatan'));
@@ -1924,6 +2037,7 @@ class Dokumentasi extends BaseController
                             'original_name' => $mFile->getClientName(),
                             'sub_dir'       => $subDir,
                             'relative_path' => $relPath,
+                            'post_idx'      => $fIdx - 1,
                         ];
                     }
                 }
@@ -1967,10 +2081,13 @@ class Dokumentasi extends BaseController
         $watermarkService = new \App\Libraries\TimeMarkWatermarkService();
 
         $chunkProcessedDetails = [];
+        $manifestBaseSeq = count($manifest['items']);
+        $manifestRunningSec = (int) ($manifest['running_seq_seconds'] ?? 0);
 
-        foreach ($filesToProcess as $item) {
+        foreach ($filesToProcess as $localIdx => $item) {
             $sourceImgPath = $item['path'];
             $origName = $item['original_name'];
+            $postIdx = (int) ($item['post_idx'] ?? $localIdx);
             $baseNameWithoutExt = pathinfo($origName, PATHINFO_FILENAME);
             $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
             $targetExt = in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true) ? $ext : 'jpg';
@@ -1978,16 +2095,37 @@ class Dokumentasi extends BaseController
             $outFileName = ($cleanBaseName !== '' ? $cleanBaseName : 'foto') . '_' . bin2hex(random_bytes(3)) . '.' . $targetExt;
             $outTempPath = $outputTempDir . DIRECTORY_SEPARATOR . $outFileName;
 
+            $seqIndex = (isset($photoSeqIndicesPost[$postIdx]) && $photoSeqIndicesPost[$postIdx] !== '')
+                ? (int) $photoSeqIndicesPost[$postIdx]
+                : ($manifestBaseSeq + $localIdx);
+
+            if (isset($photoSeqOffsetsPost[$postIdx]) && $photoSeqOffsetsPost[$postIdx] !== '') {
+                $cumSeconds = (int) $photoSeqOffsetsPost[$postIdx];
+            } else {
+                if ($seqIndex > 0) {
+                    $stepMin = ($manualTimeMode === 'interval' && $intervalMode === 'random')
+                        ? random_int($intervalMin, $intervalMax)
+                        : $intervalMinutes;
+                    $manifestRunningSec += ($stepMin * 60);
+                }
+                $cumSeconds = $manifestRunningSec;
+            }
+
             $processOptions = [
-                'template'          => $template,
-                'watermark_size'    => $watermarkSize,
-                'logo_path'         => $customLogoPath,
-                'manual_date'       => $manualDate,
-                'manual_time'       => $manualTime,
-                'offset_hours'      => $offsetHours,
-                'offset_minutes'    => $offsetMinutes,
-                'use_exif_date'     => $useExifDate,
-                'use_exif_time'     => $useExifTime,
+                'template'                    => $template,
+                'watermark_size'              => $watermarkSize,
+                'logo_path'                   => $customLogoPath,
+                'manual_date'                 => $manualDate,
+                'manual_time'                 => $manualTime,
+                'manual_time_mode'            => $manualTimeMode,
+                'sequence_index'              => $seqIndex,
+                'anchor_exif_timestamp'       => $anchorExifTimestamp,
+                'interval_minutes'            => $intervalMinutes,
+                'cumulative_interval_seconds' => $cumSeconds,
+                'offset_hours'                => $offsetHours,
+                'offset_minutes'              => $offsetMinutes,
+                'use_exif_date'               => $useExifDate,
+                'use_exif_time'               => $useExifTime,
                 'use_exif_location' => $useExifLocation,
                 'update_exif'       => $updateExif,
                 'location'          => $lokasi,
@@ -2041,6 +2179,7 @@ class Dokumentasi extends BaseController
         }
 
         // Save updated manifest
+        $manifest['running_seq_seconds'] = $manifestRunningSec;
         file_put_contents($manifestPath, json_encode($manifest));
 
         // If NOT last chunk, reply with progress and processed files list with location details
@@ -2452,6 +2591,78 @@ class Dokumentasi extends BaseController
 
             $outputDir = $tempWorkingDir . DIRECTORY_SEPARATOR . 'output';
             @mkdir($outputDir, 0775, true);
+
+            // Jika mode jam manual berurutan aktif (relative / interval) pada batch > 1 foto,
+            // pindai EXIF waktu, urutkan kronologis (EXIF paling awal -> akhir, fallback nama file A-Z),
+            // dan siapkan anchor timestamp serta jeda kumulatif per foto.
+            $sequenceMetaByIndex = [];
+            if (! $useExifTime && in_array($manualTimeMode, ['relative', 'interval'], true) && count($imageFilesToProcess) > 1) {
+                $earliestExifTs = null;
+                $earliestAnyTs = null;
+
+                foreach ($imageFilesToProcess as $k => &$imgItem) {
+                    $exifRaw = $watermarkService->readExifData($imgItem['path']);
+                    $tsInfo = $watermarkService->extractExifTimestamp($exifRaw, $imgItem['path']);
+                    $imgItem['_exif_ts'] = $tsInfo['timestamp'];
+                    $imgItem['_has_exif'] = $tsInfo['has_exif'];
+                    $imgItem['_orig_pos'] = $k;
+
+                    if ($tsInfo['has_exif'] && ($earliestExifTs === null || $tsInfo['timestamp'] < $earliestExifTs)) {
+                        $earliestExifTs = $tsInfo['timestamp'];
+                    }
+                    if ($earliestAnyTs === null || $tsInfo['timestamp'] < $earliestAnyTs) {
+                        $earliestAnyTs = $tsInfo['timestamp'];
+                    }
+                }
+                unset($imgItem);
+
+                // Urutkan: foto ber-EXIF terlebih dahulu berdasarkan waktu EXIF terawal, lalu fallback nama file (A-Z)
+                usort($imageFilesToProcess, static function (array $a, array $b): int {
+                    $aHas = ! empty($a['_has_exif']);
+                    $bHas = ! empty($b['_has_exif']);
+                    if ($aHas && $bHas && $a['_exif_ts'] !== $b['_exif_ts']) {
+                        return $a['_exif_ts'] <=> $b['_exif_ts'];
+                    }
+                    if ($aHas !== $bHas) {
+                        return $aHas ? -1 : 1;
+                    }
+                    $cmp = strnatcasecmp((string) ($a['original_name'] ?? ''), (string) ($b['original_name'] ?? ''));
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    return ($a['_orig_pos'] ?? 0) <=> ($b['_orig_pos'] ?? 0);
+                });
+
+                if ($anchorExifTimestamp === null || $anchorExifTimestamp <= 0) {
+                    $anchorExifTimestamp = $earliestExifTs ?? $earliestAnyTs;
+                }
+
+                // Hitung jeda kumulatif per urutan foto (untuk mode interval atau fallback foto tanpa EXIF)
+                $runningSeconds = 0;
+                foreach ($imageFilesToProcess as $seqIdx => $sortedItem) {
+                    $origPos = (int) ($sortedItem['_orig_pos'] ?? $seqIdx);
+                    if (isset($photoSeqOffsetsPost[$origPos]) && $photoSeqOffsetsPost[$origPos] !== '') {
+                        $cumSec = (int) $photoSeqOffsetsPost[$origPos];
+                    } else {
+                        if ($seqIdx > 0) {
+                            if ($manualTimeMode === 'interval' && $intervalMode === 'random') {
+                                $stepMin = random_int($intervalMin, $intervalMax);
+                            } else {
+                                $stepMin = $intervalMinutes;
+                            }
+                            $runningSeconds += ($stepMin * 60);
+                        }
+                        $cumSec = $runningSeconds;
+                    }
+
+                    $sequenceMetaByIndex[$seqIdx] = [
+                        'sequence_index'              => isset($photoSeqIndicesPost[$origPos]) && $photoSeqIndicesPost[$origPos] !== ''
+                            ? (int) $photoSeqIndicesPost[$origPos]
+                            : $seqIdx,
+                        'cumulative_interval_seconds' => $cumSec,
+                    ];
+                }
+            }
 
             $processedResults = [];
             $batchToken = date('YmdHis') . '_' . bin2hex(random_bytes(4));
