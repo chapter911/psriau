@@ -1101,33 +1101,79 @@ class Dashboard extends BaseController
             ],
         ];
 
-        // Terapkan override per pekan (berdasarkan orig_id 1..8) dari database (jika ada)
-        foreach ($pekanConfig as $pId => &$pCfg) {
-            $pCfg['orig_id'] = (int) $pId;
-            $pCfg['has_custom_periode'] = false;
-            $ov = $pekanOvMap[(string) $pId] ?? $pekanOvMap[$pId] ?? null;
-            if (! is_array($ov)) {
-                continue;
+        // Katalog target 29 sekolah & estimasi aset bawaan (digunakan untuk multi-select sekolah per tim)
+        $defaultSchoolMeta = [];
+        foreach ($pekanConfig as $pDef) {
+            foreach ($pDef['npsn_list'] as $npsnKey => $metaVal) {
+                $defaultSchoolMeta[(string) $npsnKey] = [
+                    'aset' => (int) ($metaVal['aset'] ?? 0),
+                    'inap' => (string) ($metaVal['inap'] ?? 'Inap Lokasi'),
+                    'tgl'  => (string) ($metaVal['tgl'] ?? ''),
+                ];
             }
-            if (isset($ov['periode']) && trim((string) $ov['periode']) !== '') {
-                $pCfg['periode'] = trim((string) $ov['periode']);
-                $pCfg['has_custom_periode'] = true;
-            }
-            foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'travel_tarif', 'travel_kali', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
-                if (isset($ov[$intField]) && $ov[$intField] !== '') {
-                    $pCfg[$intField] = max(0, (int) $ov[$intField]);
+        }
+
+        // Slot kalender default 8 jadwal awal (bebas Libur Nasional, Cuti Bersama & Sabtu-Minggu)
+        $calendarSlots = [
+            1 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'], 'start' => '2026-12-14', 'end' => '2026-12-17'],
+            2 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-21', '2026-12-22', '2026-12-23'], 'start' => '2026-12-21', 'end' => '2026-12-23'],
+            3 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'], 'start' => '2026-12-28', 'end' => '2026-12-31'],
+            4 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08'], 'start' => '2027-01-06', 'end' => '2027-01-08'],
+            5 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'], 'start' => '2027-01-11', 'end' => '2027-01-14'],
+            6 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22'], 'start' => '2027-01-18', 'end' => '2027-01-21'],
+            7 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-25', '2027-01-26', '2027-01-27', '2027-01-28', '2027-01-29'], 'start' => '2027-01-25', 'end' => '2027-01-29'],
+            8 => ['bulan' => '2027-02', 'bulan_label' => 'Februari 2027', 'dates' => ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04'], 'start' => '2027-02-01', 'end' => '2027-02-04'],
+        ];
+
+        $isOrderSwapped = false;
+        $hasDynamicTrips = isset($savedOverrides['trips']) && is_array($savedOverrides['trips']);
+
+        if ($hasDynamicTrips) {
+            // Mode Berbasis Tim Dinamis (tiap kunjungan/tim bebas paralel, beda anggota & beda sekolah)
+            $dynamicConfig = [];
+            foreach ($savedOverrides['trips'] as $tIdx => $t) {
+                if (! is_array($t)) {
+                    continue;
                 }
-            }
-            if (isset($ov['anggota']) && is_array($ov['anggota'])) {
-                $cleanAnggota = array_values(array_unique(array_filter(array_map('trim', $ov['anggota']), static fn ($v) => $v !== '')));
-                if ($cleanAnggota !== []) {
-                    $pCfg['anggota'] = $cleanAnggota;
+                $tid = (int) ($t['id'] ?? ($tIdx + 1));
+                if ($tid <= 0) {
+                    $tid = $tIdx + 1;
                 }
-            }
-            if (array_key_exists('transport_items', $ov) && is_array($ov['transport_items'])) {
+                $tglMulai = trim((string) ($t['tgl_mulai'] ?? '2026-12-14'));
+                $tglSelesai = trim((string) ($t['tgl_selesai'] ?? $tglMulai));
+                if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglMulai)) {
+                    $tglMulai = '2026-12-14';
+                }
+                if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglSelesai)) {
+                    $tglSelesai = $tglMulai;
+                }
+                $bulanCode = substr($tglMulai, 0, 7);
+                $bulanLbl = $this->formatBulanLabelIndo($bulanCode);
+                $periodeStr = trim((string) ($t['periode'] ?? ''));
+                if ($periodeStr === '') {
+                    $periodeStr = $this->formatPeriodeRangeIndo($tglMulai, $tglSelesai);
+                }
+
+                $npsnList = [];
+                foreach (($t['sekolah'] ?? []) as $sItem) {
+                    if (! is_array($sItem)) {
+                        continue;
+                    }
+                    $nKey = trim((string) ($sItem['npsn'] ?? ''));
+                    if ($nKey === '') {
+                        continue;
+                    }
+                    $defMeta = $defaultSchoolMeta[$nKey] ?? ['aset' => 0, 'inap' => 'Inap Lokasi'];
+                    $npsnList[$nKey] = [
+                        'tgl'  => trim((string) ($sItem['tgl'] ?? '')) ?: $this->formatFullDateIndo($tglMulai),
+                        'aset' => (int) ($sItem['aset'] ?? $defMeta['aset']),
+                        'inap' => trim((string) ($sItem['inap'] ?? '')) ?: $defMeta['inap'],
+                    ];
+                }
+
                 $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
                 $cleanItems = [];
-                foreach ($ov['transport_items'] as $it) {
+                foreach (($t['transport_items'] ?? []) as $it) {
                     if (! is_array($it)) {
                         continue;
                     }
@@ -1147,112 +1193,184 @@ class Dashboard extends BaseController
                         'harga'    => $harga,
                     ];
                 }
-                $pCfg['transport_items'] = $cleanItems;
-                $pCfg['has_custom_transport_items'] = true;
-            }
-            if (isset($ov['sekolah_jadwal']) && is_array($ov['sekolah_jadwal'])) {
-                $pCfg['sekolah_jadwal_override'] = $ov['sekolah_jadwal'];
-            }
-            if (isset($ov['ket_transport'])) {
-                $pCfg['ket_transport'] = trim((string) $ov['ket_transport']);
-            }
-        }
-        unset($pCfg);
 
-        // Slot kalender 8 pekan (bebas Libur Nasional, Cuti Bersama & Sabtu-Minggu)
-        $calendarSlots = [
-            1 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']],
-            2 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-21', '2026-12-22', '2026-12-23']],
-            3 => ['bulan' => '2026-12', 'bulan_label' => 'Desember 2026', 'dates' => ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']],
-            4 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08']],
-            5 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']],
-            6 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22']],
-            7 => ['bulan' => '2027-01', 'bulan_label' => 'Januari 2027',  'dates' => ['2027-01-25', '2027-01-26', '2027-01-27', '2027-01-28', '2027-01-29']],
-            8 => ['bulan' => '2027-02', 'bulan_label' => 'Februari 2027', 'dates' => ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04']],
-        ];
-
-        $defaultOrder = [1, 2, 3, 4, 5, 6, 7, 8];
-        $pekanOrder = $defaultOrder;
-        if (isset($savedOverrides['pekan_order']) && is_array($savedOverrides['pekan_order'])) {
-            $cand = array_values(array_map('intval', $savedOverrides['pekan_order']));
-            $sortedCand = $cand;
-            sort($sortedCand);
-            if ($sortedCand === $defaultOrder) {
-                $pekanOrder = $cand;
-            }
-        }
-        $isOrderSwapped = ($pekanOrder !== $defaultOrder);
-
-        // Terapkan urutan jadwal (jika pernah ditukar) dan sesuaikan tanggal slot
-        if ($isOrderSwapped) {
-            $reorderedConfig = [];
-            foreach ($pekanOrder as $idx => $origId) {
-                $slotNo = $idx + 1;
-                $item = $pekanConfig[$origId];
-                $slot = $calendarSlots[$slotNo];
-                $item['id'] = $slotNo;
-                $item['orig_id'] = $origId;
-                $cleanLabel = preg_replace('/^Pekan \d+:\s*/', '', (string) $item['label']);
-                $item['label'] = 'Pekan ' . $slotNo . ': ' . $cleanLabel;
-
-                if ($slotNo !== $origId) {
-                    $item['bulan'] = $slot['bulan'];
-                    $item['bulan_label'] = $slot['bulan_label'];
-                    $dates = $slot['dates'];
-                    $hariCnt = max(1, min(count($dates), (int) ($item['hari_dinas'] ?? count($dates))));
-                    if (empty($item['has_custom_periode'])) {
-                        $item['periode'] = $this->formatPeriodeRangeIndo($dates[0], $dates[$hariCnt - 1]);
-                    }
-                    // Remap tanggal kunjungan sekolah ke hari kerja pada slot baru
-                    $uniqueOrigDates = [];
-                    foreach ($item['npsn_list'] as $m) {
-                        $t = (string) ($m['tgl'] ?? '');
-                        if ($t !== '' && ! in_array($t, $uniqueOrigDates, true)) {
-                            $uniqueOrigDates[] = $t;
-                        }
-                    }
-                    $dateMap = [];
-                    $maxDateIdx = count($dates) - 1;
-                    $offset = (count($uniqueOrigDates) < count($dates) && count($dates) >= 4) ? 1 : 0;
-                    foreach ($uniqueOrigDates as $uIdx => $uStr) {
-                        $targetIdx = min($maxDateIdx, $uIdx + $offset);
-                        $dateMap[$uStr] = $this->formatFullDateIndo($dates[$targetIdx]);
-                    }
-                    foreach ($item['npsn_list'] as $npsnKey => &$metaRef) {
-                        $oldTgl = (string) ($metaRef['tgl'] ?? '');
-                        if (isset($dateMap[$oldTgl])) {
-                            $metaRef['tgl'] = $dateMap[$oldTgl];
-                        }
-                    }
-                    unset($metaRef);
+                $anggotaClean = [];
+                if (isset($t['anggota']) && is_array($t['anggota'])) {
+                    $anggotaClean = array_values(array_unique(array_filter(array_map('trim', $t['anggota']), static fn ($v) => $v !== '')));
                 }
 
-                $reorderedConfig[$slotNo] = $item;
+                $dynamicConfig[$tid] = [
+                    'id'                         => $tid,
+                    'orig_id'                    => $tid,
+                    'bulan'                      => $bulanCode,
+                    'bulan_label'                => $bulanLbl,
+                    'tgl_mulai'                  => $tglMulai,
+                    'tgl_selesai'                => $tglSelesai,
+                    'route_type'                 => trim((string) ($t['route_type'] ?? 'darat')) ?: 'darat',
+                    'label'                      => trim((string) ($t['nama_tim'] ?? ('Tim ' . $tid))),
+                    'periode'                    => $periodeStr,
+                    'koridor'                    => trim((string) ($t['koridor'] ?? '-')) ?: '-',
+                    'moda'                       => trim((string) ($t['moda'] ?? 'Kendaraan Operasional / Travel')) ?: 'Kendaraan Operasional / Travel',
+                    'color'                      => trim((string) ($t['color'] ?? '#1E88E5')) ?: '#1E88E5',
+                    'hari_dinas'                 => max(0, (int) ($t['hari_dinas'] ?? 1)),
+                    'malam_inap'                 => max(0, (int) ($t['malam_inap'] ?? 0)),
+                    'anggota'                    => $anggotaClean,
+                    'transport_items'            => $cleanItems,
+                    'has_custom_transport_items' => true,
+                    'npsn_list'                  => $npsnList,
+                ];
             }
-            $pekanConfig = $reorderedConfig;
-        }
 
-        // Terapkan override jadwal per sekolah (tanggal & status inap) jika pernah diedit manual
-        foreach ($pekanConfig as &$pCfgFinal) {
-            $sjOv = $pCfgFinal['sekolah_jadwal_override'] ?? null;
-            if (! is_array($sjOv)) {
-                continue;
-            }
-            foreach ($pCfgFinal['npsn_list'] as $npsnKey => &$metaRef) {
-                $rowOv = $sjOv[(string) $npsnKey] ?? null;
-                if (! is_array($rowOv)) {
+            // Urutkan tim secara kronologis berdasarkan tgl_mulai lalu id
+            uasort($dynamicConfig, static function ($a, $b) {
+                $cmp = strcmp((string) ($a['tgl_mulai'] ?? ''), (string) ($b['tgl_mulai'] ?? ''));
+                return $cmp !== 0 ? $cmp : ((int) $a['id'] <=> (int) $b['id']);
+            });
+            $pekanConfig = $dynamicConfig;
+        } else {
+            // Mode transisi otomatis dari 8 jadwal awal (mempertahankan edit pekan lama jika ada)
+            foreach ($pekanConfig as $pId => &$pCfg) {
+                $pCfg['orig_id'] = (int) $pId;
+                $pCfg['has_custom_periode'] = false;
+                $pCfg['tgl_mulai'] = $calendarSlots[$pId]['start'] ?? '2026-12-14';
+                $pCfg['tgl_selesai'] = $calendarSlots[$pId]['end'] ?? '2026-12-17';
+                $pCfg['label'] = preg_replace('/^Pekan (\d+):/', 'Tim $1:', (string) $pCfg['label']);
+
+                $ov = $pekanOvMap[(string) $pId] ?? $pekanOvMap[$pId] ?? null;
+                if (! is_array($ov)) {
                     continue;
                 }
-                if (isset($rowOv['tgl']) && trim((string) $rowOv['tgl']) !== '') {
-                    $metaRef['tgl'] = trim((string) $rowOv['tgl']);
+                if (isset($ov['periode']) && trim((string) $ov['periode']) !== '') {
+                    $pCfg['periode'] = trim((string) $ov['periode']);
+                    $pCfg['has_custom_periode'] = true;
                 }
-                if (isset($rowOv['inap']) && trim((string) $rowOv['inap']) !== '') {
-                    $metaRef['inap'] = trim((string) $rowOv['inap']);
+                foreach (['hari_dinas', 'malam_inap', 'hari_sewa', 'travel_tarif', 'travel_kali', 'bbm', 'tol', 'penyeberangan', 'lokal_kali'] as $intField) {
+                    if (isset($ov[$intField]) && $ov[$intField] !== '') {
+                        $pCfg[$intField] = max(0, (int) $ov[$intField]);
+                    }
+                }
+                if (isset($ov['anggota']) && is_array($ov['anggota'])) {
+                    $cleanAnggota = array_values(array_unique(array_filter(array_map('trim', $ov['anggota']), static fn ($v) => $v !== '')));
+                    if ($cleanAnggota !== []) {
+                        $pCfg['anggota'] = $cleanAnggota;
+                    }
+                }
+                if (array_key_exists('transport_items', $ov) && is_array($ov['transport_items'])) {
+                    $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
+                    $cleanItems = [];
+                    foreach ($ov['transport_items'] as $it) {
+                        if (! is_array($it)) {
+                            continue;
+                        }
+                        $cat = in_array((string) ($it['kategori'] ?? ''), $validCats, true) ? (string) $it['kategori'] : 'lainnya';
+                        $uraian = trim((string) ($it['uraian'] ?? ''));
+                        $qty = max(0, (int) ($it['qty'] ?? 0));
+                        $kali = max(0, (int) ($it['kali'] ?? 0));
+                        $harga = max(0, (int) ($it['harga'] ?? 0));
+                        if ($uraian === '' && $harga === 0) {
+                            continue;
+                        }
+                        $cleanItems[] = [
+                            'kategori' => $cat,
+                            'uraian'   => $uraian !== '' ? $uraian : ucfirst($cat),
+                            'qty'      => $qty,
+                            'kali'     => $kali,
+                            'harga'    => $harga,
+                        ];
+                    }
+                    $pCfg['transport_items'] = $cleanItems;
+                    $pCfg['has_custom_transport_items'] = true;
+                }
+                if (isset($ov['sekolah_jadwal']) && is_array($ov['sekolah_jadwal'])) {
+                    $pCfg['sekolah_jadwal_override'] = $ov['sekolah_jadwal'];
+                }
+                if (isset($ov['ket_transport'])) {
+                    $pCfg['ket_transport'] = trim((string) $ov['ket_transport']);
                 }
             }
-            unset($metaRef);
+            unset($pCfg);
+
+            $defaultOrder = [1, 2, 3, 4, 5, 6, 7, 8];
+            $pekanOrder = $defaultOrder;
+            if (isset($savedOverrides['pekan_order']) && is_array($savedOverrides['pekan_order'])) {
+                $cand = array_values(array_map('intval', $savedOverrides['pekan_order']));
+                $sortedCand = $cand;
+                sort($sortedCand);
+                if ($sortedCand === $defaultOrder) {
+                    $pekanOrder = $cand;
+                }
+            }
+            $isOrderSwapped = ($pekanOrder !== $defaultOrder);
+
+            if ($isOrderSwapped) {
+                $reorderedConfig = [];
+                foreach ($pekanOrder as $idx => $origId) {
+                    $slotNo = $idx + 1;
+                    $item = $pekanConfig[$origId];
+                    $slot = $calendarSlots[$slotNo];
+                    $item['id'] = $slotNo;
+                    $item['orig_id'] = $origId;
+                    $cleanLabel = preg_replace('/^(?:Pekan|Tim) \d+:\s*/', '', (string) $item['label']);
+                    $item['label'] = 'Tim ' . $slotNo . ': ' . $cleanLabel;
+
+                    if ($slotNo !== $origId) {
+                        $item['bulan'] = $slot['bulan'];
+                        $item['bulan_label'] = $slot['bulan_label'];
+                        $dates = $slot['dates'];
+                        $hariCnt = max(1, min(count($dates), (int) ($item['hari_dinas'] ?? count($dates))));
+                        $item['tgl_mulai'] = $dates[0];
+                        $item['tgl_selesai'] = $dates[$hariCnt - 1];
+                        if (empty($item['has_custom_periode'])) {
+                            $item['periode'] = $this->formatPeriodeRangeIndo($dates[0], $dates[$hariCnt - 1]);
+                        }
+                        $uniqueOrigDates = [];
+                        foreach ($item['npsn_list'] as $m) {
+                            $t = (string) ($m['tgl'] ?? '');
+                            if ($t !== '' && ! in_array($t, $uniqueOrigDates, true)) {
+                                $uniqueOrigDates[] = $t;
+                            }
+                        }
+                        $dateMap = [];
+                        $maxDateIdx = count($dates) - 1;
+                        $offset = (count($uniqueOrigDates) < count($dates) && count($dates) >= 4) ? 1 : 0;
+                        foreach ($uniqueOrigDates as $uIdx => $uStr) {
+                            $targetIdx = min($maxDateIdx, $uIdx + $offset);
+                            $dateMap[$uStr] = $this->formatFullDateIndo($dates[$targetIdx]);
+                        }
+                        foreach ($item['npsn_list'] as $npsnKey => &$metaRef) {
+                            $oldTgl = (string) ($metaRef['tgl'] ?? '');
+                            if (isset($dateMap[$oldTgl])) {
+                                $metaRef['tgl'] = $dateMap[$oldTgl];
+                            }
+                        }
+                        unset($metaRef);
+                    }
+                    $reorderedConfig[$slotNo] = $item;
+                }
+                $pekanConfig = $reorderedConfig;
+            }
+
+            foreach ($pekanConfig as &$pCfgFinal) {
+                $sjOv = $pCfgFinal['sekolah_jadwal_override'] ?? null;
+                if (! is_array($sjOv)) {
+                    continue;
+                }
+                foreach ($pCfgFinal['npsn_list'] as $npsnKey => &$metaRef) {
+                    $rowOv = $sjOv[(string) $npsnKey] ?? null;
+                    if (! is_array($rowOv)) {
+                        continue;
+                    }
+                    if (isset($rowOv['tgl']) && trim((string) $rowOv['tgl']) !== '') {
+                        $metaRef['tgl'] = trim((string) $rowOv['tgl']);
+                    }
+                    if (isset($rowOv['inap']) && trim((string) $rowOv['inap']) !== '') {
+                        $metaRef['inap'] = trim((string) $rowOv['inap']);
+                    }
+                }
+                unset($metaRef);
+            }
+            unset($pCfgFinal);
         }
-        unset($pCfgFinal);
 
         // Daftar pilihan pegawai dari master pegawai (digabung dengan tim inti & anggota tersimpan)
         $pegawaiOptionsMap = [];
@@ -1294,35 +1412,93 @@ class Dashboard extends BaseController
         }
         $pegawaiOptions = array_values($pegawaiOptionsMap);
 
-        // Daftar pilihan bulan unik
+        // Daftar pilihan bulan unik (urut kronologis)
         $bulanOptionsMap = [];
         foreach ($pekanConfig as $p) {
             $bulanOptionsMap[$p['bulan']] = $p['bulan_label'];
         }
+        ksort($bulanOptionsMap);
         $bulanOptions = [];
         foreach ($bulanOptionsMap as $bCode => $bLabel) {
             $bulanOptions[] = ['kode' => $bCode, 'label' => $bLabel];
         }
 
-        // Ambil semua data sekolah aktif dari database
-        $allNpsn = [];
+        // Ambil semua data sekolah sasaran (29 target + NPSN lain yang terpasang di tim)
+        $allNpsn = array_keys($defaultSchoolMeta);
         foreach ($pekanConfig as $p) {
             $allNpsn = array_merge($allNpsn, array_keys($p['npsn_list']));
         }
+        $allNpsn = array_values(array_unique($allNpsn));
 
-        $sekolahRows = $db->table('mst_sekolah')
+        $sekolahRows = $allNpsn !== [] ? $db->table('mst_sekolah')
             ->select('mst_sekolah.npsn, mst_sekolah.nama, mst_sekolah.kabupaten, mst_sekolah.kecamatan, mst_sekolah.latitude, mst_sekolah.longitude, mst_sekolah.paket_id, mp.nama_paket')
             ->join('mst_paket mp', 'mp.id = mst_sekolah.paket_id', 'left')
             ->whereIn('mst_sekolah.npsn', $allNpsn)
+            ->orderBy('mst_sekolah.kabupaten', 'ASC')
+            ->orderBy('mst_sekolah.nama', 'ASC')
             ->get()
-            ->getResultArray();
+            ->getResultArray() : [];
 
         $sekolahByNpsn = [];
+        $allSchoolsCatalog = [];
         foreach ($sekolahRows as $row) {
-            $sekolahByNpsn[$row['npsn']] = $row;
+            $nKey = (string) $row['npsn'];
+            $sekolahByNpsn[$nKey] = $row;
+            $defM = $defaultSchoolMeta[$nKey] ?? ['aset' => 0, 'inap' => 'Inap Lokasi'];
+            $allSchoolsCatalog[] = [
+                'npsn'          => $nKey,
+                'nama'          => $row['nama'],
+                'kabupaten'     => $row['kabupaten'],
+                'kecamatan'     => $row['kecamatan'],
+                'nama_paket'    => $row['nama_paket'] ?? ('PHTC Riau ' . $row['paket_id']),
+                'estimasi_aset' => (int) $defM['aset'],
+                'default_inap'  => (string) $defM['inap'],
+            ];
         }
 
-        // Susun data per pekan & hitung RAB
+        // Cek kelengkapan sekolah & bentrok anggota antar tim (lintas semua tim)
+        $schoolAssignments = [];
+        $tripScheduleMeta = [];
+        foreach ($pekanConfig as $pId => $p) {
+            $ang = (isset($p['anggota']) && is_array($p['anggota']) && $p['anggota'] !== []) ? $p['anggota'] : $timInti;
+            $tripScheduleMeta[] = [
+                'id'          => (int) $pId,
+                'label'       => (string) $p['label'],
+                'tgl_mulai'   => (string) ($p['tgl_mulai'] ?? ''),
+                'tgl_selesai' => (string) ($p['tgl_selesai'] ?? ''),
+                'periode'     => (string) ($p['periode'] ?? ''),
+                'anggota'     => $ang,
+            ];
+            foreach (array_keys($p['npsn_list']) as $nKey) {
+                $schoolAssignments[(string) $nKey][] = (string) $p['label'];
+            }
+        }
+        $unassignedSchools = [];
+        $duplicateSchools = [];
+        foreach ($allSchoolsCatalog as $sc) {
+            $assignedTo = $schoolAssignments[$sc['npsn']] ?? [];
+            if ($assignedTo === []) {
+                $unassignedSchools[] = $sc['nama'] . ' (' . $sc['kabupaten'] . ')';
+            } elseif (count($assignedTo) > 1) {
+                $duplicateSchools[] = $sc['nama'] . ' (' . implode(' & ', $assignedTo) . ')';
+            }
+        }
+        $memberConflicts = [];
+        $cntMeta = count($tripScheduleMeta);
+        for ($i = 0; $i < $cntMeta; $i++) {
+            for ($j = $i + 1; $j < $cntMeta; $j++) {
+                $a = $tripScheduleMeta[$i];
+                $b = $tripScheduleMeta[$j];
+                if ($a['tgl_mulai'] !== '' && $b['tgl_mulai'] !== '' && $a['tgl_mulai'] <= $b['tgl_selesai'] && $b['tgl_mulai'] <= $a['tgl_selesai']) {
+                    $overlap = array_values(array_intersect($a['anggota'], $b['anggota']));
+                    if ($overlap !== []) {
+                        $memberConflicts[] = implode(', ', $overlap) . ' bentrok jadwal pada ' . $a['label'] . ' (' . $a['periode'] . ') & ' . $b['label'] . ' (' . $b['periode'] . ')';
+                    }
+                }
+            }
+        }
+
+        // Susun data per tim & hitung RAB
         $pekanData = [];
         $totalAsetAll = 0;
         $totalSekolahAll = 0;
@@ -1356,7 +1532,7 @@ class Dashboard extends BaseController
             $pekanAset = 0;
 
             foreach ($p['npsn_list'] as $npsn => $meta) {
-                $dbSekolah = $sekolahByNpsn[$npsn] ?? null;
+                $dbSekolah = $sekolahByNpsn[(string) $npsn] ?? null;
                 if (! $dbSekolah) {
                     continue;
                 }
@@ -1367,9 +1543,9 @@ class Dashboard extends BaseController
                     continue;
                 }
 
-                $pekanAset += $meta['aset'];
+                $pekanAset += (int) ($meta['aset'] ?? 0);
                 $sekolahs[] = [
-                    'npsn'          => $npsn,
+                    'npsn'          => (string) $npsn,
                     'nama'          => $dbSekolah['nama'],
                     'kabupaten'     => $dbSekolah['kabupaten'],
                     'kecamatan'     => $dbSekolah['kecamatan'],
@@ -1378,7 +1554,7 @@ class Dashboard extends BaseController
                     'latitude'      => $lat,
                     'longitude'     => $lng,
                     'jadwal_tgl'    => $meta['tgl'],
-                    'estimasi_aset' => $meta['aset'],
+                    'estimasi_aset' => (int) ($meta['aset'] ?? 0),
                     'status_inap'   => $meta['inap'],
                 ];
             }
@@ -1386,7 +1562,7 @@ class Dashboard extends BaseController
             $totalAsetAll += $pekanAset;
             $totalSekolahAll += count($sekolahs);
 
-            // Anggota berangkat per pekan (default mengikuti Tim Inti global)
+            // Anggota berangkat per tim (bebas berbeda tiap tim/kunjungan)
             $hasCustomAnggota = isset($p['anggota']) && is_array($p['anggota']) && $p['anggota'] !== [];
             $anggotaPekan = $hasCustomAnggota ? $p['anggota'] : $timInti;
             $personilPekan = $hasCustomAnggota ? max(1, count($anggotaPekan)) : $jumlahPersonil;
@@ -1394,7 +1570,7 @@ class Dashboard extends BaseController
                 ? (int) ceil($personilPekan / 2)
                 : $jumlahKamar;
 
-            // Kalkulasi RAB per Pekan (Uang Harian, Penginapan, dan Rincian Item Transportasi Dinamis)
+            // Kalkulasi RAB per Tim (Uang Harian, Penginapan, dan Rincian Item Transportasi Dinamis)
             $hariDinas  = (int) $p['hari_dinas'];
             $malamInap  = (int) $p['malam_inap'];
             $uangHarian = $personilPekan * $hariDinas * $tarifHarian;
@@ -1403,7 +1579,6 @@ class Dashboard extends BaseController
             if (! empty($p['has_custom_transport_items'])) {
                 $rawItems = is_array($p['transport_items'] ?? null) ? $p['transport_items'] : [];
             } else {
-                // Bangun default transport_items dari konfigurasi bawaan pekan
                 $rawItems = [];
                 $defHariSewa = (int) ($p['hari_sewa'] ?? $hariDinas);
                 $defTravelTarif = (int) ($p['travel_tarif'] ?? 0);
@@ -1505,10 +1680,12 @@ class Dashboard extends BaseController
             $rabTotals['grand_total']          += $subtotalPekan;
 
             $pekanData[] = [
-                'id'            => $pId,
+                'id'            => (int) $pId,
                 'orig_id'       => (int) ($p['orig_id'] ?? $pId),
                 'bulan'         => $p['bulan'],
                 'bulan_label'   => $p['bulan_label'],
+                'tgl_mulai'     => (string) ($p['tgl_mulai'] ?? ''),
+                'tgl_selesai'   => (string) ($p['tgl_selesai'] ?? ''),
                 'route_type'    => $p['route_type'],
                 'label'         => $p['label'],
                 'periode'       => $p['periode'],
@@ -1545,19 +1722,23 @@ class Dashboard extends BaseController
             ];
         }
 
-        // Hitung info kelanjutan jadwal setelah periode/bulan/pekan yang dipilih
-        $maxSelectedPekanId = 0;
+        // Hitung info kelanjutan jadwal setelah bulan/tim yang dipilih
+        $selectedIds = array_map(static fn ($x) => (int) $x['id'], $pekanData);
+        $maxSelectedDate = '';
         foreach ($pekanData as $pd) {
-            if ((int) $pd['id'] > $maxSelectedPekanId) {
-                $maxSelectedPekanId = (int) $pd['id'];
+            if ((string) ($pd['tgl_mulai'] ?? '') > $maxSelectedDate) {
+                $maxSelectedDate = (string) $pd['tgl_mulai'];
             }
         }
         $kelanjutanDaftar = [];
         $kelanjutanSekolah = 0;
         $kelanjutanAset = 0;
-        if ($maxSelectedPekanId > 0) {
+        if ($pekanData !== []) {
             foreach ($pekanConfig as $pId => $pCfg) {
-                if ((int) $pId <= $maxSelectedPekanId) {
+                if (in_array((int) $pId, $selectedIds, true)) {
+                    continue;
+                }
+                if ($maxSelectedDate !== '' && (string) ($pCfg['tgl_mulai'] ?? '') < $maxSelectedDate) {
                     continue;
                 }
                 $cntSek = count($pCfg['npsn_list']);
@@ -1571,7 +1752,7 @@ class Dashboard extends BaseController
                     'id'            => (int) $pId,
                     'bulan'         => $pCfg['bulan'],
                     'bulan_label'   => $pCfg['bulan_label'],
-                    'label'         => preg_replace('/^Pekan \d+:\s*/', '', (string) $pCfg['label']),
+                    'label'         => (string) $pCfg['label'],
                     'periode'       => $pCfg['periode'],
                     'total_sekolah' => $cntSek,
                     'total_aset'    => $sumAset,
@@ -1582,9 +1763,9 @@ class Dashboard extends BaseController
         $adaLanjutan = count($kelanjutanDaftar) > 0;
         if ($adaLanjutan) {
             $bulanLanjutanLabels = array_values(array_unique(array_column($kelanjutanDaftar, 'bulan_label')));
-            $ringkasanLanjutan = 'Masih terdapat kelanjutan sebanyak ' . count($kelanjutanDaftar) . ' pekan (' . $kelanjutanSekolah . ' sekolah, ' . number_format($kelanjutanAset, 0, ',', '.') . ' aset BMN) pada ' . implode(' & ', $bulanLanjutanLabels) . '.';
+            $ringkasanLanjutan = 'Masih terdapat kelanjutan sebanyak ' . count($kelanjutanDaftar) . ' tim/kunjungan (' . $kelanjutanSekolah . ' sekolah, ' . number_format($kelanjutanAset, 0, ',', '.') . ' aset BMN) pada ' . implode(' & ', $bulanLanjutanLabels) . '.';
         } else {
-            $ringkasanLanjutan = 'Tahap akhir: seluruh 8 pekan perjalanan lapangan tuntas 100% pada 04 Februari 2027 (sebelum Cuti Bersama Imlek & Ramadan 1448 H).';
+            $ringkasanLanjutan = 'Tahap akhir: seluruh ' . count($pekanConfig) . ' tim/kunjungan perjalanan lapangan telah tuntas terjadwal pada periode ' . $periodeGlobal . '.';
         }
 
         $hariLiburList = [
@@ -1600,12 +1781,18 @@ class Dashboard extends BaseController
             'status'           => 'ok',
             'is_order_swapped' => $isOrderSwapped,
             'basecamp'         => $basecamp,
-            'transit_hubs'    => $transitHubs,
-            'periode_global'  => $periodeGlobal,
-            'catatan_jadwal'  => 'Mulai Senin 14 Des 2026 dari Indragiri Hilir; Cuti Bersama & Libur Nasional TIDAK MASUK (24–25 Des, 1 Jan, 5 Jan, 5–6 Feb); Sabtu & Minggu tentatif; akhir tahun hari kerja (28–31 Des) tetap masuk.',
-            'hari_libur'      => $hariLiburList,
-            'pegawai_options' => $pegawaiOptions,
-            'kelanjutan'      => [
+            'transit_hubs'     => $transitHubs,
+            'periode_global'   => $periodeGlobal,
+            'catatan_jadwal'   => 'Jadwal berbasis Tim/Kunjungan paralel (beberapa tim dapat berangkat bersamaan dengan anggota & sekolah sasaran berbeda); Cuti Bersama & Libur Nasional TIDAK MASUK (24–25 Des, 1 Jan, 5 Jan, 5–6 Feb); Sabtu & Minggu tentatif.',
+            'hari_libur'       => $hariLiburList,
+            'pegawai_options'  => $pegawaiOptions,
+            'all_schools'      => $allSchoolsCatalog,
+            'schedule_alerts'  => [
+                'unassigned_schools' => $unassignedSchools,
+                'duplicate_schools'  => $duplicateSchools,
+                'member_conflicts'   => $memberConflicts,
+            ],
+            'kelanjutan'       => [
                 'ada_lanjutan'            => $adaLanjutan,
                 'jumlah_pekan_lanjutan'   => count($kelanjutanDaftar),
                 'jumlah_sekolah_lanjutan' => $kelanjutanSekolah,
@@ -1613,11 +1800,11 @@ class Dashboard extends BaseController
                 'ringkasan'               => $ringkasanLanjutan,
                 'daftar'                  => $kelanjutanDaftar,
             ],
-            'bulan_options'   => $bulanOptions,
-            'total_pekan'     => count($pekanData),
-            'total_sekolah'   => $totalSekolahAll,
-            'total_aset'      => $totalAsetAll,
-            'rab_config'      => [
+            'bulan_options'    => $bulanOptions,
+            'total_pekan'      => count($pekanData),
+            'total_sekolah'    => $totalSekolahAll,
+            'total_aset'       => $totalAsetAll,
+            'rab_config'       => [
                 'jumlah_personil'       => $jumlahPersonil,
                 'jumlah_kamar'          => $jumlahKamar,
                 'tim_inti'              => $timInti,
@@ -1628,8 +1815,8 @@ class Dashboard extends BaseController
                 'tarif_transport_lokal' => $tarifTransportLokal,
                 'metode_penginapan'     => '2 Orang / 1 Kamar (' . $jumlahKamar . ' Kamar × Pagu SBM Provinsi Riau)',
             ],
-            'rab_summary'     => $rabTotals,
-            'pekan'           => $pekanData,
+            'rab_summary'      => $rabTotals,
+            'pekan'            => $pekanData,
         ];
     }
 
@@ -1707,15 +1894,15 @@ class Dashboard extends BaseController
         $sheet1->getStyle('A5')->getFont()->setSize(9.5)->getColor()->setRGB('475569');
 
         $headers1 = [
-            'A7' => 'Pekan',
-            'B7' => 'Wilayah / Koridor',
+            'A7' => 'Tim',
+            'B7' => 'Nama Tim / Wilayah',
             'C7' => 'Periode',
             'D7' => 'Sekolah',
             'E7' => 'Aset BMN',
             'F7' => 'Hari Dinas',
             'G7' => 'Malam Inap',
             'H7' => 'Uang Harian (Rp)',
-            'I7' => 'Penginapan ' . $cfg['jumlah_kamar'] . ' Kmr (Rp)',
+            'I7' => 'Penginapan (Rp)',
             'J7' => 'Sewa Kendaraan (Rp)',
             'K7' => 'Travel (Rp)',
             'L7' => 'BBM (Rp)',
@@ -1740,8 +1927,8 @@ class Dashboard extends BaseController
                 ? ((int) ($r['jumlah_personil'] ?? count($anggotaList)) . ' org: ' . implode(', ', $anggotaList))
                 : '-';
 
-            $sheet1->setCellValue('A' . $row, 'Pekan ' . $p['id']);
-            $sheet1->setCellValue('B' . $row, preg_replace('/^Pekan \d+:\s*/', '', (string) $p['label']));
+            $sheet1->setCellValue('A' . $row, 'Tim ' . $p['id']);
+            $sheet1->setCellValue('B' . $row, preg_replace('/^(?:Pekan|Tim) \d+:\s*/', '', (string) $p['label']));
             $sheet1->setCellValue('C' . $row, $p['periode']);
             $sheet1->setCellValue('D' . $row, (int) $p['total_sekolah']);
             $sheet1->setCellValue('E' . $row, (int) $p['total_aset']);
@@ -1804,7 +1991,7 @@ class Dashboard extends BaseController
             foreach ($kel['daftar'] as $nxt) {
                 $sheet1->setCellValue(
                     'A' . $infoRow,
-                    '  • Pekan ' . $nxt['id'] . ' (' . $nxt['bulan_label'] . ' | ' . $nxt['periode'] . '): ' . $nxt['label'] . ' — ' . $nxt['total_sekolah'] . ' sekolah (' . number_format($nxt['total_aset'], 0, ',', '.') . ' aset BMN)'
+                    '  • ' . $nxt['label'] . ' (' . $nxt['bulan_label'] . ' | ' . $nxt['periode'] . ') — ' . $nxt['total_sekolah'] . ' sekolah (' . number_format($nxt['total_aset'], 0, ',', '.') . ' aset BMN)'
                 );
                 $sheet1->mergeCells('A' . $infoRow . ':R' . $infoRow);
                 $sheet1->getStyle('A' . $infoRow)->getFont()->setSize(9)->getColor()->setRGB('475569');
@@ -1856,8 +2043,8 @@ class Dashboard extends BaseController
 
         $headers2 = [
             'A4' => 'No',
-            'B4' => 'Pekan',
-            'C4' => 'Periode Pekan',
+            'B4' => 'Tim',
+            'C4' => 'Periode Tim',
             'D4' => 'Hari & Tanggal Kunjungan',
             'E4' => 'Paket Kegiatan',
             'F4' => 'NPSN',
@@ -1884,7 +2071,7 @@ class Dashboard extends BaseController
                 : '-';
             foreach ($p['sekolah'] as $s) {
                 $sheet2->setCellValue('A' . $r2, $no++);
-                $sheet2->setCellValue('B' . $r2, 'Pekan ' . $p['id']);
+                $sheet2->setCellValue('B' . $r2, 'Tim ' . $p['id']);
                 $sheet2->setCellValue('C' . $r2, $p['periode']);
                 $sheet2->setCellValue('D' . $r2, $s['jadwal_tgl']);
                 $sheet2->setCellValue('E' . $r2, $s['nama_paket']);
@@ -2038,6 +2225,155 @@ class Dashboard extends BaseController
                 'periode_global'        => trim((string) $this->request->getPost('periode_global')),
             ];
             $msg = 'Pengaturan global RAB berhasil disimpan.';
+        } elseif ($mode === 'trip_save') {
+            if (! isset($overrides['trips']) || ! is_array($overrides['trips'])) {
+                $overrides['trips'] = $this->seedDynamicTripsFromPayload();
+            }
+
+            $tripId = (int) $this->request->getPost('trip_id');
+            $namaTim = trim((string) $this->request->getPost('nama_tim'));
+            $tglMulai = trim((string) $this->request->getPost('tgl_mulai'));
+            $tglSelesai = trim((string) $this->request->getPost('tgl_selesai'));
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglMulai)) {
+                $tglMulai = '2026-12-14';
+            }
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglSelesai) || $tglSelesai < $tglMulai) {
+                $tglSelesai = $tglMulai;
+            }
+            $periode = trim((string) $this->request->getPost('periode'));
+            if ($periode === '') {
+                $periode = $this->formatPeriodeRangeIndo($tglMulai, $tglSelesai);
+            }
+
+            $validRouteTypes = ['darat', 'inhil', 'meranti', 'dumai_rupat', 'bengkalis'];
+            $routeTypeRaw = trim((string) $this->request->getPost('route_type'));
+            $routeType = in_array($routeTypeRaw, $validRouteTypes, true) ? $routeTypeRaw : 'darat';
+
+            $color = trim((string) $this->request->getPost('color'));
+            if (! preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+                $palette = ['#D81B60', '#1E88E5', '#00ACC1', '#43A047', '#8E24AA', '#FB8C00', '#3949AB', '#E53935', '#00897B', '#F4511E'];
+                $color = $palette[count($overrides['trips']) % count($palette)];
+            }
+
+            $anggotaPost = $this->request->getPost('anggota');
+            $anggotaArr = [];
+            if (is_array($anggotaPost)) {
+                $anggotaArr = array_values(array_unique(array_filter(array_map('trim', $anggotaPost), static fn ($v) => $v !== '')));
+            }
+
+            $sekNpsns = $this->request->getPost('sekolah_npsn');
+            $sekTgls  = $this->request->getPost('sekolah_tgl');
+            $sekInaps = $this->request->getPost('sekolah_inap');
+            $sekolahArr = [];
+            $seenNpsn = [];
+            if (is_array($sekNpsns)) {
+                $cntSek = count($sekNpsns);
+                for ($i = 0; $i < $cntSek; $i++) {
+                    $nKey = trim((string) ($sekNpsns[$i] ?? ''));
+                    if ($nKey === '' || isset($seenNpsn[$nKey])) {
+                        continue;
+                    }
+                    $seenNpsn[$nKey] = true;
+                    $sekolahArr[] = [
+                        'npsn' => $nKey,
+                        'tgl'  => trim((string) ($sekTgls[$i] ?? '')),
+                        'inap' => trim((string) ($sekInaps[$i] ?? '')),
+                    ];
+                }
+            }
+
+            $validCats = ['sewa', 'travel', 'bbm', 'tol', 'penyeberangan', 'lokal', 'lainnya'];
+            $cats   = $this->request->getPost('item_kategori');
+            $urais  = $this->request->getPost('item_uraian');
+            $qtys   = $this->request->getPost('item_qty');
+            $kalis  = $this->request->getPost('item_kali');
+            $hargas = $this->request->getPost('item_harga');
+            $items = [];
+            if (is_array($cats)) {
+                $cntIt = count($cats);
+                for ($i = 0; $i < $cntIt; $i++) {
+                    $catRaw = (string) ($cats[$i] ?? 'lainnya');
+                    $cat = in_array($catRaw, $validCats, true) ? $catRaw : 'lainnya';
+                    $uraian = trim((string) ($urais[$i] ?? ''));
+                    $qty = max(0, (int) ($qtys[$i] ?? 0));
+                    $kali = max(0, (int) ($kalis[$i] ?? 0));
+                    $harga = max(0, (int) preg_replace('/\D/', '', (string) ($hargas[$i] ?? '0')));
+                    if ($uraian === '' && $harga === 0) {
+                        continue;
+                    }
+                    $items[] = [
+                        'kategori' => $cat,
+                        'uraian'   => $uraian !== '' ? $uraian : ucfirst($cat),
+                        'qty'      => $qty,
+                        'kali'     => $kali,
+                        'harga'    => $harga,
+                    ];
+                }
+            }
+
+            $moda = trim((string) $this->request->getPost('moda'));
+            if ($moda === '') {
+                $modaMap = [
+                    'darat'       => 'Kendaraan Sewa / Travel (Jalur Darat)',
+                    'inhil'       => 'Kendaraan Darat + Speedboat',
+                    'meranti'     => 'Kendaraan Darat + Speedboat + Lokal',
+                    'dumai_rupat' => 'Kendaraan Darat + Kapal RORO KMP',
+                    'bengkalis'   => 'Kendaraan Darat + Kapal RORO KMP',
+                ];
+                $moda = $modaMap[$routeType] ?? 'Kendaraan Operasional / Travel';
+            }
+            $koridor = trim((string) $this->request->getPost('koridor'));
+
+            $maxId = 0;
+            $foundIdx = null;
+            foreach ($overrides['trips'] as $idx => $existing) {
+                $eid = (int) ($existing['id'] ?? 0);
+                if ($eid > $maxId) {
+                    $maxId = $eid;
+                }
+                if ($tripId > 0 && $eid === $tripId) {
+                    $foundIdx = $idx;
+                }
+            }
+            $finalId = ($foundIdx !== null) ? $tripId : ($maxId + 1);
+            if ($namaTim === '') {
+                $namaTim = 'Tim ' . $finalId;
+            }
+
+            $tripRecord = [
+                'id'              => $finalId,
+                'nama_tim'        => $namaTim,
+                'tgl_mulai'       => $tglMulai,
+                'tgl_selesai'     => $tglSelesai,
+                'periode'         => $periode,
+                'route_type'      => $routeType,
+                'koridor'         => $koridor !== '' ? $koridor : '-',
+                'moda'            => $moda,
+                'color'           => $color,
+                'anggota'         => $anggotaArr,
+                'hari_dinas'      => max(0, (int) $this->request->getPost('hari_dinas')),
+                'malam_inap'      => max(0, (int) $this->request->getPost('malam_inap')),
+                'sekolah'         => $sekolahArr,
+                'transport_items' => $items,
+            ];
+
+            if ($foundIdx !== null) {
+                $overrides['trips'][$foundIdx] = $tripRecord;
+                $msg = 'Data ' . $namaTim . ' berhasil diperbarui.';
+            } else {
+                $overrides['trips'][] = $tripRecord;
+                $msg = $namaTim . ' berhasil ditambahkan.';
+            }
+        } elseif ($mode === 'trip_delete') {
+            if (! isset($overrides['trips']) || ! is_array($overrides['trips'])) {
+                $overrides['trips'] = $this->seedDynamicTripsFromPayload();
+            }
+            $tripId = (int) $this->request->getPost('trip_id');
+            $overrides['trips'] = array_values(array_filter(
+                $overrides['trips'],
+                static fn ($t) => (int) ($t['id'] ?? 0) !== $tripId
+            ));
+            $msg = 'Jadwal tim berhasil dihapus.';
         } elseif ($mode === 'pekan') {
             $pekanId = (int) $this->request->getPost('pekan_id');
             if ($pekanId < 1 || $pekanId > 8) {
@@ -2162,7 +2498,6 @@ class Dashboard extends BaseController
             $curOrder[$pekanB - 1] = $origA;
             $overrides['pekan_order'] = $curOrder;
 
-            // Bersihkan override tanggal manual pada dua wilayah yang ditukar agar tanggal slot baru tampil otomatis
             unset(
                 $overrides['pekan'][(string) $origA]['periode'],
                 $overrides['pekan'][(string) $origB]['periode'],
@@ -2195,6 +2530,63 @@ class Dashboard extends BaseController
             'csrf_hash' => csrf_hash(),
             'data'      => $this->buildMapPerjalananPayload(),
         ]);
+    }
+
+    private function seedDynamicTripsFromPayload(): array
+    {
+        $payload = $this->buildMapPerjalananPayload();
+        $trips = [];
+        foreach (($payload['pekan'] ?? []) as $p) {
+            $r = $p['rab'] ?? [];
+            $sekArr = [];
+            foreach (($p['sekolah'] ?? []) as $s) {
+                $sekArr[] = [
+                    'npsn' => (string) ($s['npsn'] ?? ''),
+                    'tgl'  => (string) ($s['jadwal_tgl'] ?? ''),
+                    'inap' => (string) ($s['status_inap'] ?? ''),
+                ];
+            }
+            $tItems = [];
+            foreach (($r['transport_items'] ?? []) as $it) {
+                $tItems[] = [
+                    'kategori' => (string) ($it['kategori'] ?? 'lainnya'),
+                    'uraian'   => (string) ($it['uraian'] ?? ''),
+                    'qty'      => (int) ($it['qty'] ?? 0),
+                    'kali'     => (int) ($it['kali'] ?? 0),
+                    'harga'    => (int) ($it['harga'] ?? 0),
+                ];
+            }
+            $trips[] = [
+                'id'              => (int) ($p['id'] ?? (count($trips) + 1)),
+                'nama_tim'        => (string) ($p['label'] ?? ''),
+                'tgl_mulai'       => (string) ($p['tgl_mulai'] ?? '2026-12-14'),
+                'tgl_selesai'     => (string) ($p['tgl_selesai'] ?? '2026-12-17'),
+                'periode'         => (string) ($p['periode'] ?? ''),
+                'route_type'      => (string) ($p['route_type'] ?? 'darat'),
+                'koridor'         => (string) ($p['koridor'] ?? '-'),
+                'moda'            => (string) ($p['moda'] ?? ''),
+                'color'           => (string) ($p['color'] ?? '#1E88E5'),
+                'anggota'         => is_array($r['anggota'] ?? null) ? $r['anggota'] : [],
+                'hari_dinas'      => (int) ($r['hari_dinas'] ?? 1),
+                'malam_inap'      => (int) ($r['malam_inap'] ?? 0),
+                'sekolah'         => $sekArr,
+                'transport_items' => $tItems,
+            ];
+        }
+        return $trips;
+    }
+
+    private function formatBulanLabelIndo(string $ym): string
+    {
+        $months = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        if (! preg_match('/^(\d{4})-(\d{2})$/', $ym, $m)) {
+            return $ym;
+        }
+        $mNum = (int) $m[2];
+        return ($months[$mNum] ?? $m[2]) . ' ' . $m[1];
     }
 
     private function formatPeriodeRangeIndo(string $startIso, string $endIso): string

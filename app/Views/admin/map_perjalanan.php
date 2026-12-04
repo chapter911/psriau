@@ -290,8 +290,13 @@
             <div class="col-lg-4 mb-3">
                 <div class="card itinerary-card h-100">
                     <div class="card-header bg-white py-2 px-3 border-bottom d-flex justify-content-between align-items-center">
-                        <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-list-ol mr-1 text-primary"></i> Rincian Titik &amp; Rute Kunjungan</h6>
-                        <span id="badgeCount" class="badge badge-primary">0 Titik</span>
+                        <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-list-ol mr-1 text-primary"></i> Rincian Tim &amp; Kunjungan</h6>
+                        <div class="d-flex align-items-center" style="gap: 6px;">
+                            <button type="button" class="btn btn-success btn-xs font-weight-bold js-open-add-trip" title="Tambah Tim / Kunjungan Baru">
+                                <i class="fas fa-plus mr-1"></i> Tambah Tim
+                            </button>
+                            <span id="badgeCount" class="badge badge-primary">0 Titik</span>
+                        </div>
                     </div>
                     <div class="card-body p-0" style="max-height: 70vh; overflow-y: auto;" id="timelineContainer">
                         <div class="p-3 text-center text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat data rute &amp; jalan...</div>
@@ -310,10 +315,10 @@
                     <small class="text-muted" id="rabParamInfo">Memuat parameter SBM Provinsi Riau...</small>
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap" style="gap: 6px;">
-                    <button type="button" class="btn btn-info btn-sm font-weight-bold" id="btnOpenSwapModal" title="Tukar Jadwal & Urutan Antar Pekan">
-                        <i class="fas fa-exchange-alt mr-1"></i> Tukar Jadwal
+                    <button type="button" class="btn btn-success btn-sm font-weight-bold js-open-add-trip" id="btnAddTrip" title="Buat Tim / Kunjungan Baru (Bisa Paralel)">
+                        <i class="fas fa-plus mr-1"></i> Tambah Tim
                     </button>
-                    <button type="button" class="btn btn-warning btn-sm font-weight-bold" id="btnOpenGlobalRabModal" title="Edit Tarif SBM, Jumlah Personil, Kamar & Tarif Sewa Kendaraan">
+                    <button type="button" class="btn btn-warning btn-sm font-weight-bold" id="btnOpenGlobalRabModal" title="Edit Tarif SBM, Periode Global & Tim Default">
                         <i class="fas fa-sliders-h mr-1"></i> Pengaturan RAB
                     </button>
                     <div class="btn-group btn-group-sm" role="group" aria-label="Orientasi Export RAB">
@@ -336,9 +341,12 @@
                 </div>
             </div>
             <div class="card-body p-3">
-                <div class="alert alert-light border small mb-3 py-2 px-3" id="rabCatatanJadwal">
+                <div class="alert alert-light border small mb-2 py-2 px-3" id="rabCatatanJadwal">
                     <i class="fas fa-info-circle text-info mr-1"></i> Memuat catatan jadwal...
                 </div>
+
+                <!-- Peringatan Kelengkapan Sekolah & Bentrok Personil Antar Tim -->
+                <div id="scheduleAlertsBox" class="alert alert-warning border small mb-3 py-2 px-3 d-none"></div>
 
                 <!-- 4 Ringkasan Komponen RAB -->
                 <div class="row mb-3">
@@ -367,17 +375,17 @@
                         <div class="p-2 border rounded h-100" style="background: #ecfdf5; border-color: #10b981 !important;">
                             <div class="small text-success font-weight-bold">Total Estimasi RAB</div>
                             <div class="font-weight-bold text-success" style="font-size: 1.15rem;" id="rabCardGrandTotal">Rp 0</div>
-                            <div class="small text-muted" id="rabCardGrandSub">Seluruh Pekan Terpilih</div>
+                            <div class="small text-muted" id="rabCardGrandSub">Seluruh Tim Terpilih</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Tabel Rincian RAB per Pekan -->
+                <!-- Tabel Rincian RAB per Tim -->
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered table-hover mb-0" style="font-size: 12px;">
                         <thead class="thead-light">
                             <tr>
-                                <th style="min-width: 175px;">Pekan &amp; Wilayah</th>
+                                <th style="min-width: 185px;">Tim, Wilayah &amp; Anggota</th>
                                 <th style="min-width: 110px;">Periode</th>
                                 <th class="text-center" style="width: 75px;">Hari / Malam</th>
                                 <th class="text-right" style="min-width: 100px;">Uang Harian</th>
@@ -450,60 +458,90 @@
     </div>
 </div>
 
-<!-- Modal Edit Rincian Jadwal & RAB per Pekan -->
+<!-- Modal Tambah / Edit Tim & Rincian RAB -->
 <div class="modal fade" id="modalEditPekanRab" tabindex="-1" role="dialog" aria-labelledby="modalEditPekanRabLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 960px;">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 980px;">
         <div class="modal-content">
             <form id="formEditPekanRab">
                 <div class="modal-header py-2 px-3 bg-light">
                     <h6 class="modal-title font-weight-bold text-dark" id="modalEditPekanRabLabel">
-                        <i class="fas fa-edit text-primary mr-1"></i> Edit Jadwal &amp; Rincian RAB Pekan
+                        <i class="fas fa-users text-primary mr-1"></i> Edit Tim &amp; Rincian RAB
                     </h6>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body p-3">
-                    <input type="hidden" name="mode" value="pekan">
-                    <input type="hidden" name="pekan_id" id="editPekanId">
-                    <input type="hidden" name="orig_id" id="editPekanOrigId">
+                    <input type="hidden" name="mode" value="trip_save">
+                    <input type="hidden" name="trip_id" id="editTripId" value="">
+                    <input type="hidden" name="pekan_id" id="editPekanId" value="">
+                    <input type="hidden" name="orig_id" id="editPekanOrigId" value="">
                     <input type="hidden" name="has_transport_items" value="1">
-
-                    <div class="alert alert-info py-2 px-3 small mb-2" id="editPekanHeaderInfo">
-                        Memuat info pekan...
-                    </div>
 
                     <div class="rab-edit-section">
                         <div class="rab-edit-section-title">
-                            <span><i class="fas fa-users text-primary mr-1"></i> 1. Tim Berangkat &amp; Jadwal</span>
+                            <span><i class="fas fa-users text-primary mr-1"></i> 1. Identitas Tim, Jadwal &amp; Anggota</span>
                             <span class="badge badge-primary" id="editPekanPersonilBadge">4 Personil • 2 Kamar</span>
                         </div>
-                        <div class="form-group mb-2">
-                            <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
-                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian &amp; Penginapan (2 org/kamar) otomatis menyesuaikan.</small>
+                        <div class="form-row">
+                            <div class="form-group col-md-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Nama Tim / Wilayah Kunjungan</label>
+                                <input type="text" class="form-control form-control-sm" name="nama_tim" id="editTripNama" placeholder="mis. Tim 1: Indragiri Hilir / Mandah" required>
+                            </div>
+                            <div class="form-group col-md-4 col-8 mb-2">
+                                <label class="small font-weight-bold mb-1">Tipe Rute / Moda Peta</label>
+                                <select class="form-control form-control-sm no-select2" name="route_type" id="editTripRouteType">
+                                    <option value="darat">Jalur Darat (Mobil / Travel)</option>
+                                    <option value="inhil">Indragiri Hilir (Darat + Speedboat)</option>
+                                    <option value="meranti">Kep. Meranti (Darat + Speedboat + Lokal)</option>
+                                    <option value="dumai_rupat">Dumai &amp; Rupat (Tol + Kapal RORO)</option>
+                                    <option value="bengkalis">Pulau Bengkalis (Tol + Kapal RORO)</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-2 col-4 mb-2">
+                                <label class="small font-weight-bold mb-1">Warna Peta</label>
+                                <input type="color" class="form-control form-control-sm p-1" name="color" id="editTripColor" value="#1E88E5" style="height: 31px;">
+                            </div>
                         </div>
                         <div class="form-row">
-                            <div class="form-group col-md-6 mb-1">
-                                <label class="small font-weight-bold mb-1">Periode Tanggal</label>
-                                <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="mis. 14 - 17 Des 2026" required>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Tanggal Mulai</label>
+                                <input type="date" class="form-control form-control-sm" name="tgl_mulai" id="editTripTglMulai" required>
                             </div>
-                            <div class="form-group col-md-3 col-6 mb-1">
-                                <label class="small font-weight-bold mb-1">Hari Dinas</label>
+                            <div class="form-group col-md-3 col-6 mb-2">
+                                <label class="small font-weight-bold mb-1">Tanggal Selesai</label>
+                                <input type="date" class="form-control form-control-sm" name="tgl_selesai" id="editTripTglSelesai" required>
+                            </div>
+                            <div class="form-group col-md-3 col-12 mb-2">
+                                <label class="small font-weight-bold mb-1">Label Periode</label>
+                                <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="otomatis dari tanggal" required>
+                            </div>
+                            <div class="form-group col-md-1 col-6 mb-2" style="min-width: 72px;">
+                                <label class="small font-weight-bold mb-1">Hari</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
                             </div>
-                            <div class="form-group col-md-3 col-6 mb-1">
+                            <div class="form-group col-md-2 col-6 mb-2">
                                 <label class="small font-weight-bold mb-1">Malam Inap</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
                             </div>
                         </div>
+                        <div class="form-group mb-1">
+                            <label class="small font-weight-bold mb-1" for="editPekanAnggota">Anggota Tim yang Berangkat (Multi-Select — bebas berbeda tiap tim)</label>
+                            <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
+                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian &amp; Penginapan (2 org/kamar) otomatis menyesuaikan jumlah anggota tim ini.</small>
+                        </div>
                     </div>
 
                     <div class="rab-edit-section">
                         <div class="rab-edit-section-title">
-                            <span><i class="fas fa-calendar-day text-info mr-1"></i> 2. Jadwal Kunjungan per Sekolah</span>
-                            <span class="text-muted font-weight-normal" style="text-transform: none; font-size: 11px;">Ubah tanggal (ketik atau pilih kalender) jika hari dinas bertambah</span>
+                            <span><i class="fas fa-school text-info mr-1"></i> 2. Sekolah Sasaran &amp; Jadwal Kunjungan</span>
+                            <span class="badge badge-info" id="editTripSekolahCountBadge">0 Sekolah</span>
                         </div>
-                        <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
+                        <div class="form-group mb-2">
+                            <select class="form-control form-control-sm no-select2" id="editTripSekolahSelect" multiple></select>
+                            <small class="text-muted" style="font-size: 11px;">Pilih satu atau beberapa sekolah yang akan dikunjungi tim ini, lalu atur tanggal kunjungan &amp; status inapnya di tabel bawah.</small>
+                        </div>
+                        <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
                             <table class="table table-sm table-bordered mb-1 bg-white" id="tblEditSekolahJadwal" style="font-size: 12px;">
                                 <thead class="thead-light">
                                     <tr>
@@ -547,16 +585,13 @@
                                 </tfoot>
                             </table>
                         </div>
-                        <small class="text-muted d-block mb-1" style="font-size: 11px;">
-                            Contoh breakdown Travel: tambah baris <strong>Travel Pku–Duri</strong> (4 org × 1x × Rp 150.000) dan baris <strong>Travel Duri–Dumai</strong> (4 org × 2x × Rp 100.000), lalu hapus baris Sewa Kendaraan jika tidak dipakai.
-                        </small>
                     </div>
 
                     <div class="table-responsive" id="editPekanLivePreview">
                         <table class="table table-sm table-bordered mb-0 bg-white" style="font-size: 12px;">
                             <thead class="thead-light">
                                 <tr>
-                                    <th style="width: 30%;">Ringkasan Komponen RAB</th>
+                                    <th style="width: 30%;">Ringkasan Komponen RAB Tim Ini</th>
                                     <th>Rincian Perhitungan</th>
                                     <th class="text-right" style="width: 24%;">Jumlah (Rp)</th>
                                 </tr>
@@ -564,18 +599,23 @@
                             <tbody id="editPekanLiveBreakdown"></tbody>
                             <tfoot>
                                 <tr style="background: #ecfdf5;">
-                                    <td colspan="2" class="font-weight-bold text-dark text-right">Estimasi Subtotal Pekan Ini</td>
+                                    <td colspan="2" class="font-weight-bold text-dark text-right">Estimasi Subtotal Tim Ini</td>
                                     <td class="text-right font-weight-bold text-success" style="font-size: 13px;" id="editPekanLiveTotal">Rp 0</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
                 </div>
-                <div class="modal-footer py-2 px-3">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-sm" id="btnSavePekanRab">
-                        <i class="fas fa-save mr-1"></i> Simpan Perubahan
+                <div class="modal-footer py-2 px-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnDeleteTrip">
+                        <i class="fas fa-trash-alt mr-1"></i> Hapus Tim Ini
                     </button>
+                    <div class="ml-auto">
+                        <button type="button" class="btn btn-outline-secondary btn-sm mr-1" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnSavePekanRab">
+                            <i class="fas fa-save mr-1"></i> Simpan Tim &amp; RAB
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -764,8 +804,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const list = getFilteredPekan(data.pekan || [], bulanFilter, 'all');
         const totalSekolah = list.reduce((acc, p) => acc + (p.total_sekolah || 0), 0);
         const allLabel = (bulanFilter && bulanFilter !== 'all')
-            ? `Semua Pekan di Bulan Ini (${list.length} Pekan • ${totalSekolah} Sekolah)`
-            : `Tampilkan Semua Pekan (1 s/d ${list.length}) - ${totalSekolah} Sekolah`;
+            ? `Semua Tim di Bulan Ini (${list.length} Tim • ${totalSekolah} Sekolah)`
+            : `Tampilkan Semua Tim (${list.length} Tim) - ${totalSekolah} Sekolah`;
 
         selectEl.innerHTML = `<option value="all">${allLabel}</option>`;
         list.forEach(p => {
@@ -782,14 +822,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (data.periode_global) {
             document.getElementById('metricPeriode').innerText = data.periode_global;
         }
-        document.getElementById('metricDurasi').innerText = `${data.total_pekan || 0} Pekan Dinas`;
+        document.getElementById('metricDurasi').innerText = `${data.total_pekan || 0} Tim / Kunjungan`;
         document.getElementById('metricSekolah').innerText = `${data.total_sekolah || 0} Sekolah`;
         document.getElementById('metricAset').innerText = `${Number(data.total_aset || 0).toLocaleString('id-ID')} Aset`;
         if (data.rab_summary) {
             document.getElementById('metricRabTotal').innerText = formatRupiah(data.rab_summary.grand_total);
         }
         if (data.rab_config) {
-            document.getElementById('metricRabMeta').innerText = `${data.rab_config.jumlah_personil} Tim Inti • 2 Org/Kamar`;
+            document.getElementById('metricRabMeta').innerText = `Default ${data.rab_config.jumlah_personil} Org • 2 Org/Kamar`;
         }
 
         const selectBulanEl = document.getElementById('selectBulan');
@@ -798,7 +838,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const countPekan = (data.pekan || []).filter(p => p.bulan === b.kode).length;
             const opt = document.createElement('option');
             opt.value = b.kode;
-            opt.textContent = `${b.label} (${countPekan} Pekan)`;
+            opt.textContent = `${b.label} (${countPekan} Tim)`;
             selectBulanEl.appendChild(opt);
         });
         selectBulanEl.value = 'all';
@@ -1530,7 +1570,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 ? `<div style="font-weight: normal; font-size: 10px; color: #0f766e; margin-top: 2px;"><i class="fas fa-users mr-1"></i> Tim (${anggotaList.length} org): ${anggotaList.map(escapeHtml).join(', ')}</div>`
                 : '';
 
-            // Header Pekan
+            // Header Tim
             const headerDiv = document.createElement('div');
             headerDiv.style.background = '#f8fafc';
             headerDiv.style.borderLeft = `4px solid ${p.color}`;
@@ -1538,21 +1578,31 @@ document.addEventListener('DOMContentLoaded', function() {
             headerDiv.style.fontWeight = 'bold';
             headerDiv.style.fontSize = '12px';
             headerDiv.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center flex-wrap">
-                    <span style="color: ${p.color};">${p.label}</span>
-                    <div>
-                        <span class="badge badge-light border">${p.periode}</span>
+                <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 4px;">
+                    <span style="color: ${p.color};">${escapeHtml(p.label)}</span>
+                    <div class="d-flex align-items-center" style="gap: 4px;">
+                        <span class="badge badge-light border">${escapeHtml(p.periode)}</span>
                         ${rabSubtotalHtml}
+                        <button type="button" class="btn btn-outline-primary btn-xs py-0 px-1 js-edit-timeline-trip" data-trip-id="${p.id}" title="Edit Tim & RAB">
+                            <i class="fas fa-edit"></i>
+                        </button>
                     </div>
                 </div>
                 <div style="font-weight: normal; font-size: 11px; color: #475569; margin-top: 3px;">
-                    <i class="fas ${transportIconClass} mr-1"></i> ${p.moda}
+                    <i class="fas ${transportIconClass} mr-1"></i> ${escapeHtml(p.moda)}
                 </div>
                 <div style="font-weight: normal; font-size: 10px; color: #64748b; margin-top: 2px;">
-                    <i class="fas fa-route mr-1"></i> Koridor: ${p.koridor}
+                    <i class="fas fa-route mr-1"></i> Koridor: ${escapeHtml(p.koridor)}
                 </div>
                 ${anggotaTimelineHtml}
             `;
+            const editBtn = headerDiv.querySelector('.js-edit-timeline-trip');
+            if (editBtn) {
+                editBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    openEditPekanModal(p.id);
+                });
+            }
             container.appendChild(headerDiv);
 
             p.sekolah.forEach(s => {
@@ -1668,6 +1718,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 `<i class="fas fa-info-circle text-info mr-1"></i> <strong>Ketentuan Jadwal &amp; Anggaran:</strong> ${data.catatan_jadwal}`;
         }
 
+        // Tampilkan status kelengkapan sekolah & bentrok anggota antar tim
+        const alertBox = document.getElementById('scheduleAlertsBox');
+        if (alertBox) {
+            const alerts = data.schedule_alerts || {};
+            const unass = alerts.unassigned_schools || [];
+            const dups = alerts.duplicate_schools || [];
+            const confs = alerts.member_conflicts || [];
+            const lines = [];
+            if (confs.length > 0) {
+                lines.push(`<div class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> <strong>Bentrok Jadwal Personil (${confs.length}):</strong> ${confs.map(escapeHtml).join(' • ')}</div>`);
+            }
+            if (unass.length > 0) {
+                lines.push(`<div><i class="fas fa-school text-warning mr-1"></i> <strong>Sekolah Belum Terjadwal (${unass.length}):</strong> ${unass.map(escapeHtml).join(', ')}</div>`);
+            }
+            if (dups.length > 0) {
+                lines.push(`<div><i class="fas fa-clone text-info mr-1"></i> <strong>Sekolah di Lebih dari 1 Tim (${dups.length}):</strong> ${dups.map(escapeHtml).join(' • ')}</div>`);
+            }
+            if (lines.length > 0) {
+                alertBox.classList.remove('d-none');
+                alertBox.innerHTML = lines.join('');
+            } else {
+                alertBox.classList.add('d-none');
+                alertBox.innerHTML = '';
+            }
+        }
+
         const tbody = document.getElementById('rabTableBody');
         const tfoot = document.getElementById('rabTableFoot');
         tbody.innerHTML = '';
@@ -1714,12 +1790,12 @@ document.addEventListener('DOMContentLoaded', function() {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>
-                    <span class="badge mr-1" style="background:${p.color}; color:#fff;">P${p.id}</span>
-                    <strong>${p.label.replace(/^Pekan \d+:\s*/, '')}</strong>
+                    <span class="badge mr-1" style="background:${p.color}; color:#fff;">T${p.id}</span>
+                    <strong>${escapeHtml(p.label.replace(/^(?:Pekan|Tim) \d+:\s*/, ''))}</strong>
                     <div class="text-muted" style="font-size:10px;">${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset</div>
                     ${anggotaHtml}
                 </td>
-                <td>${p.periode}</td>
+                <td>${escapeHtml(p.periode)}</td>
                 <td class="text-center"><strong>${r.hari_dinas || 0}</strong> hr / <strong>${r.malam_inap || 0}</strong> mlm</td>
                 <td class="text-right">${formatRupiah(r.uang_harian)}</td>
                 <td class="text-right">${formatRupiah(r.penginapan)}</td>
@@ -1732,7 +1808,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td class="text-right font-weight-bold text-success">${formatRupiah(r.subtotal)}</td>
                 <td class="text-muted" style="font-size:11px; line-height:1.45;">${String(r.ket_transport || '-').replace(/\n/g, '<br>')}</td>
                 <td class="text-center">
-                    <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Jadwal & RAB Pekan ${p.id}">
+                    <button type="button" class="btn btn-outline-primary btn-xs js-edit-pekan-rab" data-pekan-id="${p.id}" title="Edit Tim & RAB">
                         <i class="fas fa-edit"></i> Edit
                     </button>
                 </td>
@@ -1747,7 +1823,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         tfoot.innerHTML = `
             <tr>
-                <td colspan="2" class="text-right">TOTAL (${filteredPekan.length} Pekan Terpilih)</td>
+                <td colspan="2" class="text-right">TOTAL (${filteredPekan.length} Tim Terpilih)</td>
                 <td class="text-center">${sumHari} hr / ${sumMalam} mlm</td>
                 <td class="text-right">${formatRupiah(sumHarian)}</td>
                 <td class="text-right">${formatRupiah(sumInap)}</td>
@@ -1775,12 +1851,12 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardTransportSub').innerText = cardTransportParts.join(' • ');
 
         document.getElementById('rabCardGrandTotal').innerText = formatRupiah(sumTotal);
-        let scopeText = `Total ${filteredPekan.length} Pekan (${sumOh} OH)`;
+        let scopeText = `Total ${filteredPekan.length} Tim (${sumOh} OH)`;
         if (currentFilteredPekan !== 'all') {
-            scopeText = `Filter Pekan ${currentFilteredPekan} (${sumOh} OH)`;
+            scopeText = `Filter Tim ${currentFilteredPekan} (${sumOh} OH)`;
         } else if (currentFilteredBulan !== 'all') {
             const bOpt = (data.bulan_options || []).find(b => b.kode === currentFilteredBulan);
-            scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Pekan)`;
+            scopeText = `Filter ${bOpt ? bOpt.label : currentFilteredBulan} (${filteredPekan.length} Tim)`;
         }
         document.getElementById('rabCardGrandSub').innerText = scopeText;
 
@@ -2007,70 +2083,211 @@ document.addEventListener('DOMContentLoaded', function() {
         return `${days[dt.getDay()]}, ${dd} ${months[parts[1] - 1]} ${parts[0]}`;
     }
 
-    function openEditPekanModal(pekanId) {
-        if (!allData) return;
-        const p = (allData.pekan || []).find(item => String(item.id) === String(pekanId));
-        if (!p) return;
-        const r = p.rab || {};
-        const cfg = allData.rab_config || {};
-        const anggotaInit = Array.isArray(r.anggota) && r.anggota.length > 0
-            ? r.anggota
-            : (Array.isArray(p.anggota) && p.anggota.length > 0 ? p.anggota : (cfg.tim_inti || []));
-
-        document.getElementById('editPekanId').value = p.id;
-        const origIdEl = document.getElementById('editPekanOrigId');
-        if (origIdEl) {
-            origIdEl.value = p.orig_id ?? p.id;
+    function formatPeriodeRangeJs(startIso, endIso) {
+        if (!startIso || !/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return '';
+        if (!endIso || !/^\d{4}-\d{2}-\d{2}$/.test(endIso) || endIso < startIso) endIso = startIso;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const p1 = startIso.split('-').map(Number);
+        const p2 = endIso.split('-').map(Number);
+        const d1 = String(p1[2]).padStart(2, '0');
+        const d2 = String(p2[2]).padStart(2, '0');
+        const m1 = months[p1[1] - 1] || '';
+        const m2 = months[p2[1] - 1] || '';
+        if (p1[0] === p2[0] && p1[1] === p2[1]) {
+            return `${d1} - ${d2} ${m2} ${p2[0]}`;
         }
-        document.getElementById('editPekanHeaderInfo').innerHTML =
-            `<strong>${p.label}</strong> (${p.total_sekolah} sekolah • ${Number(p.total_aset).toLocaleString('id-ID')} aset BMN)`;
-        populateMemberMultiSelect('editPekanAnggota', '#modalEditPekanRab', anggotaInit);
-        document.getElementById('editPekanPeriode').value = p.periode || '';
-        document.getElementById('editPekanHari').value = r.hari_dinas ?? 0;
-        document.getElementById('editPekanMalam').value = r.malam_inap ?? 0;
+        if (p1[0] === p2[0]) {
+            return `${d1} ${m1} - ${d2} ${m2} ${p2[0]}`;
+        }
+        return `${d1} ${m1} ${p1[0]} - ${d2} ${m2} ${p2[0]}`;
+    }
 
-        // Isi tabel jadwal kunjungan per sekolah
+    let currentSekolahMetaMap = {};
+
+    function appendSekolahJadwalRow(s) {
         const sekTbody = document.getElementById('editSekolahJadwalBody');
-        if (sekTbody) {
-            sekTbody.innerHTML = '';
-            (p.sekolah || []).forEach(s => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="p-1 align-middle">
-                        <input type="hidden" name="sekolah_npsn[]" value="${escapeHtml(s.npsn)}">
-                        <div class="font-weight-bold text-dark" style="line-height:1.2;">${escapeHtml(s.nama)}</div>
-                        <div class="text-muted" style="font-size:10px;">${escapeHtml(s.kecamatan || '')}, ${escapeHtml(s.kabupaten || '')}</div>
-                    </td>
-                    <td class="p-1 align-middle">
-                        <div class="input-group input-group-sm">
-                            <input type="text" name="sekolah_tgl[]" class="form-control form-control-sm js-sek-tgl-text" value="${escapeHtml(s.jadwal_tgl || '')}" placeholder="mis. Jumat, 18 Des 2026">
-                            <div class="input-group-append">
-                                <input type="date" class="form-control form-control-sm js-sek-tgl-picker" style="width: 34px; padding: 0 2px; cursor: pointer;" title="Pilih tanggal dari kalender">
-                            </div>
-                        </div>
-                    </td>
-                    <td class="p-1 align-middle">
-                        <input type="text" name="sekolah_inap[]" class="form-control form-control-sm" value="${escapeHtml(s.status_inap || '')}" placeholder="mis. Inap / PP Pekanbaru">
-                    </td>
-                `;
-                const txtInp = tr.querySelector('.js-sek-tgl-text');
-                const dateInp = tr.querySelector('.js-sek-tgl-picker');
-                if (dateInp && txtInp) {
-                    dateInp.addEventListener('change', function() {
-                        const formatted = formatIsoToIndoDate(this.value);
-                        if (formatted) {
-                            txtInp.value = formatted;
-                        }
-                    });
-                }
-                sekTbody.appendChild(tr);
+        if (!sekTbody) return;
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-npsn', String(s.npsn));
+        tr.innerHTML = `
+            <td class="p-1 align-middle">
+                <input type="hidden" name="sekolah_npsn[]" value="${escapeHtml(s.npsn)}">
+                <div class="font-weight-bold text-dark" style="line-height:1.2;">${escapeHtml(s.nama)}</div>
+                <div class="text-muted" style="font-size:10px;">${escapeHtml(s.kecamatan || '')}, ${escapeHtml(s.kabupaten || '')}</div>
+            </td>
+            <td class="p-1 align-middle">
+                <div class="input-group input-group-sm">
+                    <input type="text" name="sekolah_tgl[]" class="form-control form-control-sm js-sek-tgl-text" value="${escapeHtml(s.jadwal_tgl || '')}" placeholder="mis. Jumat, 18 Des 2026">
+                    <div class="input-group-append">
+                        <input type="date" class="form-control form-control-sm js-sek-tgl-picker" style="width: 34px; padding: 0 2px; cursor: pointer;" title="Pilih tanggal dari kalender">
+                    </div>
+                </div>
+            </td>
+            <td class="p-1 align-middle">
+                <input type="text" name="sekolah_inap[]" class="form-control form-control-sm" value="${escapeHtml(s.status_inap || '')}" placeholder="mis. Inap / PP Pekanbaru">
+            </td>
+        `;
+        const txtInp = tr.querySelector('.js-sek-tgl-text');
+        const dateInp = tr.querySelector('.js-sek-tgl-picker');
+        if (dateInp && txtInp) {
+            dateInp.addEventListener('change', function() {
+                const formatted = formatIsoToIndoDate(this.value);
+                if (formatted) txtInp.value = formatted;
             });
         }
+        sekTbody.appendChild(tr);
+    }
+
+    function syncSekolahJadwalRowsFromSelect() {
+        const selectEl = document.getElementById('editTripSekolahSelect');
+        const sekTbody = document.getElementById('editSekolahJadwalBody');
+        if (!selectEl || !sekTbody) return;
+
+        // Simpan nilai inputan yang sedang ada agar tidak hilang saat menambah/mengurangi sekolah
+        sekTbody.querySelectorAll('tr[data-npsn]').forEach(tr => {
+            const nKey = tr.getAttribute('data-npsn');
+            const tVal = tr.querySelector('input[name="sekolah_tgl[]"]')?.value || '';
+            const iVal = tr.querySelector('input[name="sekolah_inap[]"]')?.value || '';
+            if (nKey) {
+                currentSekolahMetaMap[nKey] = { tgl: tVal, inap: iVal };
+            }
+        });
+
+        const selectedNpsns = window.jQuery
+            ? (window.jQuery(selectEl).val() || [])
+            : Array.from(selectEl.selectedOptions || []).map(o => o.value);
+
+        const catalog = (allData && allData.all_schools) || [];
+        const defaultTgl = formatIsoToIndoDate(document.getElementById('editTripTglMulai')?.value || '');
+
+        sekTbody.innerHTML = '';
+        selectedNpsns.forEach(nKey => {
+            const catItem = catalog.find(c => String(c.npsn) === String(nKey));
+            if (!catItem) return;
+            const prev = currentSekolahMetaMap[String(nKey)] || {};
+            appendSekolahJadwalRow({
+                npsn: catItem.npsn,
+                nama: catItem.nama,
+                kecamatan: catItem.kecamatan,
+                kabupaten: catItem.kabupaten,
+                jadwal_tgl: prev.tgl || defaultTgl,
+                status_inap: prev.inap || catItem.default_inap || 'Inap Lokasi'
+            });
+        });
+
+        const cntBadge = document.getElementById('editTripSekolahCountBadge');
+        if (cntBadge) {
+            cntBadge.innerText = `${selectedNpsns.length} Sekolah`;
+        }
+    }
+
+    function populateSchoolMultiSelect(selectedNpsns, currentTripId) {
+        const selectEl = document.getElementById('editTripSekolahSelect');
+        if (!selectEl) return;
+
+        // Petakan sekolah mana sudah dipakai tim lain untuk info bantu di dropdown
+        const usedByMap = {};
+        ((allData && allData.pekan) || []).forEach(t => {
+            if (String(t.id) === String(currentTripId)) return;
+            (t.sekolah || []).forEach(s => {
+                if (!usedByMap[s.npsn]) usedByMap[s.npsn] = [];
+                usedByMap[s.npsn].push(`T${t.id}`);
+            });
+        });
+
+        const selectedSet = new Set((selectedNpsns || []).map(String));
+        selectEl.innerHTML = '';
+        ((allData && allData.all_schools) || []).forEach(sc => {
+            const opt = document.createElement('option');
+            opt.value = String(sc.npsn);
+            const usedTag = usedByMap[sc.npsn] ? ` [di ${usedByMap[sc.npsn].join(', ')}]` : ' [Belum Terjadwal]';
+            opt.textContent = `${sc.nama} — ${sc.kabupaten}${usedTag}`;
+            if (selectedSet.has(String(sc.npsn))) {
+                opt.selected = true;
+            }
+            selectEl.appendChild(opt);
+        });
+
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            const $el = window.jQuery(selectEl);
+            if ($el.data('select2')) {
+                $el.select2('destroy');
+            }
+            $el.select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                placeholder: 'Pilih satu atau beberapa sekolah sasaran...',
+                closeOnSelect: false,
+                dropdownParent: window.jQuery('#modalEditPekanRab')
+            });
+            $el.val(Array.from(selectedSet)).trigger('change.select2');
+        }
+    }
+
+    function openEditPekanModal(pekanId) {
+        if (!allData) return;
+        const cfg = allData.rab_config || {};
+        const isCreate = (pekanId === null || pekanId === undefined || pekanId === '');
+        const p = isCreate ? null : (allData.pekan || []).find(item => String(item.id) === String(pekanId));
+        if (!isCreate && !p) return;
+
+        const r = p ? (p.rab || {}) : {};
+        const nextNum = (allData.pekan || []).length + 1;
+        const palette = ['#D81B60', '#1E88E5', '#00ACC1', '#43A047', '#8E24AA', '#FB8C00', '#3949AB', '#E53935', '#00897B', '#F4511E'];
+
+        const titleEl = document.getElementById('modalEditPekanRabLabel');
+        if (titleEl) {
+            titleEl.innerHTML = isCreate
+                ? '<i class="fas fa-plus-circle text-success mr-1"></i> Tambah Tim / Kunjungan Baru'
+                : `<i class="fas fa-edit text-primary mr-1"></i> Edit Tim &amp; Rincian RAB`;
+        }
+
+        const delBtn = document.getElementById('btnDeleteTrip');
+        if (delBtn) {
+            delBtn.classList.toggle('d-none', isCreate);
+        }
+
+        document.getElementById('editTripId').value = p ? p.id : '';
+        document.getElementById('editPekanId').value = p ? p.id : '';
+        const origIdEl = document.getElementById('editPekanOrigId');
+        if (origIdEl) origIdEl.value = p ? (p.orig_id ?? p.id) : '';
+
+        document.getElementById('editTripNama').value = p ? (p.label || '') : `Tim ${nextNum}: `;
+        document.getElementById('editTripRouteType').value = p ? (p.route_type || 'darat') : 'darat';
+        document.getElementById('editTripColor').value = p ? (p.color || '#1E88E5') : palette[(nextNum - 1) % palette.length];
+
+        const tMulai = p && p.tgl_mulai ? p.tgl_mulai : '2026-12-14';
+        const tSelesai = p && p.tgl_selesai ? p.tgl_selesai : '2026-12-16';
+        document.getElementById('editTripTglMulai').value = tMulai;
+        document.getElementById('editTripTglSelesai').value = tSelesai;
+        document.getElementById('editPekanPeriode').value = p ? (p.periode || '') : formatPeriodeRangeJs(tMulai, tSelesai);
+        document.getElementById('editPekanHari').value = p ? (r.hari_dinas ?? 0) : 3;
+        document.getElementById('editPekanMalam').value = p ? (r.malam_inap ?? 0) : 2;
+
+        const anggotaInit = p
+            ? (Array.isArray(r.anggota) && r.anggota.length > 0 ? r.anggota : (Array.isArray(p.anggota) && p.anggota.length > 0 ? p.anggota : (cfg.tim_inti || [])))
+            : (cfg.tim_inti || []);
+        populateMemberMultiSelect('editPekanAnggota', '#modalEditPekanRab', anggotaInit);
+
+        // Siapkan map jadwal sekolah eksisting
+        currentSekolahMetaMap = {};
+        const selectedNpsns = [];
+        if (p && Array.isArray(p.sekolah)) {
+            p.sekolah.forEach(s => {
+                selectedNpsns.push(String(s.npsn));
+                currentSekolahMetaMap[String(s.npsn)] = {
+                    tgl: s.jadwal_tgl || '',
+                    inap: s.status_inap || ''
+                };
+            });
+        }
+        populateSchoolMultiSelect(selectedNpsns, p ? p.id : '');
+        syncSekolahJadwalRowsFromSelect();
 
         const tbody = document.getElementById('editTransportItemsBody');
         if (tbody) {
             tbody.innerHTML = '';
-            const items = Array.isArray(r.transport_items) ? r.transport_items : [];
+            const items = p && Array.isArray(r.transport_items) ? r.transport_items : [];
             items.forEach(it => addTransportItemRow(it, false));
         }
 
@@ -2078,6 +2295,73 @@ document.addEventListener('DOMContentLoaded', function() {
         if (window.jQuery) {
             window.jQuery('#modalEditPekanRab').modal('show');
         }
+    }
+
+    // Auto-hitung periode & hari dinas saat tanggal mulai/selesai diubah
+    function onTripDateRangeChanged() {
+        const sVal = document.getElementById('editTripTglMulai')?.value || '';
+        const eEl = document.getElementById('editTripTglSelesai');
+        if (!sVal || !eEl) return;
+        if (!eEl.value || eEl.value < sVal) {
+            eEl.value = sVal;
+        }
+        const eVal = eEl.value;
+        document.getElementById('editPekanPeriode').value = formatPeriodeRangeJs(sVal, eVal);
+        const d1 = new Date(sVal + 'T00:00:00');
+        const d2 = new Date(eVal + 'T00:00:00');
+        const diffDays = Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+        document.getElementById('editPekanHari').value = diffDays;
+        document.getElementById('editPekanMalam').value = Math.max(0, diffDays - 1);
+        updateEditPekanLiveTotal();
+    }
+
+    const tMulaiEl = document.getElementById('editTripTglMulai');
+    const tSelesaiEl = document.getElementById('editTripTglSelesai');
+    if (tMulaiEl) tMulaiEl.addEventListener('change', onTripDateRangeChanged);
+    if (tSelesaiEl) tSelesaiEl.addEventListener('change', onTripDateRangeChanged);
+
+    document.querySelectorAll('.js-open-add-trip').forEach(btn => {
+        btn.addEventListener('click', function() {
+            openEditPekanModal(null);
+        });
+    });
+
+    const btnDeleteTripEl = document.getElementById('btnDeleteTrip');
+    if (btnDeleteTripEl) {
+        btnDeleteTripEl.addEventListener('click', async function() {
+            const tid = document.getElementById('editTripId')?.value;
+            if (!tid) return;
+            if (!confirm('Hapus jadwal tim ini beserta rincian RAB-nya?')) return;
+            const btn = this;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menghapus...';
+            try {
+                const fd = new FormData();
+                fd.append('mode', 'trip_delete');
+                fd.append('trip_id', tid);
+                fd.append(csrfTokenName, csrfTokenValue);
+                const res = await fetch(rabSaveUrl, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                const json = await res.json();
+                if (json.csrf_hash) csrfTokenValue = json.csrf_hash;
+                if (res.ok && json.status === 'ok' && json.data) {
+                    applyUpdatedPayload(json.data);
+                    if (window.jQuery) window.jQuery('#modalEditPekanRab').modal('hide');
+                } else {
+                    alert(json.message || 'Gagal menghapus tim.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        });
     }
 
     const btnAddTransportRowEl = document.getElementById('btnAddTransportRow');
@@ -2102,6 +2386,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (window.jQuery) {
         window.jQuery('#editPekanAnggota').on('change', updateEditPekanLiveTotal);
+        window.jQuery('#editTripSekolahSelect').on('change', syncSekolahJadwalRowsFromSelect);
         window.jQuery('#editGlobalTim').on('change', function() {
             const vals = window.jQuery(this).val();
             if (Array.isArray(vals) && vals.length > 0) {
@@ -2111,6 +2396,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     } else {
         document.getElementById('editPekanAnggota').addEventListener('change', updateEditPekanLiveTotal);
+        document.getElementById('editTripSekolahSelect').addEventListener('change', syncSekolahJadwalRowsFromSelect);
     }
 
     function updateSwapPreview() {
@@ -2239,21 +2525,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function applyUpdatedPayload(newData) {
         allData = newData;
-        if (allData.periode_global) {
-            const mpEl = document.getElementById('metricPeriode');
-            if (mpEl) mpEl.innerText = allData.periode_global;
-        }
-        if (allData.rab_summary) {
-            document.getElementById('metricRabTotal').innerText = formatRupiah(allData.rab_summary.grand_total);
-        }
-        if (allData.rab_config) {
-            document.getElementById('metricRabMeta').innerText = `${allData.rab_config.jumlah_personil} Personil • ${allData.rab_config.jumlah_kamar} Kmr`;
-        }
-        // Update label periode pada dropdown pekan tanpa mereset filter aktif
+        const savedBulan = currentFilteredBulan;
         const savedPekan = currentFilteredPekan;
+        populateHeaderAndFilter(allData);
+        const selectBulanEl = document.getElementById('selectBulan');
+        if (selectBulanEl && [...selectBulanEl.options].some(o => o.value === String(savedBulan))) {
+            selectBulanEl.value = String(savedBulan);
+            currentFilteredBulan = String(savedBulan);
+            refreshSelect2(selectBulanEl);
+        } else {
+            currentFilteredBulan = 'all';
+        }
         populatePekanOptions(allData, currentFilteredBulan);
         const selectPekanEl = document.getElementById('selectPekan');
-        if ([...selectPekanEl.options].some(o => o.value === String(savedPekan))) {
+        if (selectPekanEl && [...selectPekanEl.options].some(o => o.value === String(savedPekan))) {
             selectPekanEl.value = String(savedPekan);
             currentFilteredPekan = String(savedPekan);
             refreshSelect2(selectPekanEl);

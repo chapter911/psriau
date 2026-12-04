@@ -156,9 +156,9 @@ if (! empty($filterBulan)) {
     $filterParts[] = 'Bulan ' . ($bulanLabelMap[$filterBulan] ?? $filterBulan);
 }
 if ($filterPekanId !== null) {
-    $filterParts[] = 'Pekan ' . $filterPekanId;
+    $filterParts[] = 'Tim ' . $filterPekanId;
 }
-$filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts)) : 'Seluruh Pekan (Pekan 1 s/d ' . count($pekanList) . ')';
+$filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts)) : 'Seluruh Tim (' . count($pekanList) . ' Tim / Kunjungan)';
 ?>
 
     <div class="header">
@@ -167,11 +167,11 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
     </div>
 
     <div class="meta-box">
-        <strong>Tim Pelaksana:</strong> <?= $personil ?> Personil Tim Inti BMN (<?= esc($timStr) ?>) &bull;
+        <strong>Tim Pelaksana Default:</strong> <?= $personil ?> Personil (<?= esc($timStr) ?>) &bull;
         <strong>Golongan/Eselon:</strong> <?= esc($cfg['golongan'] ?? 'Eselon IV / Gol. III-II-I') ?> &bull;
         <strong>Standar Biaya:</strong>
         Uang Harian <?= $rp($cfg['tarif_harian'] ?? 370000) ?>/OH,
-        Penginapan <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/kamar/mlm (<?= (int) ($cfg['jumlah_kamar'] ?? 2) ?> kamar),
+        Penginapan <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/kamar/mlm (2 org/kmr),
         Sewa Kendaraan <?= $rp($cfg['tarif_sewa_kendaraan'] ?? 950000) ?>/hr,
         Transport Lokal <?= $rp($cfg['tarif_transport_lokal'] ?? 99000) ?>/OK.<br>
         <strong>Ketentuan Jadwal:</strong> <?= esc($payload['catatan_jadwal'] ?? '') ?>
@@ -207,11 +207,11 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         </tr>
     </table>
 
-    <h3 class="section-title">I. Rekapitulasi RAB Perjalanan Dinas per Pekan</h3>
+    <h3 class="section-title">I. Rekapitulasi RAB Perjalanan Dinas per Tim / Kunjungan</h3>
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 16%;">Pekan, Wilayah &amp; Tim</th>
+                <th style="width: 16%;">Tim, Wilayah &amp; Anggota</th>
                 <th style="width: 9%;">Periode</th>
                 <th class="text-center" style="width: 6%;">Hr/Mlm</th>
                 <th class="text-right" style="width: 9%;">Uang Harian</th>
@@ -234,8 +234,8 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             ?>
             <tr>
                 <td>
-                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">P<?= (int) $p['id'] ?></span>
-                    <strong><?= esc(preg_replace('/^Pekan \d+:\s*/', '', (string) ($p['label'] ?? ''))) ?></strong><br>
+                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">T<?= (int) $p['id'] ?></span>
+                    <strong><?= esc(preg_replace('/^(?:Pekan|Tim) \d+:\s*/', '', (string) ($p['label'] ?? ''))) ?></strong><br>
                     <span class="text-muted"><?= (int) ($p['total_sekolah'] ?? 0) ?> sekolah &bull; <?= number_format((int) ($p['total_aset'] ?? 0), 0, ',', '.') ?> aset</span>
                     <?php if ($anggotaList !== []): ?>
                         <br><span style="color: #1e3a8a;"><strong>Tim (<?= $personilPekan ?> org):</strong> <?= esc(implode(', ', $anggotaList)) ?></span>
@@ -255,7 +255,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         </tbody>
         <tfoot>
             <tr>
-                <td colspan="2" class="text-right">TOTAL (<?= count($pekanList) ?> Pekan)</td>
+                <td colspan="2" class="text-right">TOTAL (<?= count($pekanList) ?> Tim)</td>
                 <td class="text-center"><?= (int) ($sum['total_hari'] ?? 0) ?> hr / <?= (int) ($sum['total_malam'] ?? 0) ?> mlm</td>
                 <td class="text-right"><?= $rp($sum['total_uang_harian'] ?? 0) ?></td>
                 <td class="text-right"><?= $rp($sum['total_penginapan'] ?? 0) ?></td>
@@ -281,8 +281,8 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             <ul style="margin: 4px 0 0 14px; padding: 0;">
                 <?php foreach ($kel['daftar'] as $nxt): ?>
                     <li>
-                        <strong>Pekan <?= (int) $nxt['id'] ?> (<?= esc($nxt['bulan_label']) ?> &mdash; <?= esc($nxt['periode']) ?>):</strong>
-                        <?= esc($nxt['label']) ?> (<?= (int) $nxt['total_sekolah'] ?> sekolah, <?= number_format((int) $nxt['total_aset'], 0, ',', '.') ?> aset BMN)
+                        <strong><?= esc($nxt['label']) ?> (<?= esc($nxt['bulan_label']) ?> &mdash; <?= esc($nxt['periode']) ?>):</strong>
+                        <?= (int) $nxt['total_sekolah'] ?> sekolah, <?= number_format((int) $nxt['total_aset'], 0, ',', '.') ?> aset BMN
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -302,12 +302,12 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
         <h2>Monitoring &amp; Labelisasi Aset BMN &mdash; Satker PPS Provinsi Riau (<?= esc($payload['periode_global'] ?? '') ?>)</h2>
     </div>
 
-    <h3 class="section-title">II. Daftar Rinci Titik Kunjungan Sekolah per Pekan</h3>
+    <h3 class="section-title">II. Daftar Rinci Titik Kunjungan Sekolah per Tim</h3>
     <table class="data-table">
         <thead>
             <tr>
                 <th class="text-center" style="width: 3%;">No</th>
-                <th style="width: 10%;">Pekan &amp; Periode</th>
+                <th style="width: 10%;">Tim &amp; Periode</th>
                 <th style="width: 11%;">Hari &amp; Tanggal</th>
                 <th style="width: 8%;">Paket</th>
                 <th style="width: 7%;">NPSN</th>
@@ -331,7 +331,7 @@ $filterLabel = $filterParts !== [] ? ('Filter: ' . implode(' • ', $filterParts
             <tr>
                 <td class="text-center"><?= $no++ ?></td>
                 <td>
-                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">Pekan <?= (int) $p['id'] ?></span><br>
+                    <span class="badge-pekan" style="background: <?= esc($p['color'] ?? '#1d4ed8') ?>;">Tim <?= (int) $p['id'] ?></span><br>
                     <span class="text-muted"><?= esc($p['periode'] ?? '') ?></span>
                 </td>
                 <td><strong><?= esc($s['jadwal_tgl'] ?? '-') ?></strong></td>
