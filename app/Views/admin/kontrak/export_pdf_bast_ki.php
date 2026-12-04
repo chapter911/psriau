@@ -73,13 +73,13 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
         }
 
         body {
-            font-size: 11pt;
-            line-height: 1.3;
+            font-size: 10pt;
+            line-height: 1.2;
             margin: 0;
         }
 
         @page {
-            margin: 1cm 2cm 2cm 2cm;
+            margin: 0.7cm 1.6cm 0.8cm 1.6cm;
         }
 
         .text-center { text-align: center; }
@@ -87,8 +87,8 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
         .text-justify { text-align: justify; }
         .bold { font-weight: bold; }
         .underline { text-decoration: underline; }
-        .mb-1 { margin-bottom: 5px; }
-        .mb-2 { margin-bottom: 12px; }
+        .mb-1 { margin-bottom: 3px; }
+        .mb-2 { margin-bottom: 6px; }
         .ml-2 { margin-left: 20px; }
         .box-highlight {
             background: #fff58d;
@@ -102,11 +102,20 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
         }
         .data-table td {
             vertical-align: top;
-            padding: 2px 4px;
+            padding: 1.5px 4px;
+        }
+        .signature-wrap {
+            margin-top: 8px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .signature-table {
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         .signature-table td {
             vertical-align: top;
-            padding: 4px;
+            padding: 2px 4px;
             border: 1px solid #000;
         }
         .signature-table th {
@@ -119,16 +128,20 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
         }
         ol {
             margin-top: 0;
+            margin-bottom: 7px;
             padding-left: 18px;
+        }
+        ol li {
+            margin-bottom: 2px;
         }
     </style>
 </head>
 <body>
-    <div class="text-center" style="margin-bottom: 10px;">
-        <?= kop_surat_img_tag('', 'width: 100%; max-height: 120px; object-fit: contain;', 'Kop Surat', isset($data->kop_surat_id) ? (int) $data->kop_surat_id : null); ?>
+    <div class="text-center" style="margin-bottom: 5px;">
+        <?= kop_surat_img_tag('', 'max-width: 100%; height: auto; max-height: 90px;', 'Kop Surat', isset($data->kop_surat_id) ? (int) $data->kop_surat_id : null); ?>
     </div>
 
-    <div class="text-center bold" style="font-size: 12pt; margin-bottom: 6px;">BERITA ACARA SERAH TERIMA PERTAMA HASIL PEKERJAAN (BAST)</div>
+    <div class="text-center bold" style="font-size: 11pt; margin-bottom: 2px;">BERITA ACARA SERAH TERIMA PERTAMA HASIL PEKERJAAN (BAST)</div>
 
     <div class="text-center mb-2">Nomor: <?= htmlspecialchars($nomor_bast, ENT_QUOTES, 'UTF-8'); ?></div>
 
@@ -186,7 +199,7 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
     </div>
 
     <div class="bold mb-1">Berdasarkan:</div>
-    <ol class="mb-2 text-justify" style="margin-top: 0; margin-bottom: 15px;">
+    <ol class="text-justify">
         <li>Surat Perintah Kerja (SPK)/Kontrak Nomor <?= htmlspecialchars($nomor_spk, ENT_QUOTES, 'UTF-8'); ?> tanggal <?= $tanggal_spk; ?></li>
         <li>Berita Acara Pemeriksaan Hasil Pekerjaan Nomor: <?= htmlspecialchars($nomor_baphp, ENT_QUOTES, 'UTF-8'); ?> tanggal <?= $tanggal_baphp; ?></li>
     </ol>
@@ -195,40 +208,35 @@ $tanggal_baphp = tanggal_indonesia($tanggal_bast_raw);
         Dengan ini kedua belah pihak setuju dan sepakat untuk melakukan serah terima Pekerjaan <b><?= htmlspecialchars($data->nama_pekerjaan, ENT_QUOTES, 'UTF-8'); ?></b> dengan ketentuan sebagai berikut:
     </div>
 
-    <ol class="mb-2" style="margin-top: 0; margin-bottom: 15px; padding-left: 18px;">
+    <ol class="text-justify">
         <li>PIHAK KEDUA melakukan penyerahan seluruh hasil pekerjaan paket Pekerjaan Jasa Konsultan Individual/Perorangan <b><?= htmlspecialchars($data->nama_pekerjaan, ENT_QUOTES, 'UTF-8'); ?></b> kepada PIHAK PERTAMA.</li>
         <li>PIHAK PERTAMA menerima penyerahan hasil pekerjaan paket Pekerjaan Jasa Konsultan Perorangan <b><?= htmlspecialchars($data->nama_pekerjaan, ENT_QUOTES, 'UTF-8'); ?></b> dari PIHAK KEDUA.</li>
         <li>Penyerahan sebagaimana dimaksud pada angka 1 (satu) berupa hasil pekerjaan <b><?= htmlspecialchars($data->nama_pekerjaan, ENT_QUOTES, 'UTF-8'); ?></b> pada Satuan Kerja Pelaksanaan Prasarana Strategis Riau T.A 2025.</li>
     </ol>
 
-    <table class="data-table" style="margin-bottom: 20px;">
-        <tr>
-            <td class="no-border text-center" style="width: 50%;">
-                Pelaksana Pekerjaan<br>
-                KONSULTAN INDIVIDUAL/ PERORANGAN
-            </td>
-            <td class="no-border text-center" style="width: 50%;">
-                PPK Pelaksanaan Prasarana Strategis,<br>
-                Satuan Kerja Pelaksanaan Prasarana Strategis Riau
-            </td>
-        </tr>
-    </table>
-
-    <table class="signature-table">
-        <tr>
-            <td class="no-border" style="width: 50%;">&nbsp;</td>
-            <td class="no-border" style="width: 50%;">&nbsp;</td>
-        </tr>
-        <tr>
-            <td class="no-border text-center" style="padding-top: 40px;">
-                <b><?= htmlspecialchars($nama_kedua, ENT_QUOTES, 'UTF-8'); ?></b><br>
-                <?= htmlspecialchars($jabatan_kedua, ENT_QUOTES, 'UTF-8'); ?>
-            </td>
-            <td class="no-border text-center" style="padding-top: 40px;">
-                <b><?= htmlspecialchars($data->pejabat_ppk, ENT_QUOTES, 'UTF-8'); ?></b><br>
-                NIP. <?= htmlspecialchars($data->nip_pejabat_ppk, ENT_QUOTES, 'UTF-8'); ?>
-            </td>
-        </tr>
-    </table>
+    <div class="signature-wrap">
+        <table class="signature-table">
+            <tr>
+                <td class="no-border text-center" style="width: 50%;">
+                    Pelaksana Pekerjaan<br>
+                    KONSULTAN INDIVIDUAL/ PERORANGAN
+                </td>
+                <td class="no-border text-center" style="width: 50%;">
+                    PPK Pelaksanaan Prasarana Strategis,<br>
+                    Satuan Kerja Pelaksanaan Prasarana Strategis Riau
+                </td>
+            </tr>
+            <tr>
+                <td class="no-border text-center" style="padding-top: 48px;">
+                    <b><?= htmlspecialchars($nama_kedua, ENT_QUOTES, 'UTF-8'); ?></b><br>
+                    <?= htmlspecialchars($jabatan_kedua, ENT_QUOTES, 'UTF-8'); ?>
+                </td>
+                <td class="no-border text-center" style="padding-top: 48px;">
+                    <b><?= htmlspecialchars($data->pejabat_ppk, ENT_QUOTES, 'UTF-8'); ?></b><br>
+                    NIP. <?= htmlspecialchars($data->nip_pejabat_ppk, ENT_QUOTES, 'UTF-8'); ?>
+                </td>
+            </tr>
+        </table>
+    </div>
 </body>
 </html>
