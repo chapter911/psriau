@@ -175,7 +175,7 @@
                     <span class="info-box-icon bg-warning text-white"><i class="fas fa-calculator"></i></span>
                     <div class="info-box-content">
                         <span class="info-box-text text-muted">Estimasi Total RAB</span>
-                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricRabTotal">Rp 135.780.000</span>
+                        <span class="info-box-number" style="font-size: 1.05rem;" id="metricRabTotal">Rp 98.292.000</span>
                         <small class="text-primary font-weight-bold" id="metricRabMeta">4 Tim Inti • Pra-Lebaran</small>
                     </div>
                 </div>
@@ -302,7 +302,7 @@
                     </div>
                     <div class="col-md-3 col-6 mb-2">
                         <div class="p-2 border rounded bg-light h-100">
-                            <div class="small text-muted">Penginapan Penuh (Es. IV)</div>
+                            <div class="small text-muted">Penginapan (2 Org / 1 Kamar)</div>
                             <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="rabCardPenginapan">Rp 0</div>
                             <div class="small text-muted" id="rabCardPenginapanSub">-</div>
                         </div>
@@ -1162,11 +1162,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!data || !data.pekan) return;
         const cfg = data.rab_config || {};
         const personil = cfg.jumlah_personil || 4;
+        const kamar = cfg.jumlah_kamar || Math.ceil(personil / 2);
         const timNames = (cfg.tim_inti || []).join(', ');
 
         document.getElementById('rabParamInfo').innerHTML =
             `<strong>${personil} Personil Tim Inti</strong> (${timNames}) • ${cfg.golongan || 'Eselon IV / Gol. III-II-I'} • ` +
-            `Uang Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan Penuh ${formatRupiah(cfg.tarif_penginapan)}/malam • Transport Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
+            `Uang Harian ${formatRupiah(cfg.tarif_harian)}/OH • Penginapan ${formatRupiah(cfg.tarif_penginapan)}/kamar/malam (2 org/1 kamar = ${kamar} kamar) • Transport Lokal ${formatRupiah(cfg.tarif_transport_lokal)}/OK`;
 
         if (data.catatan_jadwal) {
             document.getElementById('rabCatatanJadwal').innerHTML =
@@ -1230,7 +1231,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('rabCardHarianSub').innerText = `${personil} org × ${sumHari} hari (${personil * sumHari} OH)`;
 
         document.getElementById('rabCardPenginapan').innerText = formatRupiah(sumInap);
-        document.getElementById('rabCardPenginapanSub').innerText = `${personil} org × ${sumMalam} malam (${personil * sumMalam} OH)`;
+        document.getElementById('rabCardPenginapanSub').innerText = `${kamar} kamar × ${sumMalam} malam (${kamar * sumMalam} kamar-malam)`;
 
         document.getElementById('rabCardTransport').innerText = formatRupiah(totalTransport);
         document.getElementById('rabCardTransportSub').innerText = `BBM/Tol ${formatRupiah(sumBbmTol)} • Air/Lokal ${formatRupiah(sumAirLokal)}`;

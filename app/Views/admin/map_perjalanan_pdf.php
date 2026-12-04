@@ -157,7 +157,7 @@ $filterLabel = $filterPekanId !== null ? ('Filter: Pekan ' . $filterPekanId) : '
         <strong>Golongan/Eselon:</strong> <?= esc($cfg['golongan'] ?? 'Eselon IV / Gol. III-II-I') ?> &bull;
         <strong>Standar Biaya (SBM Provinsi Riau):</strong>
         Uang Harian <?= $rp($cfg['tarif_harian'] ?? 370000) ?>/OH,
-        Penginapan Penuh <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/malam,
+        Penginapan <?= $rp($cfg['tarif_penginapan'] ?? 852000) ?>/kamar/malam (2 org/1 kamar = <?= (int) ($cfg['jumlah_kamar'] ?? 2) ?> kamar),
         Transport Lokal <?= $rp($cfg['tarif_transport_lokal'] ?? 99000) ?>/OK.<br>
         <strong>Ketentuan Jadwal:</strong> <?= esc($payload['catatan_jadwal'] ?? '') ?>
     </div>
@@ -170,9 +170,10 @@ $filterLabel = $filterPekanId !== null ? ('Filter: Pekan ' . $filterPekanId) : '
                 <div class="summary-sub"><?= $personil ?> org &times; <?= (int) ($sum['total_hari'] ?? 0) ?> hari (<?= $personil * (int) ($sum['total_hari'] ?? 0) ?> OH)</div>
             </td>
             <td>
-                <div class="summary-label">Penginapan Penuh (Es. IV)</div>
+                <?php $kamar = (int) ($cfg['jumlah_kamar'] ?? 2); ?>
+                <div class="summary-label">Penginapan (2 Org / 1 Kamar)</div>
                 <div class="summary-value"><?= $rp($sum['total_penginapan'] ?? 0) ?></div>
-                <div class="summary-sub"><?= $personil ?> org &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $personil * (int) ($sum['total_malam'] ?? 0) ?> OH)</div>
+                <div class="summary-sub"><?= $kamar ?> kamar &times; <?= (int) ($sum['total_malam'] ?? 0) ?> malam (<?= $kamar * (int) ($sum['total_malam'] ?? 0) ?> kamar-malam)</div>
             </td>
             <td>
                 <div class="summary-label">Transport &amp; Logistik</div>

@@ -1117,11 +1117,12 @@ class Dashboard extends BaseController
             $totalAsetAll += $pekanAset;
             $totalSekolahAll += count($sekolahs);
 
-            // Kalkulasi RAB per Pekan (4 Personil Tim Inti, Eselon IV / Gol. III-II-I)
+            // Kalkulasi RAB per Pekan (4 Personil Tim Inti, Eselon IV / Gol. III-II-I; Penginapan 2 Orang / 1 Kamar)
+            $jumlahKamar   = (int) ceil($jumlahPersonil / 2);
             $hariDinas     = (int) $p['hari_dinas'];
             $malamInap     = (int) $p['malam_inap'];
             $uangHarian    = $jumlahPersonil * $hariDinas * $tarifHarian;
-            $penginapan    = $jumlahPersonil * $malamInap * $tarifPenginapan;
+            $penginapan    = $jumlahKamar * $malamInap * $tarifPenginapan;
             $bbm           = (int) $p['bbm'];
             $tol           = (int) $p['tol'];
             $penyeberangan = (int) $p['penyeberangan'];
@@ -1154,6 +1155,7 @@ class Dashboard extends BaseController
                 'rab'           => [
                     'hari_dinas'     => $hariDinas,
                     'malam_inap'     => $malamInap,
+                    'jumlah_kamar'   => $jumlahKamar,
                     'uang_harian'    => $uangHarian,
                     'penginapan'     => $penginapan,
                     'bbm'            => $bbm,
@@ -1178,12 +1180,13 @@ class Dashboard extends BaseController
             'total_aset'     => $totalAsetAll,
             'rab_config'     => [
                 'jumlah_personil'       => $jumlahPersonil,
+                'jumlah_kamar'          => (int) ceil($jumlahPersonil / 2),
                 'tim_inti'              => $timInti,
                 'golongan'              => 'Eselon IV / Gol. III-II-I',
                 'tarif_harian'          => $tarifHarian,
                 'tarif_penginapan'      => $tarifPenginapan,
                 'tarif_transport_lokal' => $tarifTransportLokal,
-                'metode_penginapan'     => 'Penuh sesuai Pagu SBM Provinsi Riau (Hotel/At Cost Maksimal)',
+                'metode_penginapan'     => '2 Orang / 1 Kamar (' . (int) ceil($jumlahPersonil / 2) . ' Kamar × Pagu SBM Provinsi Riau)',
             ],
             'rab_summary'    => $rabTotals,
             'pekan'          => $pekanData,
@@ -1244,7 +1247,7 @@ class Dashboard extends BaseController
         $sheet1->mergeCells('A3:N3');
         $sheet1->getStyle('A3')->getFont()->setSize(10)->getColor()->setRGB('475569');
 
-        $sheet1->setCellValue('A4', 'Standar Biaya SBM Riau: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Penuh Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/malam | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
+        $sheet1->setCellValue('A4', 'Standar Biaya SBM Riau: Uang Harian Rp ' . number_format($cfg['tarif_harian'], 0, ',', '.') . '/OH | Penginapan Rp ' . number_format($cfg['tarif_penginapan'], 0, ',', '.') . '/kamar/malam (2 org/1 kamar = ' . $cfg['jumlah_kamar'] . ' kamar) | Transport Lokal Rp ' . number_format($cfg['tarif_transport_lokal'], 0, ',', '.') . '/OK');
         $sheet1->mergeCells('A4:N4');
         $sheet1->getStyle('A4')->getFont()->setItalic(true)->setSize(9.5)->getColor()->setRGB('0F766E');
 
@@ -1261,7 +1264,7 @@ class Dashboard extends BaseController
             'F7' => 'Hari Dinas',
             'G7' => 'Malam Inap',
             'H7' => 'Uang Harian (Rp)',
-            'I7' => 'Penginapan (Rp)',
+            'I7' => 'Penginapan 2 Kmr (Rp)',
             'J7' => 'BBM (Rp)',
             'K7' => 'Tol (Rp)',
             'L7' => 'Penyeberangan/Air (Rp)',
