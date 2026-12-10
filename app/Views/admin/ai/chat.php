@@ -138,7 +138,7 @@
                 <div class="card-footer bg-white border-top">
                     <form id="aiChatForm" class="d-flex align-items-end" style="gap: 8px;" data-skip-confirm="1">
                         <textarea id="aiChatInput" class="form-control" rows="2" placeholder="Ketik pertanyaan Anda tentang data Satker... (Enter untuk kirim, Shift+Enter baris baru)" <?= empty($isConfigured) ? 'disabled' : ''; ?>></textarea>
-                        <button type="button" class="btn btn-outline-secondary px-3" id="btnChatMic" style="height: 62px;" title="Input suara (Bahasa Indonesia)" <?= empty($isConfigured) ? 'disabled' : ''; ?>>
+                        <button type="button" class="btn btn-outline-secondary px-3" id="btnChatMic" style="height: 62px; touch-action: none; user-select: none; -webkit-user-select: none;" title="Tahan untuk berbicara (Bahasa Indonesia)" <?= empty($isConfigured) ? 'disabled' : ''; ?>>
                             <i class="fas fa-microphone"></i>
                         </button>
                         <button type="submit" class="btn btn-primary px-3" id="btnSendChat" style="height: 62px;" <?= empty($isConfigured) ? 'disabled' : ''; ?>>
@@ -524,7 +524,7 @@
         });
     }
 
-    // Input Suara (Web Speech API - Bahasa Indonesia)
+    // Input Suara Push-to-Talk / Tahan untuk Berbicara (Web Speech API - Bahasa Indonesia)
     if (btnChatMic && chatInput) {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
@@ -532,6 +532,7 @@
         } else {
             let recognition = null;
             let isListening = false;
+            let isHolding = false;
             let baseText = '';
             const defaultPlaceholder = chatInput.placeholder;
 
@@ -540,28 +541,32 @@
                 if (active) {
                     btnChatMic.classList.remove('btn-outline-secondary');
                     btnChatMic.classList.add('btn-danger', 'ai-mic-active');
-                    btnChatMic.innerHTML = '<i class="fas fa-stop"></i>';
-                    btnChatMic.title = 'Klik untuk berhenti merekam';
-                    chatInput.placeholder = 'Mendengarkan suara Anda... silakan berbicara';
+                    btnChatMic.innerHTML = '<i class="fas fa-microphone-lines"></i>';
+                    btnChatMic.title = 'Mendengarkan... lepas tombol setelah selesai';
+                    chatInput.placeholder = 'Mendengarkan... lepas tombol setelah selesai';
                 } else {
                     btnChatMic.classList.remove('btn-danger', 'ai-mic-active');
                     btnChatMic.classList.add('btn-outline-secondary');
                     btnChatMic.innerHTML = '<i class="fas fa-microphone"></i>';
-                    btnChatMic.title = 'Input suara (Bahasa Indonesia)';
+                    btnChatMic.title = 'Tahan untuk berbicara (Bahasa Indonesia)';
                     chatInput.placeholder = defaultPlaceholder;
                 }
             }
 
-            btnChatMic.addEventListener('click', function () {
-                if (isListening && recognition) {
-                    recognition.stop();
-                    return;
+            function startPagePushToTalk(e) {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                if (isHolding || isListening) return;
+
+                isHolding = true;
+                if (btnChatMic.setPointerCapture && e.pointerId !== undefined) {
+                    try { btnChatMic.setPointerCapture(e.pointerId); } catch (err) {}
                 }
 
                 recognition = new SpeechRec();
                 recognition.lang = 'id-ID';
                 recognition.interimResults = true;
-                recognition.continuous = false;
+                recognition.continuous = true;
                 baseText = chatInput.value.trim();
 
                 recognition.onstart = function () {
@@ -577,6 +582,7 @@
                 };
 
                 recognition.onerror = function (event) {
+                    isHolding = false;
                     setPageMicState(false);
                     if (event.error === 'not-allowed') {
                         appendMessage('assistant', 'Izin mikrofon ditolak oleh browser. Aktifkan izin mikrofon pada ikon gembok di address bar browser untuk menggunakan input suara.', 'Info');
@@ -584,6 +590,7 @@
                 };
 
                 recognition.onend = function () {
+                    isHolding = false;
                     setPageMicState(false);
                     chatInput.focus();
                 };
@@ -591,9 +598,26 @@
                 try {
                     recognition.start();
                 } catch (err) {
+                    isHolding = false;
                     setPageMicState(false);
                 }
-            });
+            }
+
+            function stopPagePushToTalk(e) {
+                if (e) e.preventDefault();
+                if (!isHolding && !isListening) return;
+                isHolding = false;
+                if (recognition) {
+                    try { recognition.stop(); } catch (err) {}
+                }
+                setPageMicState(false);
+            }
+
+            btnChatMic.addEventListener('pointerdown', startPagePushToTalk);
+            btnChatMic.addEventListener('pointerup', stopPagePushToTalk);
+            btnChatMic.addEventListener('pointercancel', stopPagePushToTalk);
+            btnChatMic.addEventListener('lostpointercapture', stopPagePushToTalk);
+            btnChatMic.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         }
     }
 
