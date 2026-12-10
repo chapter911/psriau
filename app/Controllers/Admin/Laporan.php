@@ -427,8 +427,12 @@ class Laporan extends BaseController
         return $this->respondPerjalananDinasDataTable(
             fn () => db_connect()->table('laporan_perjalanan_dinas')
                 ->select('laporan_perjalanan_dinas.*')
-                ->join('disposisi_perjalanan_dinas', 'disposisi_perjalanan_dinas.id = laporan_perjalanan_dinas.disposisi_id')
-                ->where('disposisi_perjalanan_dinas.status', 'disetujui'),
+                ->join('disposisi_perjalanan_dinas', 'disposisi_perjalanan_dinas.id = laporan_perjalanan_dinas.disposisi_id', 'left')
+                ->groupStart()
+                    ->where('laporan_perjalanan_dinas.disposisi_id IS NULL', null, false)
+                    ->orWhere('laporan_perjalanan_dinas.disposisi_id', 0)
+                    ->orWhere('disposisi_perjalanan_dinas.status', 'disetujui')
+                ->groupEnd(),
             function ($builder) use ($isFullAccessRole, $currentPegawaiId, $currentPegawai, $sessionUsername, $sessionFullName): void {
                 // If user is not Keuangan or Super Administrator, limit visibility to own data (where user is pelaksana or creator)
                 if (! $isFullAccessRole) {
