@@ -295,13 +295,43 @@
         return row;
     }
 
-    async function sendMessage(text) {
+    function syncPageCsrfTokens(hash) {
+        const csrfEl = document.getElementById('ai_csrf_token');
+        if (!hash || !csrfEl || !csrfEl.name) return;
+        document.querySelectorAll('input[name="' + csrfEl.name + '"]').forEach(function (el) {
+            el.value = hash;
+        });
+    }
+
+    function appendPageErrorWithRetry(message, onRetry) {
+        const row = appendMessage('assistant', message, 'Error');
+        if (typeof onRetry === 'function') {
+            const actWrap = document.createElement('div');
+            actWrap.className = 'mt-2';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-xs btn-outline-primary';
+            btn.innerHTML = '<i class="fas fa-rotate-right mr-1"></i>Coba Lagi';
+            btn.addEventListener('click', function () {
+                row.remove();
+                onRetry();
+            });
+            actWrap.appendChild(btn);
+            row.querySelector('.ai-msg-bubble')?.appendChild(actWrap);
+            scrollToBottom();
+        }
+        return row;
+    }
+
+    async function sendMessage(text, skipUserBubble) {
         const clean = (text || '').trim();
         if (!clean) return;
 
         const csrfEl = document.getElementById('ai_csrf_token');
-        appendMessage('user', clean, 'Baru saja');
-        chatInput.value = '';
+        if (!skipUserBubble) {
+            appendMessage('user', clean, 'Baru saja');
+            chatInput.value = '';
+        }
         chatInput.disabled = true;
         btnSend.disabled = true;
 
@@ -317,11 +347,14 @@
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
                 body: fd.toString(),
             });
-            const data = await res.json();
-            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            const rawBody = await res.text();
+            let data = null;
+            try { data = JSON.parse(rawBody); } catch (parseErr) {}
+
+            if (data && data.csrfHash) syncPageCsrfTokens(data.csrfHash);
             loadingRow.remove();
 
-            if (res.ok && data.status === 'ok') {
+            if (res.ok && data && data.status === 'ok') {
                 const tokenInfo = data.total_tokens ? (' • ' + data.total_tokens + ' token') : '';
                 const msgRow = appendMessage('assistant', data.reply || '', (data.time || '') + ' • ' + (data.model || '') + tokenInfo);
                 if (Array.isArray(data.quick_replies) && data.quick_replies.length > 0) {
@@ -357,12 +390,21 @@
                 if (data.pending_action) {
                     appendPageActionCard(data.pending_action);
                 }
+            } else if (res.status === 403 && !data) {
+                appendPageErrorWithRetry('Sesi keamanan (CSRF) kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                    window.location.reload();
+                });
             } else {
-                appendMessage('assistant', 'Gagal: ' + (data.message || 'Terjadi kesalahan pada Gemini API.'), 'Error');
+                const errMsg = (data && data.message) ? data.message : ('Server mengembalikan respons tidak valid (HTTP ' + res.status + ').');
+                appendPageErrorWithRetry(errMsg, function () {
+                    sendMessage(clean, true);
+                });
             }
         } catch (err) {
             loadingRow.remove();
-            appendMessage('assistant', 'Gagal terhubung ke server. Silakan coba lagi.', 'Error');
+            appendPageErrorWithRetry('Gagal terhubung ke server. Periksa koneksi internet lalu tekan Coba Lagi.', function () {
+                sendMessage(clean, true);
+            });
         } finally {
             chatInput.disabled = false;
             btnSend.disabled = false;
@@ -634,18 +676,29 @@
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },
                         body: fd,
                     });
-                    const data = await res.json();
-                    if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+                    const rawBody = await res.text();
+                    let data = null;
+                    try { data = JSON.parse(rawBody); } catch (parseErr) {}
+                    if (data && data.csrfHash) syncPageCsrfTokens(data.csrfHash);
 
-                    if (res.ok && data.status === 'ok' && data.text) {
+                    if (res.ok && data && data.status === 'ok' && data.text) {
                         const existing = chatInput.value.trim();
                         chatInput.value = (existing ? existing + ' ' : '') + data.text.trim();
                         chatInput.focus();
+                    } else if (res.status === 403 && !data) {
+                        appendPageErrorWithRetry('Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                            window.location.reload();
+                        });
                     } else {
-                        appendMessage('assistant', data.message || 'Suara tidak dapat dikenali. Coba tahan tombol lebih lama sambil berbicara jelas.', 'Info');
+                        const msg = (data && data.message) ? data.message : ('Gagal memproses suara (HTTP ' + res.status + ').');
+                        appendPageErrorWithRetry(msg, function () {
+                            transcribePageBlob(blob, mime);
+                        });
                     }
                 } catch (err) {
-                    appendMessage('assistant', 'Gagal memproses rekaman suara. Periksa koneksi internet Anda.', 'Error');
+                    appendPageErrorWithRetry('Gagal terhubung ke server saat memproses suara.', function () {
+                        transcribePageBlob(blob, mime);
+                    });
                 } finally {
                     isTranscribing = false;
                     setPageMicUi('idle');

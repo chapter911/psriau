@@ -487,12 +487,41 @@
     if (introLater) introLater.addEventListener('click', markIntroSeen);
     if (introTry) introTry.addEventListener('click', openPanel);
 
-    async function sendWidgetMessage(rawText) {
+    function syncAllCsrfTokens(hash) {
+        if (!hash || !csrfEl || !csrfEl.name) return;
+        document.querySelectorAll('input[name="' + csrfEl.name + '"]').forEach(function (el) {
+            el.value = hash;
+        });
+    }
+
+    function appendErrorWithRetry(message, onRetry) {
+        const row = appendBubble('assistant', message, 'Error');
+        if (typeof onRetry === 'function') {
+            const actWrap = document.createElement('div');
+            actWrap.className = 'satker-ai-actions';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'satker-ai-action-btn';
+            btn.innerHTML = '<i class="fas fa-rotate-right"></i> Coba Lagi';
+            btn.addEventListener('click', function () {
+                row.remove();
+                onRetry();
+            });
+            actWrap.appendChild(btn);
+            row.appendChild(actWrap);
+            scrollBottom();
+        }
+        return row;
+    }
+
+    async function sendWidgetMessage(rawText, skipUserBubble) {
         const text = (rawText || '').trim();
         if (!text) return;
 
-        appendBubble('user', text, 'Baru saja');
-        inputEl.value = '';
+        if (!skipUserBubble) {
+            appendBubble('user', text, 'Baru saja');
+            inputEl.value = '';
+        }
         inputEl.disabled = true;
         sendBtn.disabled = true;
 
@@ -510,21 +539,33 @@
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
                 body: fd.toString(),
             });
-            const data = await res.json();
-            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            const rawBody = await res.text();
+            let data = null;
+            try { data = JSON.parse(rawBody); } catch (parseErr) {}
+
+            if (data && data.csrfHash) syncAllCsrfTokens(data.csrfHash);
             typingRow.remove();
 
-            if (res.ok && data.status === 'ok') {
+            if (res.ok && data && data.status === 'ok') {
                 appendBubble('assistant', data.reply || '', data.time || '', data.actions || [], data.quick_replies || []);
                 if (data.pending_action) {
                     appendActionCard(data.pending_action);
                 }
+            } else if (res.status === 403 && !data) {
+                appendErrorWithRetry('Sesi keamanan (CSRF) kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                    window.location.reload();
+                });
             } else {
-                appendBubble('assistant', data.message || 'Gagal memproses pesan.', 'Error');
+                const errMsg = (data && data.message) ? data.message : ('Server mengembalikan respons tidak valid (HTTP ' + res.status + ').');
+                appendErrorWithRetry(errMsg, function () {
+                    sendWidgetMessage(text, true);
+                });
             }
         } catch (err) {
             typingRow.remove();
-            appendBubble('assistant', 'Gagal terhubung ke server. Silakan coba lagi.', 'Error');
+            appendErrorWithRetry('Gagal terhubung ke server. Periksa koneksi internet lalu tekan Coba Lagi.', function () {
+                sendWidgetMessage(text, true);
+            });
         } finally {
             inputEl.disabled = false;
             sendBtn.disabled = false;
@@ -786,18 +827,29 @@
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },
                         body: fd,
                     });
-                    const data = await res.json();
-                    if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+                    const rawBody = await res.text();
+                    let data = null;
+                    try { data = JSON.parse(rawBody); } catch (parseErr) {}
+                    if (data && data.csrfHash) syncAllCsrfTokens(data.csrfHash);
 
-                    if (res.ok && data.status === 'ok' && data.text) {
+                    if (res.ok && data && data.status === 'ok' && data.text) {
                         const existing = inputEl.value.trim();
                         inputEl.value = (existing ? existing + ' ' : '') + data.text.trim();
                         inputEl.focus();
+                    } else if (res.status === 403 && !data) {
+                        appendErrorWithRetry('Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                            window.location.reload();
+                        });
                     } else {
-                        appendBubble('assistant', data.message || 'Suara tidak dapat dikenali. Coba tahan tombol lebih lama sambil berbicara jelas.', 'Info');
+                        const msg = (data && data.message) ? data.message : ('Gagal memproses suara (HTTP ' + res.status + ').');
+                        appendErrorWithRetry(msg, function () {
+                            transcribeBlob(blob, mime);
+                        });
                     }
                 } catch (err) {
-                    appendBubble('assistant', 'Gagal memproses rekaman suara. Periksa koneksi internet Anda.', 'Error');
+                    appendErrorWithRetry('Gagal terhubung ke server saat memproses suara.', function () {
+                        transcribeBlob(blob, mime);
+                    });
                 } finally {
                     isTranscribing = false;
                     setMicUi('idle');
