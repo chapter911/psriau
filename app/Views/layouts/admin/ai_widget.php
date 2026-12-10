@@ -266,12 +266,12 @@
             </div>
         </div>
         <div class="d-flex align-items-center" style="gap: 4px;">
+            <button type="button" class="btn btn-xs btn-light text-primary font-weight-bold px-2 py-1" id="satkerAiWidgetReset" title="Bersihkan tampilan chat (riwayat tetap tersimpan di menu Asisten AI)" style="font-size: 0.72rem; border-radius: 999px;">
+                <i class="fas fa-broom mr-1"></i>Bersihkan
+            </button>
             <a href="<?= site_url('/admin/ai/chat'); ?>" class="btn btn-xs text-white" title="Buka halaman penuh & riwayat" style="opacity: 0.9;">
                 <i class="fas fa-up-right-from-square"></i>
             </a>
-            <button type="button" class="btn btn-xs text-white" id="satkerAiWidgetReset" title="Mulai percakapan baru" style="opacity: 0.9;">
-                <i class="fas fa-rotate-right"></i>
-            </button>
             <button type="button" class="btn btn-xs text-white" id="satkerAiPanelClose" title="Tutup" style="opacity: 0.9;">
                 <i class="fas fa-times"></i>
             </button>
@@ -691,6 +691,7 @@
                 messagesEl.querySelectorAll('.satker-ai-bubble-row:not(#satkerAiWelcomeBlock)').forEach(function (el) {
                     el.remove();
                 });
+                appendBubble('assistant', 'Tampilan chat sudah dibersihkan. Riwayat percakapan sebelumnya tetap tersimpan di menu Asisten AI → Chat Data Satker.', 'Baru saja');
             } catch (e) {}
         });
     }

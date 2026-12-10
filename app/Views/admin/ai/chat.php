@@ -198,19 +198,26 @@
                 <?php if (empty($recentSessions)): ?>
                     <div class="p-3 small text-muted text-center">Belum ada riwayat percakapan tercatat.</div>
                 <?php else: ?>
-                    <div class="list-group list-group-flush small">
+                    <div class="list-group list-group-flush small" id="aiRecentSessionsList">
                         <?php foreach ($recentSessions as $sess): ?>
-                            <button type="button" class="list-group-item list-group-item-action text-left py-2 px-3 js-open-chat-session" data-session-key="<?= esc((string) ($sess['session_key'] ?? '')); ?>" data-user-name="<?= esc((string) ($sess['user_name'] ?? 'User')); ?>">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <strong class="text-truncate" style="max-width: 72%;"><?= esc((string) ($sess['first_prompt'] ?? '-')); ?></strong>
-                                    <span class="badge badge-light border"><?= (int) ($sess['message_count'] ?? 0); ?></span>
-                                </div>
-                                <div class="text-muted" style="font-size: 0.72rem;">
-                                    <?= esc((string) ($sess['user_name'] ?? '')); ?>
-                                    • <?= esc((string) ($sess['source'] ?? 'page')); ?>
-                                    • <?= ! empty($sess['last_at']) ? date('d/m H:i', strtotime((string) $sess['last_at'])) : ''; ?>
-                                </div>
-                            </button>
+                            <div class="list-group-item py-2 px-3 d-flex align-items-start justify-content-between" data-session-item="<?= esc((string) ($sess['session_key'] ?? '')); ?>">
+                                <button type="button" class="btn btn-link text-left p-0 text-dark flex-grow-1 text-decoration-none js-open-chat-session" style="min-width: 0;" data-session-key="<?= esc((string) ($sess['session_key'] ?? '')); ?>" data-user-name="<?= esc((string) ($sess['user_name'] ?? 'User')); ?>">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong class="text-truncate" style="max-width: 78%;"><?= esc((string) ($sess['first_prompt'] ?? '-')); ?></strong>
+                                        <span class="badge badge-light border ml-1"><?= (int) ($sess['message_count'] ?? 0); ?></span>
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                        <?= esc((string) ($sess['user_name'] ?? '')); ?>
+                                        • <?= esc((string) ($sess['source'] ?? 'page')); ?>
+                                        • <?= ! empty($sess['last_at']) ? date('d/m H:i', strtotime((string) $sess['last_at'])) : ''; ?>
+                                    </div>
+                                </button>
+                                <?php if (! empty($isSuperAdmin)): ?>
+                                    <button type="button" class="btn btn-xs btn-outline-danger ml-2 mt-1 js-delete-chat-session" data-session-key="<?= esc((string) ($sess['session_key'] ?? '')); ?>" title="Hapus riwayat percakapan (Super Admin)">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -548,6 +555,43 @@
                 });
             } catch (e) {
                 bodyEl.innerHTML = '<div class="alert alert-danger small">Terjadi kesalahan jaringan.</div>';
+            }
+        });
+    });
+
+    document.querySelectorAll('.js-delete-chat-session').forEach(function (btn) {
+        btn.addEventListener('click', async function (e) {
+            e.stopPropagation();
+            const key = btn.dataset.sessionKey || '';
+            if (!key) return;
+            if (!window.confirm('Hapus riwayat percakapan ini secara permanen?')) {
+                return;
+            }
+
+            btn.disabled = true;
+            const csrfEl = document.getElementById('ai_csrf_token');
+            const fd = new URLSearchParams();
+            if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+
+            try {
+                const res = await fetch('<?= site_url('/admin/ai/chat/session'); ?>/' + encodeURIComponent(key) + '/hapus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd.toString(),
+                });
+                const data = await res.json();
+                if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+
+                if (res.ok && data.status === 'ok') {
+                    const rowItem = btn.closest('[data-session-item]');
+                    if (rowItem) rowItem.remove();
+                } else {
+                    btn.disabled = false;
+                    alert(data.message || 'Gagal menghapus riwayat percakapan.');
+                }
+            } catch (err) {
+                btn.disabled = false;
+                alert('Terjadi kesalahan jaringan saat menghapus riwayat.');
             }
         });
     });

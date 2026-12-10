@@ -209,7 +209,7 @@ graph TD
                 </pre>
             </div>
             <div class="small text-muted">
-                <strong>Avatar AI Mengambang &amp; Pencatatan Riwayat:</strong> Ikon Avatar AI tersedia di pojok kanan bawah seluruh halaman admin (dengan info pengenalan otomatis 1 kali per pengguna). Di dalamnya tersedia pintasan cepat (*Buat Surat Lupa Absen*, *Buat Surat Cuti*, *Perjalanan Dinas*, *Draf &amp; Ringkasan*, dan tombol aksi kontekstual). Seluruh percakapan (dari Avatar Widget maupun halaman Chat) tercatat permanen pada tabel <code>trn_ai_chat_messages</code> dan riwayatnya dapat dilihat kembali di halaman <strong>Asisten AI &gt; Chat Data Satker</strong> (Super Administrator dapat melihat seluruh riwayat pengguna).<br>
+                <strong>Avatar AI Mengambang &amp; Pencatatan Riwayat:</strong> Ikon Avatar AI tersedia di pojok kanan bawah seluruh halaman admin (dengan info pengenalan otomatis 1 kali per pengguna) dan tombol <strong>Bersihkan</strong> untuk mengosongkan tampilan chat tanpa menghapus arsip. Seluruh percakapan (dari Avatar Widget maupun halaman Chat) tercatat permanen pada tabel <code>trn_ai_chat_messages</code> dan dapat dilihat kembali di halaman <strong>Asisten AI &gt; Chat Data Satker</strong> (hanya <strong>Super Administrator</strong> yang dapat melihat seluruh riwayat pengguna dan menghapus riwayat percakapan).<br>
                 <strong>Konfigurasi &amp; Keamanan:</strong> Super Administrator dapat mengatur <code>GEMINI_API_KEY</code> dan model Gemini (default <code>gemini-4-hydrogen</code>) melalui tombol <strong>Pengaturan AI</strong> atau file <code>.env</code>, lengkap dengan tombol <strong>Uji Koneksi</strong>.
             </div>
         </div>

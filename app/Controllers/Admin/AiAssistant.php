@@ -101,6 +101,46 @@ class AiAssistant extends BaseController
     }
 
     /**
+     * AJAX POST: Hapus riwayat percakapan berdasarkan session_key — KHUSUS SUPER ADMINISTRATOR
+     */
+    public function chatSessionDelete(string $sessionKey)
+    {
+        if (! $this->isSuperAdministrator()) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Akses ditolak. Hanya Super Administrator yang dapat menghapus riwayat percakapan AI.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $cleanKey = preg_replace('/[^a-zA-Z0-9_\-]/', '', $sessionKey);
+        if ($cleanKey === '') {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Session key tidak valid.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $db = db_connect();
+        if ($db->tableExists('trn_ai_chat_messages')) {
+            $db->table('trn_ai_chat_messages')->where('session_key', $cleanKey)->delete();
+        }
+
+        if ((string) session()->get('ai_chat_session_key') === $cleanKey) {
+            session()->remove('ai_chat_interaction_id');
+            session()->remove('ai_chat_history');
+            session()->set('ai_chat_session_key', $this->generateChatSessionKey());
+        }
+
+        return $this->response->setJSON([
+            'status'   => 'ok',
+            'message'  => 'Riwayat percakapan berhasil dihapus.',
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    /**
      * AJAX POST: Kirim pesan ke Chat Data Satker (dipakai halaman Chat & Avatar Widget)
      */
     public function chatSend()
