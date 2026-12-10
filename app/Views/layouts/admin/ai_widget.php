@@ -233,6 +233,15 @@
         0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
         40% { opacity: 1; transform: scale(1.1); }
     }
+
+    .satker-ai-mic-active {
+        animation: satkerAiMicPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes satkerAiMicPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55); }
+        50% { box-shadow: 0 0 0 7px rgba(220, 53, 69, 0); }
+    }
 </style>
 
 <!-- One-time Intro Bubble (muncul 1x saja per user) -->
@@ -312,6 +321,9 @@
     <div class="satker-ai-panel-footer">
         <form id="satkerAiWidgetForm" class="d-flex align-items-end" style="gap: 6px;" data-skip-confirm="1">
             <textarea id="satkerAiWidgetInput" class="form-control form-control-sm" rows="1" placeholder="Tanya apa saja... (Enter kirim)" style="resize: none; max-height: 84px;"></textarea>
+            <button type="button" class="btn btn-sm btn-outline-secondary px-2" id="satkerAiWidgetMic" title="Input suara (Bahasa Indonesia)">
+                <i class="fas fa-microphone"></i>
+            </button>
             <button type="submit" class="btn btn-sm btn-primary px-3" id="satkerAiWidgetSend" title="Kirim">
                 <i class="fas fa-paper-plane"></i>
             </button>
@@ -343,6 +355,7 @@
     const messagesEl = document.getElementById('satkerAiWidgetMessages');
     const formEl = document.getElementById('satkerAiWidgetForm');
     const inputEl = document.getElementById('satkerAiWidgetInput');
+    const micBtn = document.getElementById('satkerAiWidgetMic');
     const sendBtn = document.getElementById('satkerAiWidgetSend');
     const resetBtn = document.getElementById('satkerAiWidgetReset');
     const csrfEl = document.getElementById('satker_ai_widget_csrf');
@@ -662,6 +675,79 @@
                 sendWidgetMessage(inputEl.value);
             }
         });
+    }
+
+    // Input Suara (Web Speech API - Bahasa Indonesia)
+    if (micBtn && inputEl) {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+            micBtn.style.display = 'none';
+        } else {
+            let recognition = null;
+            let isListening = false;
+            let baseText = '';
+            const defaultPlaceholder = inputEl.placeholder;
+
+            function setMicState(active) {
+                isListening = active;
+                if (active) {
+                    micBtn.classList.remove('btn-outline-secondary');
+                    micBtn.classList.add('btn-danger', 'satker-ai-mic-active');
+                    micBtn.innerHTML = '<i class="fas fa-stop"></i>';
+                    micBtn.title = 'Klik untuk berhenti merekam';
+                    inputEl.placeholder = 'Mendengarkan... silakan berbicara';
+                } else {
+                    micBtn.classList.remove('btn-danger', 'satker-ai-mic-active');
+                    micBtn.classList.add('btn-outline-secondary');
+                    micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                    micBtn.title = 'Input suara (Bahasa Indonesia)';
+                    inputEl.placeholder = defaultPlaceholder;
+                }
+            }
+
+            micBtn.addEventListener('click', function () {
+                if (isListening && recognition) {
+                    recognition.stop();
+                    return;
+                }
+
+                recognition = new SpeechRec();
+                recognition.lang = 'id-ID';
+                recognition.interimResults = true;
+                recognition.continuous = false;
+                baseText = inputEl.value.trim();
+
+                recognition.onstart = function () {
+                    setMicState(true);
+                };
+
+                recognition.onresult = function (event) {
+                    let transcript = '';
+                    for (let i = 0; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                    inputEl.value = (baseText ? baseText + ' ' : '') + transcript.trim();
+                };
+
+                recognition.onerror = function (event) {
+                    setMicState(false);
+                    if (event.error === 'not-allowed') {
+                        appendBubble('assistant', 'Izin mikrofon ditolak oleh browser. Aktifkan izin mikrofon pada ikon gembok di address bar browser untuk menggunakan input suara.', 'Info');
+                    }
+                };
+
+                recognition.onend = function () {
+                    setMicState(false);
+                    inputEl.focus();
+                };
+
+                try {
+                    recognition.start();
+                } catch (err) {
+                    setMicState(false);
+                }
+            });
+        }
     }
 
     document.querySelectorAll('.js-widget-quick-ask').forEach(function (btn) {
