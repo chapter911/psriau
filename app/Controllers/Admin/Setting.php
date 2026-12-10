@@ -1253,19 +1253,14 @@ class Setting extends BaseController
         }
 
         if ($level === 1) {
-            $insertData = [
+            (new MenuLv1Model())->insert([
                 'id' => $id,
                 'label' => $label,
                 'link' => '#',
                 'icon' => $icon !== '' ? $icon : 'fas fa-folder',
                 'old_icon' => null,
                 'ordering' => $this->getNextOrdering('menu_lv1'),
-            ];
-            if (db_connect()->fieldExists('section', 'menu_lv1')) {
-                $section = trim((string) $this->request->getPost('section'));
-                $insertData['section'] = $section !== '' ? $section : null;
-            }
-            (new MenuLv1Model())->insert($insertData);
+            ]);
         }
 
         if ($level === 2) {
@@ -1324,14 +1319,9 @@ class Setting extends BaseController
                 return redirect()->to('/admin/pengaturan/menus')->with('error', 'Menu level 1 tidak ditemukan.');
             }
 
-            $updateData = [
+            $model->update($id, [
                 'label' => $label,
-            ];
-            if (db_connect()->fieldExists('section', 'menu_lv1')) {
-                $section = trim((string) $this->request->getPost('section'));
-                $updateData['section'] = $section !== '' ? $section : null;
-            }
-            $model->update($id, $updateData);
+            ]);
         }
 
         if ($level === 2) {

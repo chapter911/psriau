@@ -30,11 +30,8 @@
                         <div class="menu-row">
                             <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
                             <span class="menu-label">
-                                <i class="<?= esc(! empty($lv1Item['icon']) ? $lv1Item['icon'] : 'fas fa-folder') ?>"></i>
+                                <i class="fas fa-folder"></i>
                                 <?= esc($lv1Item['label'] ?? '-') ?>
-                                <?php if (! empty($lv1Item['section'])): ?>
-                                    <span class="badge badge-light border text-muted ml-2" style="font-size: 0.7rem; font-weight: 600;"><?= esc($lv1Item['section']) ?></span>
-                                <?php endif; ?>
                             </span>
                             <span class="menu-link"><?= esc($lv1Item['link'] ?? '#') ?></span>
                             <span class="menu-tools">
@@ -45,7 +42,6 @@
                                     data-link="<?= esc($lv1Item['link'] ?? '') ?>"
                                     data-icon="<?= esc($lv1Item['icon'] ?? '') ?>"
                                     data-ordering="<?= esc((string) ($lv1Item['ordering'] ?? '')) ?>"
-                                    data-section="<?= esc((string) ($lv1Item['section'] ?? '')) ?>"
                                     data-header=""
                                     <?= empty($menu_access['edit']) ? 'disabled' : '' ?>>
                                     <i class="fas fa-pen"></i>
@@ -188,20 +184,6 @@
                 <div class="form-group">
                     <label for="menuLabel">Label</label>
                     <input type="text" class="form-control" id="menuLabel" name="label" required>
-                </div>
-                <div class="form-group" id="menuSectionGroup">
-                    <label for="menuSection">Kategori / Section Sidebar</label>
-                    <input type="text" class="form-control" id="menuSection" name="section" list="menuSectionOptions" placeholder="Contoh: UTAMA, OPERASIONAL PROYEK, DATA MASTER">
-                    <datalist id="menuSectionOptions">
-                        <option value="UTAMA">
-                        <option value="OPERASIONAL PROYEK">
-                        <option value="KEPEGAWAIAN & PERSURATAN">
-                        <option value="ASET, BMN & LOGISTIK">
-                        <option value="PUBLIKASI & HUMAS">
-                        <option value="DATA MASTER">
-                        <option value="SISTEM & BANTUAN">
-                    </datalist>
-                    <small class="text-muted">Header pengelompokan di sidebar untuk menu Level 1.</small>
                 </div>
                 <div class="form-group" id="menuIconGroup">
                     <label for="menuIcon">Icon</label>
@@ -691,12 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const menuLevel = document.getElementById('menuLevel');
     if (menuLevel) {
         menuLevel.addEventListener('change', function () {
-            const selectedLevel = parseInt(menuLevel.value, 10);
-            populateHeaderOptions(selectedLevel, null);
-            const menuSectionGroup = document.getElementById('menuSectionGroup');
-            if (menuSectionGroup) {
-                menuSectionGroup.style.display = selectedLevel === 1 ? '' : 'none';
-            }
+            populateHeaderOptions(parseInt(menuLevel.value, 10), null);
             syncMenuIdPreview();
         });
     }
@@ -738,14 +715,6 @@ document.addEventListener('DOMContentLoaded', function () {
             const menuLabel = document.getElementById('menuLabel');
             if (menuLabel) {
                 menuLabel.value = '';
-            }
-            const menuSectionGroup = document.getElementById('menuSectionGroup');
-            const menuSection = document.getElementById('menuSection');
-            if (menuSectionGroup) {
-                menuSectionGroup.style.display = '';
-            }
-            if (menuSection) {
-                menuSection.value = '';
             }
 
             const menuIconGroup = document.getElementById('menuIconGroup');
@@ -793,14 +762,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             document.getElementById('menuLabel').value = String(btn.dataset.label || '');
-            const menuSectionGroup = document.getElementById('menuSectionGroup');
-            const menuSection = document.getElementById('menuSection');
-            if (menuSectionGroup) {
-                menuSectionGroup.style.display = level === 1 ? '' : 'none';
-            }
-            if (menuSection) {
-                menuSection.value = level === 1 ? String(btn.dataset.section || '') : '';
-            }
                 syncIconSelectOptions(String(btn.dataset.icon || 'fas fa-folder'));
             const menuIconGroup = document.getElementById('menuIconGroup');
             const menuIcon = document.getElementById('menuIcon');

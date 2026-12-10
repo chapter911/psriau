@@ -175,49 +175,6 @@
     <!-- MAIN SECTION: FLOWCHART VISUAL DIAGRAMS -->
     <h4 class="font-weight-bold text-dark mb-3"><i class="fas fa-diagram-project text-primary mr-2"></i> Diagram Flowchart Alur Kerja</h4>
 
-    <!-- FLOWCHART 0A: PETA STRUKTUR NAVIGASI SIDEBAR TERPADU -->
-    <div class="flowchart-card role-section" data-roles="all">
-        <div class="flowchart-card__header d-flex justify-content-between align-items-center">
-            <div>
-                <h5 class="font-weight-bold mb-1 text-primary"><i class="fas fa-sitemap mr-2"></i> Peta Struktur Navigasi Sidebar &amp; Pengelompokan Menu</h5>
-                <small class="text-muted">Pengelompokan 7 kategori domain pada sidebar, fitur pencarian menu cepat, dropdown Dev Tools di topbar, dan pengelolaan kategori melalui Pengaturan Sistem &gt; Manajemen Menu.</small>
-            </div>
-            <div>
-                <span class="badge badge-primary">Semua Role</span>
-            </div>
-        </div>
-        <div class="flowchart-card__body">
-            <div class="mermaid-container mb-3">
-                <pre class="mermaid">
-graph TD
-    NAV["Sidebar Admin &amp; Pencarian Menu Cepat"] --> S1["1. UTAMA"]
-    S1 --> S1A["Dashboard | Peta &amp; Spasial"]
-
-    NAV --> S2["2. OPERASIONAL PROYEK"]
-    S2 --> S2A["Kontrak &amp; Paket | Swakelola | Konsultan Individual | Laporan Pekerjaan | Dokumentasi"]
-
-    NAV --> S3["3. KEPEGAWAIAN &amp; PERSURATAN"]
-    S3 --> S3A["Perjalanan Dinas (Disposisi &rarr; Nota Dinas &rarr; Surat Tugas &rarr; Laporan) | Surat &amp; Kepegawaian (Cuti, Lupa Absen)"]
-
-    NAV --> S4["4. ASET, BMN &amp; LOGISTIK"]
-    S4 --> S4A["Inventarisasi &amp; BMN (Pendataan &amp; Lokasi, Sirkulasi &amp; Pemeliharaan, Pengaturan Dokumen BMN) | BMN Sekolah Rakyat | ATK &amp; Perlengkapan"]
-
-    NAV --> S5["5. PUBLIKASI &amp; HUMAS"]
-    S5 --> S5A["Website Publik (Pengaturan Halaman, Berita, Acara) | KOMPU"]
-
-    NAV --> S6["6. DATA MASTER"]
-    S6 --> S6A["Master SDM &amp; Organisasi | Master Lokasi &amp; Sekolah | Master Proyek &amp; Anggaran | Master Persuratan &amp; Perjadin"]
-
-    NAV --> S7["7. SISTEM &amp; BANTUAN"]
-    S7 --> S7A["Pengaturan Sistem (Pengguna, Role &amp; Hak Akses, Manajemen Menu, Aplikasi, API) | Riwayat &amp; Log | Panduan &amp; Flowchart"]
-                </pre>
-            </div>
-            <div class="small text-muted">
-                <strong>Catatan Akses &amp; Topbar:</strong> Setiap menu tetap mengikuti izin granular di tabel <code>menu_akses</code> (View, Add, Edit, Delete, Approval, Export, Import). Untuk Super Administrator di lingkungan produksi, utilitas <em>Git Pull</em>, <em>Merge Database</em>, <em>Ekstrak Database</em>, dan <em>Lihat Log Error</em> kini diringkas dalam satu dropdown <strong>Dev Tools</strong> di topbar.
-            </div>
-        </div>
-    </div>
-
     <!-- FLOWCHART 0: DASHBOARD EKSEKUTIF & OPERASIONAL TERPADU -->
     <div class="flowchart-card role-section" data-roles="all">
         <div class="flowchart-card__header d-flex justify-content-between align-items-center">
@@ -275,7 +232,7 @@ graph TD
             <div class="mermaid-container mb-4">
                 <pre class="mermaid">
 graph TD
-    A["Buka Menu Peta &amp; Spasial di Sidebar"] --> A1{"Pilih Submenu Peta &amp; Spasial"}
+    A["Buka Menu Map di Sidebar"] --> A1{"Pilih Submenu Map"}
     A1 -->|Submenu 1: Sebaran Sekolah| B["Peta Sebaran Sekolah (/admin/map) &amp; Filter (Tipe Map, NPSN, Wilayah, Paket)"]
     A1 -->|Submenu 2: Rencana Perjalanan| B2["Peta Rencana Perjalanan (/admin/map/perjalanan): Visualisasi Koridor, Rute &amp; Jadwal 29 Sekolah"]
     B2 --> B3["Filter Perjalanan per Pekan (1 s/d 8), Jalur Darat/Tol vs Jalur Laut Roro/Speedboat"]
@@ -623,7 +580,7 @@ graph TD
     D2 --> E
     D3 --> E
     
-    E --> F["Tersaji di Riwayat &amp; Log &gt; Riwayat Aktivitas (/admin/history)"]
+    E --> F["Tersaji di Activity History (/admin/history)"]
     F --> F1["Widget Dashboard: Log Aktivitas Pengguna Terkini"]
     F --> F2["Filter Cepat 1-Klik via Stat Cards (Total, Tambah, Ubah, Hapus, Akses, Hari Ini)"]
     F --> F3["Opsi Sembunyikan Super Admin (Default) &amp; Fitur Kecualikan User Tertentu"]
@@ -855,7 +812,7 @@ graph TD
             <div class="mermaid-container mb-4">
                 <pre class="mermaid">
 graph TD
-    A["Buka Menu: Kontrak &amp; Paket &gt; Surket Kinerja TA (/admin/kontrak/surket-kinerja-ta)"] --> FL["Filter Data: Dropdown Paket &amp; Lingkup Jasa (Terapkan / Reset)"]
+    A["Buka Menu: Kontrak > SURKET KINERJA TA (/admin/kontrak/surket-kinerja-ta)"] --> FL["Filter Data: Dropdown Paket &amp; Lingkup Jasa (Terapkan / Reset)"]
     FL --> TBL["Daftar Data Tersaring (Terurut: Paket > Lingkup Jasa > Nama Tenaga Ahli)"]
     TBL --> EXP["Export Semua PDF Sekaligus (Konsolidasi Multi-Halaman Sesuai Filter)"]
     A --> B1["Klik 'Buat Surket Kinerja TA Baru' di Pojok Kanan (Form Baru)"]
@@ -1498,7 +1455,7 @@ graph TD
                                 <h6 class="font-weight-bold text-primary"><i class="fas fa-file-alt mr-1"></i> Nota Dinas Perjalanan Dinas</h6>
                                 <p class="small text-muted mb-2"><code>/admin/surat/perjalanan-dinas/nota-dinas</code></p>
                                 <ol class="pl-3 small mb-0">
-                                    <li>Buka menu <strong>Perjalanan Dinas &rarr; Nota Dinas</strong> (urutan kedua setelah Disposisi).</li>
+                                    <li>Buka menu <strong>Surat-surat &rarr; Perjalanan Dinas &rarr; Nota Dinas</strong> (sub-menu urutan terakhir).</li>
                                     <li>Klik <strong>Buat Nota Dinas</strong>.</li>
                                     <li>Isi Nomor &amp; Tanggal Nota Dinas (opsional, jika dikosongkan dapat diisi manual saat cetak). Header <em>Yth.</em>, <em>Dari</em>, dan <em>Hal</em> sudah terisi otomatis sesuai format standar Satker PPS Riau.</li>
                                     <li>Ketik atau sesuaikan <strong>Paragraf Pembuka</strong> (contoh: <em>Menunjuk Surat dari PT...</em>).</li>
@@ -1912,7 +1869,7 @@ graph TD
                                 <h6 class="font-weight-bold text-primary"><i class="fas fa-clipboard-check mr-1"></i> 6. Audit &amp; Stock Opname Aset BMN</h6>
                                 <p class="small text-muted mb-2"><code>/admin/inventaris/audit</code> (Menu Lv2 Inventarisasi)</p>
                                 <ol class="pl-3 small mb-0">
-                                    <li>Masuk ke menu <strong>Inventarisasi &amp; BMN &gt; Sirkulasi &amp; Pemeliharaan &gt; Audit &amp; Stock Opname</strong>. Modul ini difungsikan khusus untuk pelaksanaan pemeriksaan fisik periodik (stock opname) seluruh aset BMN kantor maupun aset bantuan mobiler sekolah binaan Satker PPS Riau.</li>
+                                    <li>Masuk ke menu <strong>Inventarisasi &gt; Audit &amp; Stock Opname</strong>. Modul ini difungsikan khusus untuk pelaksanaan pemeriksaan fisik periodik (stock opname) seluruh aset BMN kantor maupun aset bantuan mobiler sekolah binaan Satker PPS Riau.</li>
                                     <li><strong>Ubin Metrik Global KPI:</strong> Memantau secara real-time: <em>Total Sesi Audit</em>, <em>Sedang Berjalan</em>, <em>Selesai &amp; Terkunci</em>, dan <em>Total Aset Diperiksa</em>.</li>
                                     <li><strong>Mulai Sesi Audit Baru (3 Pilihan Lingkup Fleksibel):</strong> Klik tombol <em>Mulai Sesi Audit Baru</em>. Tentukan Judul Kegiatan, Tanggal, dan <strong>Nama Petugas Auditor</strong> (dapat dipilih langsung dari dropdown daftar pegawai aktif dengan auto-fill NIP, atau diketik manual nama baru). Pilih lingkup audit yang diinginkan:
                                         <ul class="pl-3 mt-1">
@@ -1948,7 +1905,7 @@ graph TD
                                 <h6 class="font-weight-bold" style="color: #4F46E5;"><i class="fas fa-sliders-h mr-1"></i> 7. Pengaturan Dokumen &amp; Pejabat BMN</h6>
                                 <p class="small text-muted mb-2"><code>/admin/inventaris/pengaturan</code> (Menu Lv2 Inventarisasi)</p>
                                 <ol class="pl-3 small mb-0">
-                                    <li>Masuk ke menu <strong>Inventarisasi &amp; BMN &gt; Pengaturan Dokumen BMN</strong>. Modul ini dikhususkan untuk mengelola konfigurasi penerbitan berkas resmi BMN (Surat Perjanjian Pinjam Pakai, DBR, dan BAP Audit) secara mandiri di dalam modul Inventarisasi tanpa bercampur dengan Master Data umum instansi.</li>
+                                    <li>Masuk ke menu <strong>Inventarisasi &gt; Pengaturan Dokumen</strong>. Modul ini dikhususkan untuk mengelola konfigurasi penerbitan berkas resmi BMN (Surat Perjanjian Pinjam Pakai, DBR, dan BAP Audit) secara mandiri di dalam modul Inventarisasi tanpa bercampur dengan Master Data umum instansi.</li>
                                     <li><strong>Tab 1: Masa Berlaku Kop Surat BMN:</strong> Mengelola berkas gambar Kop Surat resmi instansi lengkap dengan rentang tanggal berlaku (<em>Berlaku Dari</em> s/d <em>Berlaku Sampai</em>). Sistem secara cerdas memilih kop surat yang sesuai dengan tanggal transaksi surat saat formulir dibuka atau dicetak.</li>
                                     <li><strong>Tab 2: Riwayat Jabatan Kasatker (Kuasa Pengguna Barang):</strong> Mencatat daftar nama pejabat Kasatker, NIP, gelar, jabatan resmi, dan rentang masa jabatan (TMT Mulai s/d TMT Selesai). Berkas arsip transaksi masa lampau yang dicetak ulang otomatis mencantumkan nama Kasatker yang menjabat pada masa tersebut, bukan pejabat saat ini.</li>
                                     <li><strong>Ketentuan Penandatanganan Dokumen Pinjam Pakai:</strong> Tanda tangan penerima (PIHAK KEDUA) dan penyerah (PIHAK PERTAMA) diperbolehkan sama. Apabila <em>Kepala Satuan Kerja (Kuasa Pengguna Barang)</em> meminjam aset BMN untuk keperluan operasional kedinasannya, dokumen perjanjian pinjam pakai langsung ditandatangani oleh Kasatker selaku Kuasa Pengguna Barang pada kedua belah pihak tanpa memerlukan delegasi ke pejabat lain.</li>
@@ -1962,7 +1919,7 @@ graph TD
                                 <h6 class="font-weight-bold" style="color: #d97706;"><i class="fas fa-wrench mr-1"></i> 8. Pemeliharaan Aset BMN (Surat Keterangan &amp; Lampiran Foto Fisik)</h6>
                                 <p class="small text-muted mb-2"><code>/admin/inventaris/pemeliharaan</code> (Menu Lv2 Inventarisasi)</p>
                                 <ol class="pl-3 small mb-0">
-                                    <li>Masuk ke menu <strong>Inventarisasi &amp; BMN &gt; Sirkulasi &amp; Pemeliharaan &gt; Pemeliharaan Aset</strong>. Modul ini difungsikan khusus untuk penatausahaan dan penerbitan <em>Surat Keterangan Pemeliharaan Peralatan &amp; Mesin (TIK / Non-TIK / Umum)</em> beserta berkas arsip dan lampiran foto fisik 5 sudut pengambilan (Depan, Atas, Bawah, Belakang, dan Foto Label/Stiker NUP).</li>
+                                    <li>Masuk ke menu <strong>Inventarisasi &gt; Pemeliharaan Aset</strong>. Modul ini difungsikan khusus untuk penatausahaan dan penerbitan <em>Surat Keterangan Pemeliharaan Peralatan &amp; Mesin (TIK / Non-TIK / Umum)</em> beserta berkas arsip dan lampiran foto fisik 5 sudut pengambilan (Depan, Atas, Bawah, Belakang, dan Foto Label/Stiker NUP).</li>
                                     <li><strong>Shortcut 1-Klik dari Menu Daftar Barang:</strong> Pada menu <em>Daftar Barang</em> (<code>/admin/inventaris/barang</code>), pengguna dapat mencentang beberapa aset BMN yang akan diajukan pemeliharaannya melalui checkbox tabel, lalu mengeklik tombol biru <strong>Buat Surat Pemeliharaan</strong> pada toolbar melayang. Seluruh aset terpilih langsung otomatis terisi ke formulir surat baru.</li>
                                     <li><strong>Pemilihan Barang &amp; Pengelompokan Cerdas (6 Kriteria):</strong> Tersedia tombol <strong>Pilih dari Inventaris Satker</strong> yang dilengkapi filter peruntukan cepat (<em>Aset Kantor (DBR)</em>, <em>Mobiler Sekolah</em>, <em>Aset Lainnya</em>, atau <em>Semua Barang</em>). Tabel modal disajikan secara terkelompok rapi berdasarkan 6 kriteria utama: <strong>Peruntukan</strong>, <strong>Kode Barang</strong>, <strong>Nama Barang</strong>, <strong>Merk / Tipe / Spesifikasi</strong>, <strong>Rentang NUP</strong>, dan <strong>Jumlah Barang</strong>, lengkap dengan kolom <strong>Lokasi / Ruangan</strong> dan tooltip lokasi pada setiap chip unit NUP. Tersedia pula tombol <strong>Tambah Manual</strong> via modal pintar yang mendukung input lokasi ruangan serta rentang NUP otomatis (misal isi <code>1-5</code> untuk otomatis membuat 5 unit).</li>
                                     <li><strong>Tabel Terpadu 13 Kolom Terintegrasi Lokasi / Ruangan:</strong> Pada formulir tambah maupun ubah surat (<code>/admin/inventaris/pemeliharaan/tambah</code>) dan menu kelola foto (<code>/admin/inventaris/pemeliharaan/{id}/foto</code>), tampilan <em>Daftar Barang yang Dipelihara</em> disajikan seragam dengan 13 kolom: <strong>No</strong>, <strong>Nama Barang</strong>, <strong>Kategori</strong>, <strong>Merek / Tipe / Spesifikasi</strong>, <strong>Rentang NUP</strong> (format kompak tanpa spasi <code>1-2</code> beserta jumlah unit), <strong>Lokasi / Ruangan</strong> (indikator pin merah lokasi ruangan fisik BMN; cerdas mendeteksi jika aset berada di 1 ruangan yang sama maupun beberapa ruangan berbeda lengkap dengan tooltip rincian per NUP), <strong>Depan</strong>, <strong>Atas</strong>, <strong>Bawah</strong>, <strong>Belakang</strong>, <strong>NUP</strong>, <strong>Kelengkapan</strong>, dan <strong>Aksi</strong> (tombol rincian unit NUP &amp; hapus kelompok).</li>
@@ -1993,7 +1950,7 @@ graph TD
                         <div class="card border-0 shadow-sm" style="border-left: 4px solid #007bff !important;">
                             <div class="card-body">
                                 <h6 class="font-weight-bold text-primary"><i class="fas fa-university mr-1"></i> 9. BMN Sekolah Rakyat (Submenu Level 3 Terpadu)</h6>
-                                <p class="small text-muted mb-2"><code>/admin/inventaris/sekolah-rakyat/barang</code> | <code>/admin/inventaris/sekolah-rakyat/foto</code> | <code>/admin/inventaris/sekolah-rakyat/rekapitulasi</code> (Menu BMN Sekolah Rakyat — Section ASET, BMN &amp; LOGISTIK)</p>
+                                <p class="small text-muted mb-2"><code>/admin/inventaris/sekolah-rakyat/barang</code> | <code>/admin/inventaris/sekolah-rakyat/foto</code> | <code>/admin/inventaris/sekolah-rakyat/rekapitulasi</code> (Menu Lv2 &amp; Lv3 Inventarisasi)</p>
                                 <div class="row">
                                     <div class="col-md-4 mb-2">
                                         <div class="p-2 border rounded bg-white h-100">
@@ -2208,7 +2165,7 @@ graph TD
                         </h6>
                         <p class="small text-muted mb-2"><code>/admin/kontrak/surket-kinerja-ta</code></p>
                         <ol class="pl-3 small mb-0">
-                            <li><strong>Akses Menu:</strong> Buka menu samping <strong>Kontrak &amp; Paket &gt; Surket Kinerja TA</strong>.</li>
+                            <li><strong>Akses Menu:</strong> Buka menu samping <strong>Kontrak &gt; SURKET KINERJA TA</strong>.</li>
                             <li><strong>Filter &amp; Pengurutan Data (Paket, Lingkup Jasa &amp; Nama Tenaga Ahli):</strong>
                                 <ul>
                                     <li><strong>Urutan Data Otomatis:</strong> Daftar data dalam tabel secara default terurut rapi bertingkat berdasarkan: <strong>1. Paket Pekerjaan</strong>, kemudian <strong>2. Lingkup Jasa</strong> (Fisik / Manajemen Konstruksi), lalu <strong>3. Nama Tenaga Ahli</strong> secara alfabetis (A-Z).</li>
