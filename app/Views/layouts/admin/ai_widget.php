@@ -525,19 +525,27 @@
 
         let fieldsHtml = '';
         if (pending.type === 'create_lupa_absen') {
+            const jamList = ['07:30', '08:00', '12:00', '16:00', '16:30', '17:00'];
+            const alasanList = ['Lupa Absen Masuk', 'Lupa Absen Pulang', 'Terlambat Masuk', 'Pulang Sebelum Waktunya'];
+            const jamOpts = jamList.map(function (j) {
+                return '<option value="' + j + '"' + (d.jam_absen === j ? ' selected' : '') + '>' + j + '</option>';
+            }).join('');
+            const alasanOpts = alasanList.map(function (a) {
+                return '<option value="' + escAttr(a) + '"' + (d.alasan_detail === a ? ' selected' : '') + '>' + escAttr(a) + '</option>';
+            }).join('');
             fieldsHtml =
                 '<div class="small mb-1"><strong>Pegawai:</strong> ' + escAttr(d.nama) + ' (' + escAttr(d.nip) + ')</div>' +
                 '<div class="form-row mb-1">' +
                     '<div class="col-6"><label class="small mb-0">Tanggal</label><input type="date" class="form-control form-control-sm" name="tanggal_absen" value="' + escAttr(d.tanggal_absen) + '"></div>' +
-                    '<div class="col-6"><label class="small mb-0">Jam (24j)</label><input type="text" class="form-control form-control-sm" name="jam_absen" value="' + escAttr(d.jam_absen) + '" placeholder="07:45"></div>' +
+                    '<div class="col-6"><label class="small mb-0">Jam Template</label><select class="form-control form-control-sm" name="jam_absen">' + jamOpts + '</select></div>' +
                 '</div>' +
                 '<div class="form-group mb-1"><label class="small mb-0">Jenis Absen</label>' +
-                    '<select class="form-control form-control-sm" name="jenis_absen">' +
+                    '<select class="form-control form-control-sm js-ai-jenis-absen" name="jenis_absen">' +
                         '<option value="masuk"' + (d.jenis_absen === 'masuk' ? ' selected' : '') + '>Masuk</option>' +
                         '<option value="pulang"' + (d.jenis_absen === 'pulang' ? ' selected' : '') + '>Pulang</option>' +
                     '</select>' +
                 '</div>' +
-                '<div class="form-group mb-2"><label class="small mb-0">Alasan</label><textarea class="form-control form-control-sm" name="alasan_detail" rows="2">' + escAttr(d.alasan_detail) + '</textarea></div>';
+                '<div class="form-group mb-2"><label class="small mb-0">Alasan Template</label><select class="form-control form-control-sm" name="alasan_detail">' + alasanOpts + '</select></div>';
         } else if (pending.type === 'create_cuti') {
             const jenisList = ['Cuti Tahunan', 'Cuti Besar', 'Cuti Sakit', 'Cuti Melahirkan', 'Cuti Karena Alasan Penting', 'Cuti di Luar Tanggungan Negara'];
             const opts = jenisList.map(function (j) {
@@ -579,6 +587,20 @@
         const actForm = card.querySelector('.js-ai-action-form');
         const cancelBtn = card.querySelector('.js-ai-action-cancel');
         const submitBtn = card.querySelector('.js-ai-action-submit');
+        const jenisSel = card.querySelector('.js-ai-jenis-absen');
+        if (jenisSel && actForm) {
+            jenisSel.addEventListener('change', function () {
+                const jamSel = actForm.querySelector('select[name="jam_absen"]');
+                const alasanSel = actForm.querySelector('select[name="alasan_detail"]');
+                if (jenisSel.value === 'pulang') {
+                    if (jamSel) jamSel.value = '16:00';
+                    if (alasanSel) alasanSel.value = 'Lupa Absen Pulang';
+                } else {
+                    if (jamSel) jamSel.value = '07:30';
+                    if (alasanSel) alasanSel.value = 'Lupa Absen Masuk';
+                }
+            });
+        }
 
         if (cancelBtn) {
             cancelBtn.addEventListener('click', function () {

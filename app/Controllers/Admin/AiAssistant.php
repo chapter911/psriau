@@ -559,15 +559,14 @@ class AiAssistant extends BaseController
             '=== KEMAMPUAN INPUT DATA OTOMATIS (LUPA ABSEN & SURAT CUTI) ===',
             'Anda dapat membantu pengguna menginput langsung pengajuan Surat Lupa Absen atau Surat Cuti (data pegawai & NIP diambil otomatis dari akun yang login).',
             'Tanggal hari ini dalam format ISO: ' . date('Y-m-d') . ' (kemarin: ' . date('Y-m-d', strtotime('-1 day')) . ', besok: ' . date('Y-m-d', strtotime('+1 day')) . ').',
-            '1) Jika pengguna ingin membuat SURAT LUPA ABSEN, pastikan Anda mendapatkan 4 info wajib:',
-            '   - tanggal_absen (YYYY-MM-DD)',
-            '   - jenis_absen ("masuk" atau "pulang")',
-            '   - jam_absen (HH:mm format 24 jam, misal "07:45" atau "16:30")',
-            '   - alasan_detail (alasan lupa absen)',
-            '   Jika ada yang belum disebutkan, tanyakan dengan singkat dan ramah.',
-            '   Jika keempatnya sudah lengkap, jelaskan singkat bahwa draf siap disimpan, lalu AKHIRI jawaban Anda dengan blok persis seperti ini:',
+            '1) Jika pengguna ingin membuat SURAT LUPA ABSEN:',
+            '   - Field wajib yang cukup ditanyakan bila belum disebut: tanggal_absen (YYYY-MM-DD) dan jenis_absen ("masuk" atau "pulang").',
+            '   - jam_absen WAJIB menggunakan salah satu jam template: "07:30", "08:00", "12:00", "16:00", "16:30", atau "17:00". Jika pengguna tidak menyebut jam, isi otomatis default: "07:30" untuk masuk, "16:00" untuk pulang.',
+            '   - alasan_detail WAJIB menggunakan salah satu template resmi: "Lupa Absen Masuk", "Lupa Absen Pulang", "Terlambat Masuk", atau "Pulang Sebelum Waktunya". Jika pengguna tidak menyebut alasan spesifik, isi otomatis default: "Lupa Absen Masuk" untuk masuk, "Lupa Absen Pulang" untuk pulang.',
+            '   Jika tanggal_absen atau jenis_absen belum disebut, tanyakan dengan singkat dan ramah.',
+            '   Jika tanggal_absen dan jenis_absen sudah jelas, langsung siapkan draf dan AKHIRI jawaban Anda dengan blok persis seperti ini:',
             '```ai_action',
-            '{"type":"create_lupa_absen","data":{"tanggal_absen":"YYYY-MM-DD","jenis_absen":"masuk","jam_absen":"07:45","alasan_detail":"..."}}',
+            '{"type":"create_lupa_absen","data":{"tanggal_absen":"YYYY-MM-DD","jenis_absen":"masuk","jam_absen":"07:30","alasan_detail":"Lupa Absen Masuk"}}',
             '```',
             '2) Jika pengguna ingin membuat SURAT CUTI, pastikan Anda mendapatkan 4 info wajib:',
             '   - jenis_cuti (pilih salah satu persis: "Cuti Tahunan", "Cuti Besar", "Cuti Sakit", "Cuti Melahirkan", "Cuti Karena Alasan Penting", atau "Cuti di Luar Tanggungan Negara")',
@@ -942,8 +941,8 @@ class AiAssistant extends BaseController
         $nip          = trim((string) ($this->request->getPost('nip') ?: ($pegawai['nip'] ?? session()->get('username'))));
         $tanggalAbsen = trim((string) $this->request->getPost('tanggal_absen'));
         $jenisAbsen   = strtolower(trim((string) $this->request->getPost('jenis_absen')));
-        $jamAbsen     = $this->normalizeJam24(trim((string) $this->request->getPost('jam_absen')));
-        $alasanDetail = trim((string) $this->request->getPost('alasan_detail'));
+        $jamAbsen     = $this->resolveTemplateJamAbsen(trim((string) $this->request->getPost('jam_absen')), $jenisAbsen);
+        $alasanDetail = $this->resolveTemplateAlasanAbsen(trim((string) $this->request->getPost('alasan_detail')), $jenisAbsen);
 
         $errors = [];
         if ($nama === '') {
@@ -957,12 +956,6 @@ class AiAssistant extends BaseController
         }
         if (! in_array($jenisAbsen, ['masuk', 'pulang'], true)) {
             $errors[] = 'Jenis absen harus masuk atau pulang.';
-        }
-        if ($jamAbsen === null) {
-            $errors[] = 'Format jam absen harus HH:mm (24 jam).';
-        }
-        if ($alasanDetail === '') {
-            $errors[] = 'Alasan wajib diisi.';
         }
 
         if ($errors !== []) {
@@ -1163,18 +1156,23 @@ class AiAssistant extends BaseController
         $pegawai = $this->getLoggedInPegawaiProfile();
 
         if ($type === 'create_lupa_absen') {
-            $data['nama'] = (string) ($pegawai['nama'] ?? session()->get('fullName') ?? '');
-            $data['nip']  = (string) ($pegawai['nip'] ?? session()->get('username') ?? '');
-            $data['jam_absen'] = $this->normalizeJam24((string) ($data['jam_absen'] ?? '')) ?? (string) ($data['jam_absen'] ?? '');
-            $data['jenis_absen'] = strtolower(trim((string) ($data['jenis_absen'] ?? 'masuk')));
+            $jenis = strtolower(trim((string) ($data['jenis_absen'] ?? 'masuk')));
+            if (! in_array($jenis, ['masuk', 'pulang'], true)) {
+                $jenis = 'masuk';
+            }
+            $data['nama']          = (string) ($pegawai['nama'] ?? session()->get('fullName') ?? '');
+            $data['nip']           = (string) ($pegawai['nip'] ?? session()->get('username') ?? '');
+            $data['jenis_absen']   = $jenis;
+            $data['jam_absen']     = $this->resolveTemplateJamAbsen((string) ($data['jam_absen'] ?? ''), $jenis);
+            $data['alasan_detail'] = $this->resolveTemplateAlasanAbsen((string) ($data['alasan_detail'] ?? ''), $jenis);
 
             return [
                 $cleanReply !== '' ? $cleanReply : 'Draf pengajuan Surat Lupa Absen sudah saya siapkan. Silakan periksa dan klik Simpan jika sudah sesuai:',
                 [
-                    'type'      => 'create_lupa_absen',
-                    'title'     => 'Konfirmasi Pengajuan Surat Lupa Absen',
-                    'can_add'   => $this->hasMenuAddPermission('admin/surat/lupa-absen'),
-                    'data'      => $data,
+                    'type'    => 'create_lupa_absen',
+                    'title'   => 'Konfirmasi Pengajuan Surat Lupa Absen',
+                    'can_add' => $this->hasMenuAddPermission('admin/surat/lupa-absen'),
+                    'data'    => $data,
                 ],
             ];
         }
@@ -1341,6 +1339,43 @@ class AiAssistant extends BaseController
         }
 
         return null;
+    }
+
+    private function resolveTemplateJamAbsen(string $raw, string $jenisAbsen): string
+    {
+        $allowed = ['07:30', '08:00', '12:00', '16:00', '16:30', '17:00'];
+        $norm    = $this->normalizeJam24($raw);
+        if ($norm !== null && in_array($norm, $allowed, true)) {
+            return $norm;
+        }
+
+        return $jenisAbsen === 'pulang' ? '16:00' : '07:30';
+    }
+
+    private function resolveTemplateAlasanAbsen(string $raw, string $jenisAbsen): string
+    {
+        $allowed = [
+            'Lupa Absen Masuk',
+            'Lupa Absen Pulang',
+            'Terlambat Masuk',
+            'Pulang Sebelum Waktunya',
+        ];
+        $trimmed = trim($raw);
+        foreach ($allowed as $tpl) {
+            if (strcasecmp($trimmed, $tpl) === 0) {
+                return $tpl;
+            }
+        }
+
+        $lower = strtolower($trimmed);
+        if (str_contains($lower, 'terlambat')) {
+            return 'Terlambat Masuk';
+        }
+        if (str_contains($lower, 'sebelum waktu') || str_contains($lower, 'lebih awal')) {
+            return 'Pulang Sebelum Waktunya';
+        }
+
+        return $jenisAbsen === 'pulang' ? 'Lupa Absen Pulang' : 'Lupa Absen Masuk';
     }
 
     private function calculateWorkingDays(string $startDate, string $endDate): int
