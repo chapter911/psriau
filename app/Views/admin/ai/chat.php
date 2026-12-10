@@ -391,7 +391,7 @@
                     appendPageActionCard(data.pending_action);
                 }
             } else if (res.status === 403 && !data) {
-                appendPageErrorWithRetry('Sesi keamanan (CSRF) kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                appendPageErrorWithRetry('Akses ditolak atau sesi login berakhir (HTTP 403). Silakan muat ulang halaman.', function () {
                     window.location.reload();
                 });
             } else {
@@ -686,7 +686,7 @@
                         chatInput.value = (existing ? existing + ' ' : '') + data.text.trim();
                         chatInput.focus();
                     } else if (res.status === 403 && !data) {
-                        appendPageErrorWithRetry('Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                        appendPageErrorWithRetry('Akses ditolak atau sesi login berakhir (HTTP 403). Silakan muat ulang halaman.', function () {
                             window.location.reload();
                         });
                     } else {

@@ -55,15 +55,31 @@ class AuthFilter implements FilterInterface
 
         $path = trim((string) $request->getUri()->getPath(), '/');
         if (strpos($path, 'admin') === 0 && ! $this->canAccessMenuManagedPath($path, $userRole)) {
-            return $isDataTableRequest
-                ? $this->jsonTableError($request, 'Anda tidak memiliki akses ke data ini.')
-                : redirect()->to($this->forbiddenUrl($request));
+            if ($isDataTableRequest) {
+                return $this->jsonTableError($request, 'Anda tidak memiliki akses ke data ini.');
+            }
+            if ($request instanceof \CodeIgniter\HTTP\IncomingRequest && $request->isAJAX()) {
+                return service('response')->setStatusCode(403)->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Role Anda tidak memiliki akses ke menu ini (cek pengaturan menu_akses).',
+                ]);
+            }
+
+            return redirect()->to($this->forbiddenUrl($request));
         }
 
         if (strpos($path, 'admin') === 0 && ! $this->canAccessFeatureByRequest($request, $path, $userRole)) {
-            return $isDataTableRequest
-                ? $this->jsonTableError($request, 'Anda tidak memiliki akses ke data ini.')
-                : redirect()->to($this->forbiddenUrl($request));
+            if ($isDataTableRequest) {
+                return $this->jsonTableError($request, 'Anda tidak memiliki akses ke data ini.');
+            }
+            if ($request instanceof \CodeIgniter\HTTP\IncomingRequest && $request->isAJAX()) {
+                return service('response')->setStatusCode(403)->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Role Anda tidak memiliki izin aksi untuk fitur ini (cek pengaturan menu_akses).',
+                ]);
+            }
+
+            return redirect()->to($this->forbiddenUrl($request));
         }
 
         $this->prepareAuditContext($request, $userRole);
@@ -684,6 +700,16 @@ class AuthFilter implements FilterInterface
         $normalized = trim(strtolower($path), '/');
 
         if ($method === 'GET' || $method === 'HEAD' || $method === 'OPTIONS') {
+            return null;
+        }
+
+        // Endpoint interaktif Asisten AI (chat, reset tampilan, draf, transkripsi suara) cukup izin akses menu (view)
+        if (in_array($normalized, [
+            'admin/ai/chat/send',
+            'admin/ai/chat/reset',
+            'admin/ai/draf/generate',
+            'admin/ai/transcribe',
+        ], true)) {
             return null;
         }
 

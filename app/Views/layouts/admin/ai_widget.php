@@ -450,7 +450,7 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
             });
             const data = await res.json();
-            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            if (data && data.csrfHash) syncAllCsrfTokens(data.csrfHash);
             if (res.ok && data.status === 'ok' && Array.isArray(data.messages) && data.messages.length > 0) {
                 data.messages.forEach(function (m) {
                     appendBubble(m.role === 'user' ? 'user' : 'assistant', m.text || '', m.time || '');
@@ -552,7 +552,7 @@
                     appendActionCard(data.pending_action);
                 }
             } else if (res.status === 403 && !data) {
-                appendErrorWithRetry('Sesi keamanan (CSRF) kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                appendErrorWithRetry('Akses ditolak atau sesi login berakhir (HTTP 403). Silakan muat ulang halaman.', function () {
                     window.location.reload();
                 });
             } else {
@@ -837,7 +837,7 @@
                         inputEl.value = (existing ? existing + ' ' : '') + data.text.trim();
                         inputEl.focus();
                     } else if (res.status === 403 && !data) {
-                        appendErrorWithRetry('Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.', function () {
+                        appendErrorWithRetry('Akses ditolak atau sesi login berakhir (HTTP 403). Silakan muat ulang halaman.', function () {
                             window.location.reload();
                         });
                     } else {
@@ -956,7 +956,7 @@
                     body: fd.toString(),
                 });
                 const data = await res.json();
-                if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+                if (data && data.csrfHash) syncAllCsrfTokens(data.csrfHash);
                 messagesEl.querySelectorAll('.satker-ai-bubble-row:not(#satkerAiWelcomeBlock)').forEach(function (el) {
                     el.remove();
                 });
