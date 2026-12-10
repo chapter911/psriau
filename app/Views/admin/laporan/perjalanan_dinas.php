@@ -89,8 +89,13 @@
 </style>
 
 <div class="card">
-    <div class="card-header d-flex align-items-center">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
         <h3 class="card-title mb-0">Laporan Perjalanan Dinas</h3>
+        <div class="card-tools ml-auto">
+            <a href="<?= site_url('admin/surat/perjalanan-dinas/buat'); ?>" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus mr-1"></i> Buat Laporan
+            </a>
+        </div>
     </div>
     <div class="card-body">
 
