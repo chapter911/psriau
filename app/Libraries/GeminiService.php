@@ -194,6 +194,52 @@ class GeminiService
     }
 
     /**
+     * Transkripsi rekaman audio (WebM/MP4/OGG/WAV) ke teks Bahasa Indonesia via Gemini multimodal audio.
+     *
+     * @return array{ok:bool, text:string, interaction_id:?string, total_tokens:int, model:string, error:?string}
+     */
+    public function transcribeAudio(string $filePath, string $mimeType, ?string $model = null): array
+    {
+        if (! is_file($filePath) || ! is_readable($filePath)) {
+            return $this->errorResult('File audio tidak ditemukan atau tidak dapat dibaca.', $this->resolveModel($model));
+        }
+
+        $rawBytes = @file_get_contents($filePath);
+        if ($rawBytes === false || $rawBytes === '') {
+            return $this->errorResult('Rekaman suara kosong. Coba tahan tombol mikrofon sedikit lebih lama sambil berbicara.', $this->resolveModel($model));
+        }
+
+        $normalizedMime = strtolower(trim(explode(';', $mimeType)[0]));
+        if ($normalizedMime === '' || $normalizedMime === 'application/octet-stream') {
+            $normalizedMime = 'audio/webm';
+        }
+        // Normalisasi video/mp4 atau video/webm dari beberapa browser mobile menjadi audio/*
+        if ($normalizedMime === 'video/webm') {
+            $normalizedMime = 'audio/webm';
+        } elseif ($normalizedMime === 'video/mp4') {
+            $normalizedMime = 'audio/mp4';
+        }
+
+        $payload = [
+            'model' => $this->resolveModel($model),
+            'input' => [
+                [
+                    'type'      => 'audio',
+                    'data'      => base64_encode($rawBytes),
+                    'mime_type' => $normalizedMime,
+                ],
+                [
+                    'type' => 'text',
+                    'text' => 'Transkripsikan rekaman suara Bahasa Indonesia ini secara akurat menjadi teks biasa saja, tanpa penjelasan, tanpa tanda kutip, dan tanpa komentar tambahan. Jika tidak ada ucapan yang terdengar, balas persis dengan: [KOSONG]',
+                ],
+            ],
+            'store' => false,
+        ];
+
+        return $this->sendInteractionRequest($payload, 60);
+    }
+
+    /**
      * Uji koneksi API Key Gemini.
      *
      * @return array{ok:bool, text:string, interaction_id:?string, total_tokens:int, model:string, error:?string}

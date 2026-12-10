@@ -742,6 +742,7 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->post('ai/chat/session/(:segment)/hapus', 'Admin\AiAssistant::chatSessionDelete/$1');
 	$routes->post('ai/chat/send', 'Admin\AiAssistant::chatSend');
 	$routes->post('ai/chat/reset', 'Admin\AiAssistant::chatReset');
+	$routes->post('ai/transcribe', 'Admin\AiAssistant::transcribeAudio');
 	$routes->post('ai/action/execute', 'Admin\AiAssistant::executeAction');
 	$routes->get('ai/draf', 'Admin\AiAssistant::draf');
 	$routes->post('ai/draf/generate', 'Admin\AiAssistant::drafGenerate');

@@ -382,7 +382,7 @@
         if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function appendBubble(role, text, timeStr, actions) {
+    function appendBubble(role, text, timeStr, actions, quickReplies) {
         const row = document.createElement('div');
         row.className = 'satker-ai-bubble-row ' + role;
 
@@ -390,6 +390,23 @@
         bubble.className = 'satker-ai-bubble';
         bubble.textContent = text;
         row.appendChild(bubble);
+
+        if (Array.isArray(quickReplies) && quickReplies.length > 0) {
+            const qrWrap = document.createElement('div');
+            qrWrap.className = 'satker-ai-actions';
+            quickReplies.forEach(function (qr) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'satker-ai-action-btn';
+                btn.textContent = qr.label || qr.prompt || '';
+                btn.addEventListener('click', function () {
+                    qrWrap.remove();
+                    sendWidgetMessage(qr.prompt || qr.label || '');
+                });
+                qrWrap.appendChild(btn);
+            });
+            row.appendChild(qrWrap);
+        }
 
         if (Array.isArray(actions) && actions.length > 0) {
             const actWrap = document.createElement('div');
@@ -498,7 +515,7 @@
             typingRow.remove();
 
             if (res.ok && data.status === 'ok') {
-                appendBubble('assistant', data.reply || '', data.time || '', data.actions || []);
+                appendBubble('assistant', data.reply || '', data.time || '', data.actions || [], data.quick_replies || []);
                 if (data.pending_action) {
                     appendActionCard(data.pending_action);
                 }
@@ -555,9 +572,15 @@
                 '<div class="form-group mb-2"><label class="small mb-0">Alasan Template</label><select class="form-control form-control-sm" name="alasan_detail">' + alasanOpts + '</select></div>';
         } else if (pending.type === 'create_cuti') {
             const jenisList = ['Cuti Tahunan', 'Cuti Besar', 'Cuti Sakit', 'Cuti Melahirkan', 'Cuti Karena Alasan Penting', 'Cuti di Luar Tanggungan Negara'];
+            const alasanCutiTemplates = ['Keperluan Keluarga', 'Cuti Tahunan', 'Istirahat / Pemulihan Kesehatan', 'Persiapan & Pemulihan Melahirkan', 'Urusan Pribadi / Alasan Penting'];
+            const curAlasan = String(d.alasan_cuti || '').trim();
+            const isPresetAlasan = alasanCutiTemplates.indexOf(curAlasan) !== -1;
             const opts = jenisList.map(function (j) {
                 return '<option value="' + escAttr(j) + '"' + (d.jenis_cuti === j ? ' selected' : '') + '>' + escAttr(j) + '</option>';
             }).join('');
+            const alasanOpts = alasanCutiTemplates.map(function (a) {
+                return '<option value="' + escAttr(a) + '"' + (curAlasan === a ? ' selected' : '') + '>' + escAttr(a) + '</option>';
+            }).join('') + '<option value="__custom__"' + (!isPresetAlasan && curAlasan !== '' ? ' selected' : '') + '>Ketik Manual...</option>';
             fieldsHtml =
                 '<div class="small mb-1"><strong>Pegawai:</strong> ' + escAttr(d.nama) + ' (' + escAttr(d.nip) + ')</div>' +
                 '<div class="form-group mb-1"><label class="small mb-0">Jenis Cuti</label><select class="form-control form-control-sm" name="jenis_cuti">' + opts + '</select></div>' +
@@ -565,7 +588,10 @@
                     '<div class="col-6"><label class="small mb-0">Mulai</label><input type="date" class="form-control form-control-sm" name="tanggal_mulai" value="' + escAttr(d.tanggal_mulai) + '"></div>' +
                     '<div class="col-6"><label class="small mb-0">Selesai</label><input type="date" class="form-control form-control-sm" name="tanggal_selesai" value="' + escAttr(d.tanggal_selesai) + '"></div>' +
                 '</div>' +
-                '<div class="form-group mb-1"><label class="small mb-0">Alasan Cuti</label><textarea class="form-control form-control-sm" name="alasan_cuti" rows="2">' + escAttr(d.alasan_cuti) + '</textarea></div>' +
+                '<div class="form-group mb-1"><label class="small mb-0">Alasan Cuti</label>' +
+                    '<select class="form-control form-control-sm js-ai-alasan-cuti-sel mb-1">' + alasanOpts + '</select>' +
+                    '<textarea class="form-control form-control-sm js-ai-alasan-cuti-input" name="alasan_cuti" rows="2" placeholder="Ketik alasan cuti manual..." style="' + (isPresetAlasan || curAlasan === '' ? 'display:none;' : '') + '">' + escAttr(curAlasan || alasanCutiTemplates[0]) + '</textarea>' +
+                '</div>' +
                 '<div class="form-row mb-2">' +
                     '<div class="col-6"><label class="small mb-0">Alamat</label><input type="text" class="form-control form-control-sm" name="alamat_selama_cuti" value="' + escAttr(d.alamat_selama_cuti) + '" placeholder="Opsional"></div>' +
                     '<div class="col-6"><label class="small mb-0">Telepon</label><input type="text" class="form-control form-control-sm" name="telepon" value="' + escAttr(d.telepon) + '" placeholder="Opsional"></div>' +
@@ -605,6 +631,21 @@
                 } else {
                     if (jamSel) jamSel.value = '07:30';
                     if (alasanSel) alasanSel.value = 'Lupa Absen Masuk';
+                }
+            });
+        }
+
+        const alasanCutiSel = card.querySelector('.js-ai-alasan-cuti-sel');
+        const alasanCutiInput = card.querySelector('.js-ai-alasan-cuti-input');
+        if (alasanCutiSel && alasanCutiInput) {
+            alasanCutiSel.addEventListener('change', function () {
+                if (alasanCutiSel.value === '__custom__') {
+                    alasanCutiInput.style.display = '';
+                    alasanCutiInput.value = '';
+                    alasanCutiInput.focus();
+                } else {
+                    alasanCutiInput.style.display = 'none';
+                    alasanCutiInput.value = alasanCutiSel.value;
                 }
             });
         }
@@ -677,28 +718,52 @@
         });
     }
 
-    // Input Suara Push-to-Talk / Tahan untuk Berbicara (Web Speech API - Bahasa Indonesia)
+    // Input Suara Push-to-Talk (MediaRecorder + Gemini Audio — jalan di Android Chrome, iPhone Chrome/Safari & Desktop)
     if (micBtn && inputEl) {
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
+        const supportsMediaRecorder = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof window.MediaRecorder !== 'undefined');
+        if (!supportsMediaRecorder) {
             micBtn.style.display = 'none';
         } else {
-            let recognition = null;
-            let isListening = false;
+            let mediaRecorder = null;
+            let mediaStream = null;
+            let audioChunks = [];
             let isHolding = false;
-            let baseText = '';
+            let isRecording = false;
+            let isTranscribing = false;
+            let recordStartedAt = 0;
+            let chosenMimeType = '';
             const defaultPlaceholder = inputEl.placeholder;
 
-            function setMicState(active) {
-                isListening = active;
-                if (active) {
-                    micBtn.classList.remove('btn-outline-secondary');
+            function pickAudioMimeType() {
+                const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus'];
+                for (let i = 0; i < candidates.length; i++) {
+                    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(candidates[i])) {
+                        return candidates[i];
+                    }
+                }
+                return '';
+            }
+
+            function releaseStream() {
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                    mediaStream = null;
+                }
+            }
+
+            function setMicUi(mode) {
+                micBtn.classList.remove('btn-danger', 'btn-warning', 'btn-outline-secondary', 'satker-ai-mic-active');
+                if (mode === 'recording') {
                     micBtn.classList.add('btn-danger', 'satker-ai-mic-active');
                     micBtn.innerHTML = '<i class="fas fa-microphone-lines"></i>';
-                    micBtn.title = 'Mendengarkan... lepas tombol setelah selesai';
-                    inputEl.placeholder = 'Mendengarkan... lepas tombol setelah selesai';
+                    micBtn.title = 'Merekam... lepas tombol setelah selesai';
+                    inputEl.placeholder = 'Merekam suara... lepas setelah selesai';
+                } else if (mode === 'transcribing') {
+                    micBtn.classList.add('btn-warning');
+                    micBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    micBtn.title = 'Mengubah suara ke teks...';
+                    inputEl.placeholder = 'Mengubah suara ke teks...';
                 } else {
-                    micBtn.classList.remove('btn-danger', 'satker-ai-mic-active');
                     micBtn.classList.add('btn-outline-secondary');
                     micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
                     micBtn.title = 'Tahan untuk berbicara (Bahasa Indonesia)';
@@ -706,64 +771,112 @@
                 }
             }
 
-            function startPushToTalk(e) {
+            async function transcribeBlob(blob, mime) {
+                isTranscribing = true;
+                setMicUi('transcribing');
+                try {
+                    const ext = mime.indexOf('mp4') !== -1 ? 'mp4' : (mime.indexOf('ogg') !== -1 ? 'ogg' : 'webm');
+                    const fd = new FormData();
+                    if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+                    fd.append('audio_file', blob, 'voice.' + ext);
+                    fd.append('mime_type', mime || blob.type || 'audio/webm');
+
+                    const res = await fetch('<?= site_url('/admin/ai/transcribe'); ?>', {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd,
+                    });
+                    const data = await res.json();
+                    if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+
+                    if (res.ok && data.status === 'ok' && data.text) {
+                        const existing = inputEl.value.trim();
+                        inputEl.value = (existing ? existing + ' ' : '') + data.text.trim();
+                        inputEl.focus();
+                    } else {
+                        appendBubble('assistant', data.message || 'Suara tidak dapat dikenali. Coba tahan tombol lebih lama sambil berbicara jelas.', 'Info');
+                    }
+                } catch (err) {
+                    appendBubble('assistant', 'Gagal memproses rekaman suara. Periksa koneksi internet Anda.', 'Error');
+                } finally {
+                    isTranscribing = false;
+                    setMicUi('idle');
+                }
+            }
+
+            async function startPushToTalk(e) {
                 if (e.button !== undefined && e.button !== 0) return;
                 e.preventDefault();
-                if (isHolding || isListening) return;
+                if (isHolding || isRecording || isTranscribing) return;
 
                 isHolding = true;
                 if (micBtn.setPointerCapture && e.pointerId !== undefined) {
                     try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
                 }
 
-                recognition = new SpeechRec();
-                recognition.lang = 'id-ID';
-                recognition.interimResults = true;
-                recognition.continuous = true;
-                baseText = inputEl.value.trim();
-
-                recognition.onstart = function () {
-                    setMicState(true);
-                };
-
-                recognition.onresult = function (event) {
-                    let transcript = '';
-                    for (let i = 0; i < event.results.length; i++) {
-                        transcript += event.results[i][0].transcript;
-                    }
-                    inputEl.value = (baseText ? baseText + ' ' : '') + transcript.trim();
-                };
-
-                recognition.onerror = function (event) {
-                    isHolding = false;
-                    setMicState(false);
-                    if (event.error === 'not-allowed') {
-                        appendBubble('assistant', 'Izin mikrofon ditolak oleh browser. Aktifkan izin mikrofon pada ikon gembok di address bar browser untuk menggunakan input suara.', 'Info');
-                    }
-                };
-
-                recognition.onend = function () {
-                    isHolding = false;
-                    setMicState(false);
-                    inputEl.focus();
-                };
-
                 try {
-                    recognition.start();
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 } catch (err) {
                     isHolding = false;
-                    setMicState(false);
+                    setMicUi('idle');
+                    appendBubble('assistant', 'Izin mikrofon belum aktif. Izinkan akses mikrofon di pengaturan browser (ikon gembok di address bar) lalu coba tahan tombol lagi.', 'Info');
+                    return;
                 }
+
+                // Jika tombol sudah dilepas saat dialog izin mikrofon baru selesai
+                if (!isHolding) {
+                    releaseStream();
+                    setMicUi('idle');
+                    return;
+                }
+
+                audioChunks = [];
+                chosenMimeType = pickAudioMimeType();
+                try {
+                    mediaRecorder = chosenMimeType ? new MediaRecorder(mediaStream, { mimeType: chosenMimeType }) : new MediaRecorder(mediaStream);
+                } catch (err) {
+                    mediaRecorder = new MediaRecorder(mediaStream);
+                    chosenMimeType = mediaRecorder.mimeType || '';
+                }
+
+                mediaRecorder.ondataavailable = function (ev) {
+                    if (ev.data && ev.data.size > 0) {
+                        audioChunks.push(ev.data);
+                    }
+                };
+
+                mediaRecorder.onstop = function () {
+                    const durationMs = Date.now() - recordStartedAt;
+                    const finalMime = chosenMimeType || (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
+                    const blob = new Blob(audioChunks, { type: finalMime });
+                    releaseStream();
+                    isRecording = false;
+
+                    if (durationMs < 350 || blob.size < 400) {
+                        setMicUi('idle');
+                        appendBubble('assistant', 'Tahan tombol mikrofon sambil berbicara, lalu lepas setelah selesai.', 'Info');
+                        return;
+                    }
+
+                    transcribeBlob(blob, finalMime);
+                };
+
+                recordStartedAt = Date.now();
+                isRecording = true;
+                setMicUi('recording');
+                mediaRecorder.start();
             }
 
             function stopPushToTalk(e) {
                 if (e) e.preventDefault();
-                if (!isHolding && !isListening) return;
                 isHolding = false;
-                if (recognition) {
-                    try { recognition.stop(); } catch (err) {}
+                if (isRecording && mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    try { mediaRecorder.stop(); } catch (err) {
+                        releaseStream();
+                        isRecording = false;
+                        setMicUi('idle');
+                    }
                 }
-                setMicState(false);
             }
 
             micBtn.addEventListener('pointerdown', startPushToTalk);

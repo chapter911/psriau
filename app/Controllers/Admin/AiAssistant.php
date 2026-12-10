@@ -227,6 +227,7 @@ class AiAssistant extends BaseController
             'status'         => 'ok',
             'reply'          => $cleanReply,
             'pending_action' => $pendingAction,
+            'quick_replies'  => $pendingAction === null ? $this->detectQuickReplies($cleanReply) : [],
             'actions'        => $pendingAction === null ? $this->detectSuggestedActions($message . ' ' . $cleanReply) : [],
             'model'          => $result['model'],
             'total_tokens'   => $result['total_tokens'],
@@ -247,6 +248,59 @@ class AiAssistant extends BaseController
         return $this->response->setJSON([
             'status'   => 'ok',
             'message'  => 'Sesi percakapan baru dimulai.',
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * AJAX POST: Transkripsi rekaman suara (Push-to-Talk Android/iPhone/Desktop) via Gemini Audio
+     */
+    public function transcribeAudio()
+    {
+        $file = $this->request->getFile('audio_file');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Rekaman suara tidak diterima. Coba tahan tombol mikrofon lebih lama sambil berbicara.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        if ($file->getSize() > 10 * 1024 * 1024) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Ukuran rekaman suara terlalu besar (maksimal 10 MB).',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $clientMime = trim((string) $this->request->getPost('mime_type'));
+        $mimeType   = $clientMime !== '' ? $clientMime : (string) ($file->getClientMimeType() ?: $file->getMimeType());
+        $tempPath   = $file->getTempName();
+
+        $gemini = new GeminiService();
+        $result = $gemini->transcribeAudio($tempPath, $mimeType);
+
+        if (! $result['ok']) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'   => 'error',
+                'message'  => $result['error'] ?? 'Gagal mentranskripsikan suara.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $text = trim((string) ($result['text'] ?? ''));
+        if ($text === '' || stripos($text, '[KOSONG]') !== false) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Suara tidak terdengar jelas. Dekatkan ke mikrofon lalu tahan tombol sambil berbicara.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'status'   => 'ok',
+            'text'     => $text,
             'csrfHash' => csrf_hash(),
         ]);
     }
@@ -608,18 +662,17 @@ class AiAssistant extends BaseController
             '```ai_action',
             '{"type":"create_lupa_absen","data":{"tanggal_absen":"YYYY-MM-DD","jenis_absen":"masuk","jam_absen":"07:30","alasan_detail":"Lupa Absen Masuk"}}',
             '```',
-            '2) Jika pengguna ingin membuat SURAT CUTI, pastikan Anda mendapatkan 4 info wajib:',
-            '   - jenis_cuti (pilih salah satu persis: "Cuti Tahunan", "Cuti Besar", "Cuti Sakit", "Cuti Melahirkan", "Cuti Karena Alasan Penting", atau "Cuti di Luar Tanggungan Negara")',
-            '   - tanggal_mulai (YYYY-MM-DD)',
-            '   - tanggal_selesai (YYYY-MM-DD)',
-            '   - alasan_cuti (alasan cuti)',
-            '   Opsional: alamat_selama_cuti, telepon.',
-            '   Jika ada yang belum disebutkan, tanyakan dengan singkat dan ramah.',
-            '   Jika keempatnya sudah lengkap, jelaskan singkat bahwa draf pengajuan cuti siap disimpan, lalu AKHIRI jawaban Anda dengan blok persis seperti ini:',
+            '2) Jika pengguna ingin membuat SURAT CUTI:',
+            '   - Field wajib yang perlu diketahui: tanggal_mulai (YYYY-MM-DD) dan tanggal_selesai (YYYY-MM-DD).',
+            '   - jenis_cuti: salah satu dari "Cuti Tahunan", "Cuti Besar", "Cuti Sakit", "Cuti Melahirkan", "Cuti Karena Alasan Penting", atau "Cuti di Luar Tanggungan Negara" (jika tidak disebut tapi tanggal sudah jelas, isi default "Cuti Tahunan" karena pengguna bisa mengubahnya di dropdown konfirmasi).',
+            '   - alasan_cuti: jika disebut gunakan alasan pengguna; jika belum disebut tapi tanggal sudah jelas, isi default sesuai jenisnya ("Keperluan Keluarga" untuk Cuti Tahunan, "Istirahat / Pemulihan Kesehatan" untuk Cuti Sakit, "Persiapan & Pemulihan Melahirkan" untuk Cuti Melahirkan, atau "Urusan Pribadi / Alasan Penting").',
+            '   - Opsional: alamat_selama_cuti, telepon.',
+            '   Jika tanggal_mulai atau tanggal_selesai belum disebut, tanyakan dengan singkat (sebutkan bahwa pengguna bisa memilih jenis cuti atau mengetik manual).',
+            '   Jika tanggal_mulai dan tanggal_selesai sudah jelas, langsung siapkan draf konfirmasi dan AKHIRI jawaban Anda dengan blok persis seperti ini:',
             '```ai_action',
-            '{"type":"create_cuti","data":{"jenis_cuti":"Cuti Tahunan","tanggal_mulai":"YYYY-MM-DD","tanggal_selesai":"YYYY-MM-DD","alasan_cuti":"...","alamat_selama_cuti":"","telepon":""}}',
+            '{"type":"create_cuti","data":{"jenis_cuti":"Cuti Tahunan","tanggal_mulai":"YYYY-MM-DD","tanggal_selesai":"YYYY-MM-DD","alasan_cuti":"Keperluan Keluarga","alamat_selama_cuti":"","telepon":""}}',
             '```',
-            'PENTING: Hanya keluarkan blok ```ai_action jika seluruh field wajib untuk aksi tersebut benar-benar sudah lengkap dari percakapan.',
+            'PENTING: Hanya keluarkan blok ```ai_action jika tanggal/field wajib untuk aksi tersebut benar-benar sudah jelas dari percakapan.',
         ];
 
         return implode("\n", $summaryLines);
@@ -940,6 +993,45 @@ class AiAssistant extends BaseController
         }
 
         return $actions;
+    }
+
+    /**
+     * Deteksi tombol pilihan cepat (quick replies) saat AI menanyakan opsi yang belum disebut pengguna.
+     *
+     * @return array<int,array{label:string,prompt:string}>
+     */
+    private function detectQuickReplies(string $replyText): array
+    {
+        $lower = strtolower($replyText);
+
+        if (str_contains($lower, 'jenis cuti')) {
+            return [
+                ['label' => 'Cuti Tahunan', 'prompt' => 'Cuti Tahunan'],
+                ['label' => 'Cuti Sakit', 'prompt' => 'Cuti Sakit'],
+                ['label' => 'Cuti Melahirkan', 'prompt' => 'Cuti Melahirkan'],
+                ['label' => 'Cuti Karena Alasan Penting', 'prompt' => 'Cuti Karena Alasan Penting'],
+                ['label' => 'Cuti Besar', 'prompt' => 'Cuti Besar'],
+                ['label' => 'Cuti di Luar Tanggungan Negara', 'prompt' => 'Cuti di Luar Tanggungan Negara'],
+            ];
+        }
+
+        if (str_contains($lower, 'alasan cuti')) {
+            return [
+                ['label' => 'Keperluan Keluarga', 'prompt' => 'Alasannya: Keperluan Keluarga'],
+                ['label' => 'Istirahat / Pemulihan Kesehatan', 'prompt' => 'Alasannya: Istirahat / Pemulihan Kesehatan'],
+                ['label' => 'Urusan Pribadi / Alasan Penting', 'prompt' => 'Alasannya: Urusan Pribadi / Alasan Penting'],
+                ['label' => 'Persiapan & Pemulihan Melahirkan', 'prompt' => 'Alasannya: Persiapan & Pemulihan Melahirkan'],
+            ];
+        }
+
+        if (str_contains($lower, 'masuk atau pulang') || (str_contains($lower, 'jenis absen') && str_contains($lower, 'lupa absen'))) {
+            return [
+                ['label' => 'Absen Masuk (07:30)', 'prompt' => 'Lupa absen masuk'],
+                ['label' => 'Absen Pulang (16:00)', 'prompt' => 'Lupa absen pulang'],
+            ];
+        }
+
+        return [];
     }
 
     /**
