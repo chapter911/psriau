@@ -1330,23 +1330,39 @@ class AiAssistant extends BaseController
             $username = trim((string) session()->get('username'));
             $fullName = trim((string) session()->get('fullName'));
 
-            $row = null;
+            $builder = $db->table('mst_pegawai');
+            if ($db->tableExists('mst_jabatan') && $db->fieldExists('jabatan_utama_id', 'mst_pegawai')) {
+                $builder->select('mst_pegawai.*, ju.jabatan AS jabatan_label');
+                $builder->join('mst_jabatan ju', 'ju.id = mst_pegawai.jabatan_utama_id', 'left');
+            } else {
+                $builder->select('mst_pegawai.*');
+            }
+
+            if ($db->fieldExists('is_active', 'mst_pegawai')) {
+                $builder->where('mst_pegawai.is_active', 1);
+            }
+
+            $builder->groupStart();
             if ($username !== '') {
-                $row = $db->table('mst_pegawai')->where('nip', $username)->get()->getRowArray();
+                $builder->where('mst_pegawai.nip', $username);
             }
-            if (! is_array($row) && $fullName !== '') {
-                $row = $db->table('mst_pegawai')->where('nama', $fullName)->get()->getRowArray();
+            if ($fullName !== '') {
+                $builder->orWhere('LOWER(mst_pegawai.nama)', strtolower($fullName));
             }
+            $builder->groupEnd();
+            $builder->limit(1);
+
+            $row = $builder->get()->getRowArray();
 
             if (is_array($row)) {
                 $profile['id']         = $row['id'] ?? null;
-                $profile['nama']       = (string) ($row['nama'] ?? $profile['nama']);
-                $profile['nip']        = (string) ($row['nip'] ?? $profile['nip']);
-                $profile['jabatan_id'] = $row['jabatan_id'] ?? null;
-                $profile['jabatan']    = (string) ($row['jabatan'] ?? $row['nama_jabatan'] ?? '');
-                $profile['telepon']    = (string) ($row['no_hp'] ?? $row['telepon'] ?? '');
+                $profile['nama']       = trim((string) ($row['nama'] ?? $profile['nama']));
+                $profile['nip']        = trim((string) ($row['nip'] ?? $profile['nip']));
+                $profile['jabatan_id'] = (int) ($row['jabatan_utama_id'] ?? $row['jabatan_id'] ?? 0) ?: null;
+                $profile['jabatan']    = trim((string) ($row['jabatan_label'] ?? $row['jabatan'] ?? $row['nama_jabatan'] ?? ''));
+                $profile['telepon']    = trim((string) ($row['no_hp'] ?? $row['telepon'] ?? ''));
                 if (! empty($row['unit_kerja'])) {
-                    $profile['unit_kerja'] = (string) $row['unit_kerja'];
+                    $profile['unit_kerja'] = trim((string) $row['unit_kerja']);
                 }
             }
         } catch (\Throwable $e) {
