@@ -917,7 +917,9 @@ class NotaDinasPerjalananDinas extends BaseController
             $forge->createTable('nota_dinas_perjalanan_dinas', true);
         }
 
-        if ($db->tableExists('menu_lv3')) {
+        $resolvedMenuId = $this->resolveMenuIdByLink($db, self::MENU_LINK);
+
+        if ($resolvedMenuId === null && $db->tableExists('menu_lv3')) {
             $exists = $db->table('menu_lv3')->where('id', self::MENU_ID)->countAllResults();
             if ($exists === 0) {
                 $db->table('menu_lv3')->insert([
@@ -929,10 +931,11 @@ class NotaDinasPerjalananDinas extends BaseController
                     'ordering' => 4,
                 ]);
             }
+            $resolvedMenuId = self::MENU_ID;
         }
 
-        if ($db->tableExists('menu_akses')) {
-            $aksesCount = $db->table('menu_akses')->where('menu_id', self::MENU_ID)->countAllResults();
+        if ($resolvedMenuId !== null && $db->tableExists('menu_akses')) {
+            $aksesCount = $db->table('menu_akses')->where('menu_id', $resolvedMenuId)->countAllResults();
             if ($aksesCount === 0) {
                 $roleColumn = $db->fieldExists('role_id', 'menu_akses') ? 'role_id' : 'group_id';
                 foreach (['10-03-01', '10-03'] as $srcMenuId) {
@@ -941,12 +944,12 @@ class NotaDinasPerjalananDinas extends BaseController
                         $roleId = $row[$roleColumn];
                         $existsRole = $db->table('menu_akses')
                             ->where($roleColumn, $roleId)
-                            ->where('menu_id', self::MENU_ID)
+                            ->where('menu_id', $resolvedMenuId)
                             ->countAllResults();
                         if ($existsRole === 0) {
                             $db->table('menu_akses')->insert([
                                 $roleColumn     => $roleId,
-                                'menu_id'       => self::MENU_ID,
+                                'menu_id'       => $resolvedMenuId,
                                 'FiturAdd'      => $row['FiturAdd'] ?? 0,
                                 'FiturEdit'     => $row['FiturEdit'] ?? 0,
                                 'FiturDelete'   => $row['FiturDelete'] ?? 0,
