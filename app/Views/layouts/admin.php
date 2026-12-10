@@ -194,6 +194,25 @@
             color: #fff !important;
         }
 
+        .main-sidebar .nav-sidebar .nav-header {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.62;
+            padding: 0.85rem 0.75rem 0.35rem;
+            margin-top: 0.25rem;
+        }
+
+        .main-sidebar .nav-sidebar .nav-header:first-child {
+            padding-top: 0.35rem;
+            margin-top: 0;
+        }
+
+        .main-sidebar .nav-sidebar .nav-header:not(:first-child) {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
         /* Table header global styling */
         table thead th,
         table thead {

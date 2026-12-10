@@ -9,6 +9,6 @@ class MenuLv1Model extends Model
     protected $table         = 'menu_lv1';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
-    protected $allowedFields = ['id', 'label', 'link', 'icon', 'old_icon', 'ordering'];
+    protected $allowedFields = ['id', 'label', 'link', 'icon', 'old_icon', 'ordering', 'section'];
     protected $useTimestamps = false;
 }

@@ -31,37 +31,13 @@
             </li>
         <?php endif; ?>
         <?php if ($canUseProductionUtilities): ?>
-            <li class="nav-item d-none d-md-flex align-items-center flex-wrap py-1">
-                <span class="nav-link text-dark font-weight-bold pr-2 mb-0" style="cursor: default;">
-                    <i class="fas fa-tools mr-1"></i>
-                </span>
-                <form action="<?= site_url('/admin/pengaturan/application/git-pull'); ?>" method="post" class="mr-1 mb-0 js-ops-tool-form" data-loading-text="Menjalankan Git Pull..." data-skip-confirm="1">
-                    <?= csrf_field(); ?>
-                    <input type="hidden" name="redirect_to" value="<?= esc((string) current_url(true)); ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="fas fa-code-branch mr-1"></i> Git Pull
-                    </button>
-                </form>
-                <form action="<?= site_url('/admin/pengaturan/application/merge-database'); ?>" method="post" class="mr-1 mb-0 js-ops-tool-form" data-loading-text="Menjalankan Merge Database..." data-skip-confirm="1">
-                    <?= csrf_field(); ?>
-                    <input type="hidden" name="redirect_to" value="<?= esc((string) current_url(true)); ?>">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="fas fa-database mr-1"></i> Merge Database
-                    </button>
-                </form>
-                <button type="button" class="btn btn-sm btn-outline-primary mr-1 mb-0" data-toggle="modal" data-target="#extractDatabaseModalNavbar">
-                    <i class="fas fa-file-export mr-1"></i> Ekstrak Database
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-warning mb-0" data-toggle="modal" data-target="#errorLogModalNavbar">
-                    <i class="fas fa-triangle-exclamation mr-1"></i> Lihat Log Error
-                </button>
-            </li>
-
-            <li class="nav-item dropdown d-md-none">
-                <a class="nav-link dropdown-toggle text-dark font-weight-bold" href="#" id="opsToolsDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <i class="fas fa-tools mr-1"></i>
+            <li class="nav-item dropdown d-flex align-items-center">
+                <a class="nav-link dropdown-toggle text-dark font-weight-bold d-flex align-items-center" href="#" id="opsToolsDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Utilitas Sistem & Database">
+                    <i class="fas fa-tools mr-1 text-primary"></i>
+                    <span class="d-none d-sm-inline">Dev Tools</span>
                 </a>
-                <div class="dropdown-menu" aria-labelledby="opsToolsDropdown">
+                <div class="dropdown-menu shadow-sm" aria-labelledby="opsToolsDropdown">
+                    <span class="dropdown-header text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.06em;">Utilitas Sistem</span>
                     <form action="<?= site_url('/admin/pengaturan/application/git-pull'); ?>" method="post" class="js-ops-tool-form mb-0" data-loading-text="Menjalankan Git Pull..." data-skip-confirm="1">
                         <?= csrf_field(); ?>
                         <input type="hidden" name="redirect_to" value="<?= esc((string) current_url(true)); ?>">
@@ -79,8 +55,9 @@
                     <button type="button" class="dropdown-item text-primary" data-toggle="modal" data-target="#extractDatabaseModalNavbar">
                         <i class="fas fa-file-export mr-2 text-primary"></i> Ekstrak Database
                     </button>
+                    <div class="dropdown-divider"></div>
                     <button type="button" class="dropdown-item text-warning" data-toggle="modal" data-target="#errorLogModalNavbar">
-                        <i class="fas fa-triangle-exclamation mr-2"></i> Lihat Log Error
+                        <i class="fas fa-triangle-exclamation mr-2 text-warning"></i> Lihat Log Error
                     </button>
                 </div>
             </li>

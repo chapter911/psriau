@@ -162,7 +162,7 @@ abstract class BaseController extends Controller
                         'id'             => (string) $row['id'],
                         'label'          => (string) $row['label'],
                         'url'            => $row['link'],
-                        'icon'           => 'far fa-dot-circle',
+                        'icon'           => ! empty($row['icon']) ? $row['icon'] : 'far fa-dot-circle',
                         'active_pattern' => $this->toActivePattern($row['link']),
                         'children'       => [],
                     ];
@@ -195,6 +195,7 @@ abstract class BaseController extends Controller
                         'label'          => (string) $row['label'],
                         'url'            => $row['link'],
                         'icon'           => $row['icon'],
+                        'section'        => trim((string) ($row['section'] ?? '')),
                         'active_pattern' => $this->toActivePattern($row['link']),
                         'children'       => $lv2ByHeader[$menuId] ?? [],
                     ];

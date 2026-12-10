@@ -10,21 +10,36 @@
     </a>
 
     <div class="sidebar">
+        <div class="form-inline mt-2 px-1">
+            <div class="input-group input-group-sm" data-widget="sidebar-search" data-not-found-text="Menu tidak ditemukan">
+                <input class="form-control form-control-sidebar" type="search" placeholder="Cari menu..." aria-label="Cari menu">
+                <div class="input-group-append">
+                    <button class="btn btn-sidebar" type="button" aria-label="Cari">
+                        <i class="fas fa-search fa-fw"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
         <nav class="mt-2">
             <?php
                 $path = trim(uri_string(), '/');
                 $sidebarMenus = $adminSidebarMenus ?? [];
 
-                $menuUrlResolver = static function (?string $url): string {
-                    if ($url === null || $url === '') {
+                $menuUrlResolver = static function (?string $url, bool $isTree = false): string {
+                    $trimmed = trim((string) $url);
+                    if ($trimmed === '' || $trimmed === '#') {
                         return '#';
                     }
 
-                    if (preg_match('/^https?:\/\//i', $url) === 1) {
-                        return $url;
+                    if ($isTree && $trimmed === '/') {
+                        return '#';
                     }
 
-                    return site_url('/' . ltrim($url, '/'));
+                    if (preg_match('/^https?:\/\//i', $trimmed) === 1) {
+                        return $trimmed;
+                    }
+
+                    return site_url('/' . ltrim($trimmed, '/'));
                 };
 
                 $matchesPattern = static function (?string $pattern, string $currentPath): bool {
@@ -79,7 +94,16 @@
 
                     echo '<ul class="' . $ulClass . '"' . $ulAttrs . '>';
 
+                    $lastSection = null;
                     foreach ($menus as $menu) {
+                        if (! $isSubmenu) {
+                            $section = trim((string) ($menu['section'] ?? ''));
+                            if ($section !== '' && $section !== $lastSection) {
+                                echo '<li class="nav-header">' . esc($section) . '</li>';
+                                $lastSection = $section;
+                            }
+                        }
+
                         $children = $menu['children'] ?? [];
                         $selfActive = $matchesPattern($menu['active_pattern'] ?? null, $path);
                         $childActive = ! empty($children) && $hasActiveChild($children, $path);
@@ -89,7 +113,7 @@
 
                         if ($isTree) {
                             echo '<li class="nav-item has-treeview ' . ($isExpanded ? 'menu-open' : '') . '">';
-                            echo '<a href="' . esc($menuUrlResolver($menu['url'] ?? null)) . '" class="nav-link ' . ($selfActive ? 'active' : '') . '">';
+                            echo '<a href="' . esc($menuUrlResolver($menu['url'] ?? null, true)) . '" class="nav-link ' . ($selfActive ? 'active' : '') . '">';
                             echo '<i class="nav-icon ' . esc($menuIcon) . '"></i>';
                             echo '<p>' . esc((string) ($menu['label'] ?? 'Menu')) . '<i class="right fas fa-angle-left"></i></p>';
                             echo '</a>';
@@ -100,7 +124,7 @@
                         }
 
                         echo '<li class="nav-item">';
-                        echo '<a href="' . esc($menuUrlResolver($menu['url'] ?? null)) . '" class="nav-link ' . ($selfActive ? 'active' : '') . '">';
+                        echo '<a href="' . esc($menuUrlResolver($menu['url'] ?? null, false)) . '" class="nav-link ' . ($selfActive ? 'active' : '') . '">';
                         echo '<i class="nav-icon ' . esc($menuIcon) . '"></i>';
                         echo '<p>' . esc((string) ($menu['label'] ?? 'Menu')) . '</p>';
                         echo '</a>';
