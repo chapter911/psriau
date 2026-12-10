@@ -12,6 +12,7 @@
     $selectedKabupatenExists = false;
     $formAction = (string) ($form_action ?? site_url('admin/surat/perjalanan-dinas/buat'));
     $isEdit = (bool) ($is_edit ?? false);
+    $formatVersi = strtolower(trim((string) ($input['format_versi'] ?? ($isEdit ? 'v1' : 'v2')))) === 'v1' ? 'v1' : 'v2';
     $submitLabelPrimary = (string) ($submit_label_primary ?? 'Simpan Final');
     $existingFotoDokumentasi = $existing_foto_dokumentasi ?? [];
     $resolvePhotoSrc = static function ($photo): string {
@@ -359,12 +360,38 @@
                     <!-- TAB UMUM -->
                     <div class="tab-pane fade show active" id="umum" role="tabpanel" aria-labelledby="umum-tab">
                         <div class="card border shadow-none mb-3">
+                            <div class="card-body py-3">
+                                <div class="trip-section-title mb-2">Format Laporan</div>
+                                <div class="form-row">
+                                    <div class="col-md-6 mb-2 mb-md-0">
+                                        <label class="d-block border rounded p-3 mb-0 format-option-card <?= $formatVersi === 'v2' ? 'border-primary bg-light' : ''; ?>" style="cursor:pointer;">
+                                            <div class="custom-control custom-radio">
+                                                <input type="radio" id="formatVersiV2" name="format_versi" value="v2" class="custom-control-input format-versi-radio" <?= $formatVersi === 'v2' ? 'checked' : ''; ?>>
+                                                <label class="custom-control-label font-weight-bold text-dark" for="formatVersiV2">Format Baru (Terstruktur I–VI)</label>
+                                            </div>
+                                            <small class="text-muted d-block mt-1 pl-4">Langsung isi Nomor Surat Tugas & 6 bagian laporan, TTD Pelaksana SPD, grid dokumentasi 2 kolom.</small>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="d-block border rounded p-3 mb-0 format-option-card <?= $formatVersi === 'v1' ? 'border-primary bg-light' : ''; ?>" style="cursor:pointer;">
+                                            <div class="custom-control custom-radio">
+                                                <input type="radio" id="formatVersiV1" name="format_versi" value="v1" class="custom-control-input format-versi-radio" <?= $formatVersi === 'v1' ? 'checked' : ''; ?>>
+                                                <label class="custom-control-label font-weight-bold text-dark" for="formatVersiV1">Format Lama (Standar)</label>
+                                            </div>
+                                            <small class="text-muted d-block mt-1 pl-4">Format lama dengan Tujuan, Sasaran, Laporan Hasil bebas, dan blok Diketahui Oleh.</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border shadow-none mb-3">
                     <div class="card-body">
                         <div class="trip-section-title mb-2">Penanggung Jawab dan Pelaksana</div>
                         <div class="form-row">
                             <div class="form-group col-lg-12 col-md-12">
                                 <label class="font-weight-bold">Nama Pelaksana <span class="text-danger">*</span></label>
-                                <?php if (!empty($selectedPelaksana)): ?>
+                                <?php if ($isEdit && !empty($selectedPelaksana)): ?>
                                     <div class="pelaksana-readonly-wrapper">
                                         <?php foreach ($selectedPelaksana as $pId): ?>
                                             <?php 
@@ -390,16 +417,16 @@
                                     <select id="pelaksanaSelect" name="pelaksana_id[]" class="form-control select2" multiple required data-placeholder="Pilih Nama Pelaksana...">
                                         <?php foreach ($pegawaiOptions as $pegawai): ?>
                                             <?php $pegawaiId = (int) ($pegawai['id'] ?? 0); ?>
-                                            <option value="<?= esc((string) $pegawaiId, 'attr'); ?>">
+                                            <option value="<?= esc((string) $pegawaiId, 'attr'); ?>" <?= in_array($pegawaiId, $selectedPelaksana, true) ? 'selected' : ''; ?>>
                                                 <?= esc($formatPegawaiLabel((array) $pegawai)); ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 <?php endif; ?>
                             </div>
-                            <div class="form-group col-lg-12 col-md-12">
+                            <div class="form-group col-lg-12 col-md-12" id="diketahuiOlehGroup" style="<?= $formatVersi === 'v2' ? 'display:none;' : ''; ?>">
                                 <label>Diketahui Oleh</label>
-                                <select name="diketahui_oleh_id" class="form-control" required>
+                                <select name="diketahui_oleh_id" class="form-control" <?= $formatVersi === 'v1' ? 'required' : ''; ?>>
                                     <option value="">-- Pilih Pegawai --</option>
                                     <?php foreach ($pegawaiOptions as $pegawai): ?>
                                         <?php $pegawaiId = (int) ($pegawai['id'] ?? 0); ?>
@@ -418,21 +445,28 @@
                     <div class="card-body">
                         <div class="trip-section-title mb-2">Informasi Dasar Perjalanan</div>
                         <div class="form-row">
+                            <div class="form-group col-md-12">
+                                <label>Nomor Surat Tugas</label>
+                                <input type="text" id="nomorSuratTugas" name="nomor_surat_tugas" class="form-control" placeholder="Contoh: 283/SPT/GS/7/2026" value="<?= esc((string) ($input['nomor_surat_tugas'] ?? '')); ?>">
+                                <small class="text-muted">Dapat diisi langsung sesuai Nomor Surat Tugas yang diterbitkan.</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
                             <div class="form-group col-md-6">
-                                <label>Periode Mulai</label>
+                                <label>Periode Mulai <span class="text-danger">*</span></label>
                                 <input type="date" id="periodeMulai" name="periode_mulai" class="form-control" onfocus="this.showPicker()" value="<?= esc((string) ($input['periode_mulai'] ?? '')); ?>" required>
                             </div>
                             <div class="form-group col-md-6">
-                                <label>Periode Selesai</label>
+                                <label>Periode Selesai <span class="text-danger">*</span></label>
                                 <input type="date" id="periodeSelesai" name="periode_selesai" class="form-control" onfocus="this.showPicker()" value="<?= esc((string) ($input['periode_selesai'] ?? '')); ?>" required>
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group col-md-12">
-                                <label>Kota/Kab. Tujuan Perjalanan Dinas</label>
+                                <label>Kota/Kab. Tujuan Perjalanan Dinas <span class="text-danger">*</span></label>
                                 <select id="kotaTujuanSelect" name="kota_tujuan" class="form-control" required>
-                                    <option value="">Pilih Kota / Kabupaten</option>
+                                    <option value="">Pilih atau ketik Kota / Kabupaten / Provinsi tujuan...</option>
                                     <?php foreach ($kabupatenOptions as $kabupaten): ?>
                                         <?php
                                             $kabupaten = trim((string) $kabupaten);
@@ -447,28 +481,82 @@
                                         <option value="<?= esc($selectedKabupaten, 'attr'); ?>" selected><?= esc($selectedKabupaten); ?></option>
                                     <?php endif; ?>
                                 </select>
+                                <small class="text-muted">Bisa pilih dari daftar atau ketik langsung kota/provinsi tujuan (misal: Banten, Jakarta).</small>
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="v2MetaFields" style="<?= $formatVersi === 'v2' ? '' : 'display:none;'; ?>">
+                            <div class="form-group col-md-4 mb-md-0">
+                                <label>Kota Laporan (TTD)</label>
+                                <input type="text" name="v2_kota_laporan" class="form-control" placeholder="Pekanbaru" value="<?= esc((string) ($input['v2_kota_laporan'] ?? 'Pekanbaru')); ?>">
+                            </div>
+                            <div class="form-group col-md-4 mb-md-0">
+                                <label>Tanggal Laporan (TTD)</label>
+                                <input type="date" name="v2_tanggal_laporan" class="form-control" onfocus="this.showPicker()" value="<?= esc((string) ($input['v2_tanggal_laporan'] ?? date('Y-m-d'))); ?>">
+                            </div>
+                            <div class="form-group col-md-4 mb-0">
+                                <label>Keterangan (Kolom Ket)</label>
+                                <input type="text" name="v2_keterangan_tabel" class="form-control" placeholder="Dokumentasi terlampir" value="<?= esc((string) ($input['v2_keterangan_tabel'] ?? 'Dokumentasi terlampir')); ?>">
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card border shadow-none mb-3">
+                <!-- ISI LAPORAN: FORMAT BARU (v2) -->
+                <div class="card border shadow-none mb-3" id="v2ContentSection" style="<?= $formatVersi === 'v2' ? '' : 'display:none;'; ?>">
                     <div class="card-body">
-                        <div class="trip-section-title mb-2">Isi Laporan</div>
+                        <div class="trip-section-title mb-3">Isi Laporan Pelaksanaan (Format Baru I–VI)</div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">I. Dasar Pelaksanaan <span class="text-danger">*</span></label>
+                            <textarea id="v2DasarPelaksanaan" name="v2_dasar_pelaksanaan" class="form-control" rows="3" placeholder="Contoh:&#10;1. Undangan ... Nomor: ... Tanggal ...&#10;2. Peraturan Tata Naskah Dinas Kementerian Pekerjaan Umum Nomor: 3 Tahun 2025 Tanggal 3 Desember 2025." <?= $formatVersi === 'v2' ? 'required' : ''; ?>><?= esc((string) ($input['v2_dasar_pelaksanaan'] ?? '')); ?></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">II. Maksud dan Tujuan <span class="text-danger">*</span></label>
+                            <textarea id="v2MaksudTujuan" name="v2_maksud_tujuan" class="form-control" rows="4" placeholder="Tuliskan maksud pelaksanaan tugas dan poin-poin tujuan kegiatan..." <?= $formatVersi === 'v2' ? 'required' : ''; ?>><?= esc((string) ($input['v2_maksud_tujuan'] ?? '')); ?></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">III. Waktu dan Tempat</label>
+                            <textarea id="v2WaktuTempat" name="v2_waktu_tempat" class="form-control" rows="3" placeholder="Contoh:&#10;Hari/Tanggal : Kamis s.d. Jum'at, 19 s.d. 20 November 2026&#10;Waktu : 08.00 s.d. selesai&#10;Tempat : Harris Hotel & Convention Serpong"><?= esc((string) ($input['v2_waktu_tempat'] ?? '')); ?></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">IV. Peserta</label>
+                            <textarea id="v2Peserta" name="v2_peserta" class="form-control" rows="3" placeholder="Tuliskan daftar/perwakilan peserta kegiatan (1 baris per instansi/perwakilan)..."><?= esc((string) ($input['v2_peserta'] ?? '')); ?></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold">V. Uraian Kegiatan &amp; Hasil Kegiatan <span class="text-danger">*</span></label>
+                            <textarea id="v2UraianKegiatan" name="v2_uraian_kegiatan" class="form-control" rows="6" placeholder="Uraikan pelaksanaan dan hasil kegiatan secara jelas..." <?= $formatVersi === 'v2' ? 'required' : ''; ?>><?= esc((string) ($input['v2_uraian_kegiatan'] ?? '')); ?></textarea>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">VI. Kesimpulan &amp; Rencana Tindak Lanjut <span class="text-danger">*</span></label>
+                            <textarea id="v2Kesimpulan" name="v2_kesimpulan" class="form-control" rows="5" placeholder="Tuliskan kesimpulan kegiatan serta rencana tindak lanjut..." <?= $formatVersi === 'v2' ? 'required' : ''; ?>><?= esc((string) ($input['v2_kesimpulan'] ?? '')); ?></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ISI LAPORAN: FORMAT LAMA (v1) -->
+                <div class="card border shadow-none mb-3" id="v1ContentSection" style="<?= $formatVersi === 'v1' ? '' : 'display:none;'; ?>">
+                    <div class="card-body">
+                        <div class="trip-section-title mb-2">Isi Laporan (Format Lama)</div>
 
                         <div class="form-group">
                             <label>Tujuan Perjalanan Dinas</label>
-                            <textarea name="tujuan" class="form-control" rows="4" required><?= esc((string) ($input['tujuan'] ?? '')); ?></textarea>
+                            <textarea name="tujuan" class="form-control" rows="4" <?= $formatVersi === 'v1' ? 'required' : ''; ?>><?= esc((string) ($input['tujuan'] ?? '')); ?></textarea>
                         </div>
 
                         <div class="form-group">
                             <label>Sasaran Perjalanan Dinas</label>
-                            <textarea name="sasaran" class="form-control" rows="4" required><?= esc((string) ($input['sasaran'] ?? '')); ?></textarea>
+                            <textarea name="sasaran" class="form-control" rows="4" <?= $formatVersi === 'v1' ? 'required' : ''; ?>><?= esc((string) ($input['sasaran'] ?? '')); ?></textarea>
                         </div>
 
                         <div class="form-group mb-0">
                             <label>Laporan Hasil Perjalanan Dinas</label>
-                            <textarea id="laporanHasil" name="laporan_hasil" class="form-control summernote" rows="6" required><?= esc((string) ($input['laporan_hasil'] ?? '')); ?></textarea>
+                            <textarea id="laporanHasil" name="laporan_hasil" class="form-control summernote" rows="6" <?= $formatVersi === 'v1' ? 'required' : ''; ?>><?= esc((string) ($input['laporan_hasil'] ?? '')); ?></textarea>
                         </div>
                     </div>
                 </div>
@@ -1031,16 +1119,71 @@
             allowClear: true,
             width: '100%'
         });
+        $('#kotaTujuanSelect').select2({
+            placeholder: 'Pilih atau ketik Kota / Kabupaten / Provinsi tujuan...',
+            allowClear: true,
+            tags: true,
+            width: '100%'
+        });
     }
 })();
 </script>
 <script>
-// Initialize Summernote, Tab Umum enforcement, and form submit handling
+// Initialize Summernote, Format V1/V2 switching, Tab Umum enforcement, and form submit handling
 (function () {
     var form = document.getElementById('perjalananDinasForm');
     var isNotifying = false;
 
+    function getSelectedFormat() {
+        var checked = document.querySelector('input[name="format_versi"]:checked');
+        return (checked && checked.value === 'v1') ? 'v1' : 'v2';
+    }
+
+    function applyFormatMode() {
+        var mode = getSelectedFormat();
+        var isV2 = mode === 'v2';
+
+        var diketahuiGroup = document.getElementById('diketahuiOlehGroup');
+        var diketahuiSelect = document.querySelector('select[name="diketahui_oleh_id"]');
+        var v2MetaFields = document.getElementById('v2MetaFields');
+        var v2Section = document.getElementById('v2ContentSection');
+        var v1Section = document.getElementById('v1ContentSection');
+
+        if (diketahuiGroup) diketahuiGroup.style.display = isV2 ? 'none' : '';
+        if (diketahuiSelect) diketahuiSelect.required = !isV2;
+
+        if (v2MetaFields) v2MetaFields.style.display = isV2 ? '' : 'none';
+        if (v2Section) v2Section.style.display = isV2 ? '' : 'none';
+        if (v1Section) v1Section.style.display = isV2 ? 'none' : '';
+
+        var v2RequiredIds = ['v2DasarPelaksanaan', 'v2MaksudTujuan', 'v2UraianKegiatan', 'v2Kesimpulan'];
+        v2RequiredIds.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.required = isV2;
+        });
+
+        var v1Tujuan = document.querySelector('textarea[name="tujuan"]');
+        var v1Sasaran = document.querySelector('textarea[name="sasaran"]');
+        var v1Laporan = document.getElementById('laporanHasil');
+        if (v1Tujuan) v1Tujuan.required = !isV2;
+        if (v1Sasaran) v1Sasaran.required = !isV2;
+        if (v1Laporan) v1Laporan.required = !isV2;
+
+        document.querySelectorAll('.format-option-card').forEach(function (card) {
+            var radio = card.querySelector('input[name="format_versi"]');
+            if (radio && radio.checked) {
+                card.classList.add('border-primary', 'bg-light');
+            } else {
+                card.classList.remove('border-primary', 'bg-light');
+            }
+        });
+
+        updateTabStatusUI();
+    }
+
     function getFirstInvalidUmumField() {
+        var mode = getSelectedFormat();
+
         // 1. Nama Pelaksana
         var pelaksanaSelect = document.getElementById('pelaksanaSelect');
         var hiddenPelaksana = document.querySelectorAll('input[name="pelaksana_id[]"]');
@@ -1053,10 +1196,12 @@
             return { element: null, label: 'Nama Pelaksana' };
         }
 
-        // 2. Diketahui Oleh
-        var diketahuiSelect = document.querySelector('select[name="diketahui_oleh_id"]');
-        if (!diketahuiSelect || !diketahuiSelect.value) {
-            return { element: diketahuiSelect, label: 'Diketahui Oleh' };
+        // 2. Diketahui Oleh (hanya wajib di Format Lama v1)
+        if (mode === 'v1') {
+            var diketahuiSelect = document.querySelector('select[name="diketahui_oleh_id"]');
+            if (!diketahuiSelect || !diketahuiSelect.value) {
+                return { element: diketahuiSelect, label: 'Diketahui Oleh' };
+            }
         }
 
         // 3. Periode Mulai
@@ -1073,38 +1218,59 @@
 
         // 5. Kota / Kabupaten Tujuan
         var kotaTujuan = document.getElementById('kotaTujuanSelect');
-        if (!kotaTujuan || !kotaTujuan.value) {
+        var kotaVal = kotaTujuan ? (window.jQuery ? $(kotaTujuan).val() : kotaTujuan.value) : '';
+        if (!kotaTujuan || !kotaVal || !String(kotaVal).trim()) {
             return { element: kotaTujuan, label: 'Kota/Kab. Tujuan Perjalanan Dinas' };
         }
 
-        // 6. Tujuan Perjalanan Dinas
-        var tujuanInput = document.querySelector('textarea[name="tujuan"]');
-        if (!tujuanInput || !tujuanInput.value.trim()) {
-            return { element: tujuanInput, label: 'Tujuan Perjalanan Dinas' };
-        }
-
-        // 7. Sasaran Perjalanan Dinas
-        var sasaranInput = document.querySelector('textarea[name="sasaran"]');
-        if (!sasaranInput || !sasaranInput.value.trim()) {
-            return { element: sasaranInput, label: 'Sasaran Perjalanan Dinas' };
-        }
-
-        // 8. Laporan Hasil Perjalanan Dinas
-        var laporanHasil = document.getElementById('laporanHasil');
-        if (laporanHasil) {
-            var isSummernoteEmpty = false;
-            if (window.jQuery && typeof $.fn.summernote === 'function' && $(laporanHasil).data('summernote')) {
-                isSummernoteEmpty = $(laporanHasil).summernote('isEmpty');
-            } else {
-                isSummernoteEmpty = !laporanHasil.value.trim();
+        if (mode === 'v2') {
+            var v2Checks = [
+                { id: 'v2DasarPelaksanaan', label: 'I. Dasar Pelaksanaan' },
+                { id: 'v2MaksudTujuan', label: 'II. Maksud dan Tujuan' },
+                { id: 'v2UraianKegiatan', label: 'V. Uraian Kegiatan & Hasil Kegiatan' },
+                { id: 'v2Kesimpulan', label: 'VI. Kesimpulan & Rencana Tindak Lanjut' }
+            ];
+            for (var i = 0; i < v2Checks.length; i++) {
+                var el = document.getElementById(v2Checks[i].id);
+                if (!el || !el.value.trim()) {
+                    return { element: el, label: v2Checks[i].label };
+                }
             }
-            if (isSummernoteEmpty) {
-                return { element: laporanHasil, label: 'Laporan Hasil Perjalanan Dinas' };
+        } else {
+            // 6. Tujuan Perjalanan Dinas
+            var tujuanInput = document.querySelector('textarea[name="tujuan"]');
+            if (!tujuanInput || !tujuanInput.value.trim()) {
+                return { element: tujuanInput, label: 'Tujuan Perjalanan Dinas' };
+            }
+
+            // 7. Sasaran Perjalanan Dinas
+            var sasaranInput = document.querySelector('textarea[name="sasaran"]');
+            if (!sasaranInput || !sasaranInput.value.trim()) {
+                return { element: sasaranInput, label: 'Sasaran Perjalanan Dinas' };
+            }
+
+            // 8. Laporan Hasil Perjalanan Dinas
+            var laporanHasil = document.getElementById('laporanHasil');
+            if (laporanHasil) {
+                var isSummernoteEmpty = false;
+                if (window.jQuery && typeof $.fn.summernote === 'function' && $(laporanHasil).data('summernote')) {
+                    isSummernoteEmpty = $(laporanHasil).summernote('isEmpty');
+                } else {
+                    isSummernoteEmpty = !laporanHasil.value.trim();
+                }
+                if (isSummernoteEmpty) {
+                    return { element: laporanHasil, label: 'Laporan Hasil Perjalanan Dinas' };
+                }
             }
         }
 
         return null;
     }
+
+    document.querySelectorAll('.format-versi-radio').forEach(function (radio) {
+        radio.addEventListener('change', applyFormatMode);
+    });
+    applyFormatMode();
 
     function notifyCompleteUmumTabFirst(label) {
         if (isNotifying) return;

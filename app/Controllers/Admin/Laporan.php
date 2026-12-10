@@ -3391,14 +3391,19 @@ class Laporan extends BaseController
             return redirect()->to(site_url('admin/surat/perjalanan-dinas'))->with('error', 'Data laporan tidak ditemukan.');
         }
 
+        $formatVersi = strtolower(trim((string) ($row['format_versi'] ?? 'v1')));
+        $laporanV2 = $this->decodeJsonObject((string) ($row['laporan_v2_json'] ?? '{}'));
+
         $data = [
             'nomor_surat_tugas' => (string) ($row['nomor_surat_tugas'] ?? ''),
+            'format_versi' => $formatVersi === 'v2' ? 'v2' : 'v1',
             'periode_mulai' => (string) ($row['periode_mulai'] ?? ''),
             'periode_selesai' => (string) ($row['periode_selesai'] ?? ''),
             'kota_tujuan' => (string) ($row['kota_tujuan'] ?? ''),
             'tujuan' => (string) ($row['tujuan'] ?? ''),
             'sasaran' => (string) ($row['sasaran'] ?? ''),
             'laporan_hasil' => (string) ($row['laporan_hasil'] ?? ''),
+            'laporan_v2' => $laporanV2,
             'pelaksana' => $this->sortPelaksanaByStrukturOrganisasi($this->decodeJsonArray((string) ($row['pelaksana_json'] ?? '[]'))),
             'foto_dokumentasi' => $this->decodeJsonArray((string) ($row['foto_dokumentasi_json'] ?? '[]')),
             'creator_name' => (string) ($row['creator_name'] ?? ''),
@@ -3406,7 +3411,11 @@ class Laporan extends BaseController
             'diketahui_oleh' => $this->resolveDiketahuiOleh($row),
         ];
 
-        $html = view('admin/laporan/perjalanan_dinas_pdf', [
+        $pdfView = $data['format_versi'] === 'v2'
+            ? 'admin/laporan/perjalanan_dinas_pdf_v2'
+            : 'admin/laporan/perjalanan_dinas_pdf';
+
+        $html = view($pdfView, [
             'data' => $data,
         ]);
 
@@ -3453,8 +3462,11 @@ class Laporan extends BaseController
         $storedDiketahui = $this->decodeJsonObject((string) ($existing['diketahui_oleh_json'] ?? '{}'));
         $existingPhotos = $this->decodeJsonArray((string) ($existing['foto_dokumentasi_json'] ?? '[]'));
         $existingDocs = $this->decodeJsonArray((string) ($existing['dokumen_pendukung_json'] ?? '[]'));
+        $existingFormat = strtolower(trim((string) ($existing['format_versi'] ?? 'v1'))) === 'v2' ? 'v2' : 'v1';
+        $storedV2 = $this->decodeJsonObject((string) ($existing['laporan_v2_json'] ?? '{}'));
 
         $currentInput = [
+            'format_versi' => $existingFormat,
             'nomor_surat_tugas' => trim((string) ($existing['nomor_surat_tugas'] ?? '')),
             'periode_mulai' => trim((string) ($existing['periode_mulai'] ?? '')),
             'periode_selesai' => trim((string) ($existing['periode_selesai'] ?? '')),
@@ -3464,6 +3476,15 @@ class Laporan extends BaseController
             'laporan_hasil' => trim((string) ($existing['laporan_hasil'] ?? '')),
             'diketahui_oleh_id' => $this->resolvePegawaiIdByProfile($pegawaiRows, $storedDiketahui) ?? (int) ($defaultApprover['id'] ?? 0),
             'pelaksana_id' => $this->resolvePegawaiIdsByProfiles($pegawaiRows, $storedPelaksana),
+            'v2_dasar_pelaksanaan' => trim((string) ($storedV2['dasar_pelaksanaan'] ?? '')),
+            'v2_maksud_tujuan' => trim((string) ($storedV2['maksud_tujuan'] ?? '')),
+            'v2_waktu_tempat' => trim((string) ($storedV2['waktu_tempat'] ?? '')),
+            'v2_peserta' => trim((string) ($storedV2['peserta'] ?? '')),
+            'v2_uraian_kegiatan' => trim((string) ($storedV2['uraian_kegiatan'] ?? '')),
+            'v2_kesimpulan' => trim((string) ($storedV2['kesimpulan'] ?? '')),
+            'v2_keterangan_tabel' => trim((string) ($storedV2['keterangan_tabel'] ?? 'Dokumentasi terlampir')),
+            'v2_kota_laporan' => trim((string) ($storedV2['kota_laporan'] ?? 'Pekanbaru')),
+            'v2_tanggal_laporan' => trim((string) ($storedV2['tanggal_laporan'] ?? ($existing['periode_selesai'] ?? date('Y-m-d')))),
         ];
 
         if (strtolower((string) $this->request->getMethod()) !== 'post') {
@@ -3496,8 +3517,12 @@ class Laporan extends BaseController
                 ->with('error', 'Upload gagal: ukuran data melebihi batas server (post_max_size). Kurangi jumlah atau ukuran foto dan coba lagi.');
         }
 
+        $postedFormat = strtolower(trim((string) $this->request->getPost('format_versi')));
+        $formatVersi = $postedFormat === 'v2' ? 'v2' : 'v1';
+
         $currentInput = [
             'foto_dokumentasi' => [],
+            'format_versi' => $formatVersi,
             'nomor_surat_tugas' => trim((string) $this->request->getPost('nomor_surat_tugas')),
             'periode_mulai' => trim((string) $this->request->getPost('periode_mulai')),
             'periode_selesai' => trim((string) $this->request->getPost('periode_selesai')),
@@ -3507,12 +3532,47 @@ class Laporan extends BaseController
             'laporan_hasil' => trim((string) $this->request->getPost('laporan_hasil')),
             'diketahui_oleh_id' => (int) $this->request->getPost('diketahui_oleh_id'),
             'pelaksana_id' => array_values(array_filter(array_map('intval', (array) $this->request->getPost('pelaksana_id')), static fn (int $itemId): bool => $itemId > 0)),
+            'v2_dasar_pelaksanaan' => trim((string) $this->request->getPost('v2_dasar_pelaksanaan')),
+            'v2_maksud_tujuan' => trim((string) $this->request->getPost('v2_maksud_tujuan')),
+            'v2_waktu_tempat' => trim((string) $this->request->getPost('v2_waktu_tempat')),
+            'v2_peserta' => trim((string) $this->request->getPost('v2_peserta')),
+            'v2_uraian_kegiatan' => trim((string) $this->request->getPost('v2_uraian_kegiatan')),
+            'v2_kesimpulan' => trim((string) $this->request->getPost('v2_kesimpulan')),
+            'v2_keterangan_tabel' => trim((string) $this->request->getPost('v2_keterangan_tabel')),
+            'v2_kota_laporan' => trim((string) $this->request->getPost('v2_kota_laporan')),
+            'v2_tanggal_laporan' => trim((string) $this->request->getPost('v2_tanggal_laporan')),
         ];
 
         $errors = [];
-        foreach (['periode_mulai', 'periode_selesai', 'kota_tujuan', 'tujuan', 'sasaran', 'laporan_hasil'] as $requiredField) {
-            if ($currentInput[$requiredField] === '') {
-                $errors[] = ucfirst(str_replace('_', ' ', $requiredField)) . ' wajib diisi.';
+        if ($formatVersi === 'v2') {
+            $requiredMap = [
+                'periode_mulai' => 'Periode Mulai',
+                'periode_selesai' => 'Periode Selesai',
+                'kota_tujuan' => 'Kota Tujuan Perjalanan Dinas',
+                'v2_dasar_pelaksanaan' => 'I. Dasar Pelaksanaan',
+                'v2_maksud_tujuan' => 'II. Maksud dan Tujuan',
+                'v2_uraian_kegiatan' => 'V. Uraian Kegiatan',
+                'v2_kesimpulan' => 'VI. Kesimpulan',
+            ];
+            foreach ($requiredMap as $fieldKey => $fieldLabel) {
+                if ($currentInput[$fieldKey] === '') {
+                    $errors[] = $fieldLabel . ' wajib diisi.';
+                }
+            }
+            if ($currentInput['tujuan'] === '') {
+                $currentInput['tujuan'] = $currentInput['v2_maksud_tujuan'];
+            }
+            if ($currentInput['sasaran'] === '') {
+                $currentInput['sasaran'] = '-';
+            }
+            if ($currentInput['laporan_hasil'] === '') {
+                $currentInput['laporan_hasil'] = $currentInput['v2_uraian_kegiatan'];
+            }
+        } else {
+            foreach (['periode_mulai', 'periode_selesai', 'kota_tujuan', 'tujuan', 'sasaran', 'laporan_hasil'] as $requiredField) {
+                if ($currentInput[$requiredField] === '') {
+                    $errors[] = ucfirst(str_replace('_', ' ', $requiredField)) . ' wajib diisi.';
+                }
             }
         }
 
@@ -3527,12 +3587,16 @@ class Laporan extends BaseController
             $errors[] = 'Minimal 1 pelaksana wajib dipilih.';
         }
 
-        if (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
-            $currentInput['diketahui_oleh_id'] = (int) ($defaultApprover['id'] ?? 0);
-        }
+        if ($formatVersi === 'v1') {
+            if (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
+                $currentInput['diketahui_oleh_id'] = (int) ($defaultApprover['id'] ?? 0);
+            }
 
-        if ($currentInput['diketahui_oleh_id'] <= 0) {
-            $errors[] = 'Data diketahui oleh wajib dipilih.';
+            if ($currentInput['diketahui_oleh_id'] <= 0) {
+                $errors[] = 'Data diketahui oleh wajib dipilih.';
+            }
+        } elseif (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
+            $currentInput['diketahui_oleh_id'] = 0;
         }
 
         $existingPhotos = $this->decodeJsonArray((string) ($existing['foto_dokumentasi_json'] ?? '[]'));
@@ -3638,6 +3702,18 @@ class Laporan extends BaseController
             ]);
         }
 
+        $v2Payload = [
+            'dasar_pelaksanaan' => $currentInput['v2_dasar_pelaksanaan'],
+            'maksud_tujuan' => $currentInput['v2_maksud_tujuan'],
+            'waktu_tempat' => $currentInput['v2_waktu_tempat'],
+            'peserta' => $currentInput['v2_peserta'],
+            'uraian_kegiatan' => $currentInput['v2_uraian_kegiatan'],
+            'kesimpulan' => $currentInput['v2_kesimpulan'],
+            'keterangan_tabel' => $currentInput['v2_keterangan_tabel'] !== '' ? $currentInput['v2_keterangan_tabel'] : 'Dokumentasi terlampir',
+            'kota_laporan' => $currentInput['v2_kota_laporan'] !== '' ? $currentInput['v2_kota_laporan'] : 'Pekanbaru',
+            'tanggal_laporan' => $currentInput['v2_tanggal_laporan'],
+        ];
+
         $payload = [
             'nomor_surat_tugas' => $currentInput['nomor_surat_tugas'],
             'periode_mulai' => $currentInput['periode_mulai'] !== '' ? $currentInput['periode_mulai'] : null,
@@ -3651,10 +3727,18 @@ class Laporan extends BaseController
             'dokumen_pendukung_json' => json_encode($docs, JSON_UNESCAPED_UNICODE),
             'creator_name' => trim((string) ($existing['creator_name'] ?? session()->get('fullName') ?: session()->get('username') ?: session()->get('name') ?: 'system')),
             'creator_pegawai_json' => json_encode($creatorPegawai, JSON_UNESCAPED_UNICODE),
-            'diketahui_oleh_json' => json_encode($this->findPegawaiById($pegawaiRows, $currentInput['diketahui_oleh_id']) ?? [], JSON_UNESCAPED_UNICODE),
+            'diketahui_oleh_json' => json_encode($currentInput['diketahui_oleh_id'] > 0 ? ($this->findPegawaiById($pegawaiRows, $currentInput['diketahui_oleh_id']) ?? []) : [], JSON_UNESCAPED_UNICODE),
             'is_final' => strtolower(trim((string) $this->request->getPost('save_mode'))) === 'draft' ? 0 : 1,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
+
+        $dbConn = db_connect();
+        if ($dbConn->fieldExists('format_versi', 'laporan_perjalanan_dinas')) {
+            $payload['format_versi'] = $formatVersi;
+        }
+        if ($dbConn->fieldExists('laporan_v2_json', 'laporan_perjalanan_dinas')) {
+            $payload['laporan_v2_json'] = $formatVersi === 'v2' ? json_encode($v2Payload, JSON_UNESCAPED_UNICODE) : null;
+        }
 
         $ok = $model->update($id, $payload);
         $isModal = ($this->request->getGet('modal') == 1 || $this->request->getPost('is_modal') == 1);
@@ -3688,6 +3772,8 @@ class Laporan extends BaseController
             $this->writeSmokeLog('perjalananDinasBuat.GET', [
                 'draft' => $draftData,
             ]);
+            $draftV2 = is_array($draftData['laporan_v2'] ?? null) ? $draftData['laporan_v2'] : [];
+            $draftFormat = strtolower(trim((string) ($draftData['format_versi'] ?? 'v2')));
             return view('admin/laporan/perjalanan_dinas_buat', [
                 'title' => 'Buat Laporan Perjalanan Dinas',
                 'pegawai_options' => $pegawaiRows,
@@ -3698,6 +3784,7 @@ class Laporan extends BaseController
                 'creator_pegawai' => $draftData['creator_pegawai'] ?? $creatorPegawai,
                 'is_modal' => $this->request->getGet('modal') == 1,
                 'current_input' => [
+                    'format_versi' => $draftFormat === 'v1' ? 'v1' : 'v2',
                     'nomor_surat_tugas' => (string) ($draftData['nomor_surat_tugas'] ?? ''),
                     'periode_mulai' => (string) ($draftData['periode_mulai'] ?? ''),
                     'periode_selesai' => (string) ($draftData['periode_selesai'] ?? ''),
@@ -3707,6 +3794,15 @@ class Laporan extends BaseController
                     'laporan_hasil' => (string) ($draftData['laporan_hasil'] ?? ''),
                     'diketahui_oleh_id' => (int) ($draftData['diketahui_oleh']['id'] ?? 0),
                     'pelaksana_id' => array_values(array_filter(array_map(static fn ($item): int => (int) ($item['id'] ?? 0), (array) ($draftData['pelaksana'] ?? [])), static fn (int $itemId): bool => $itemId > 0)),
+                    'v2_dasar_pelaksanaan' => (string) ($draftV2['dasar_pelaksanaan'] ?? ''),
+                    'v2_maksud_tujuan' => (string) ($draftV2['maksud_tujuan'] ?? ''),
+                    'v2_waktu_tempat' => (string) ($draftV2['waktu_tempat'] ?? ''),
+                    'v2_peserta' => (string) ($draftV2['peserta'] ?? ''),
+                    'v2_uraian_kegiatan' => (string) ($draftV2['uraian_kegiatan'] ?? ''),
+                    'v2_kesimpulan' => (string) ($draftV2['kesimpulan'] ?? ''),
+                    'v2_keterangan_tabel' => (string) ($draftV2['keterangan_tabel'] ?? 'Dokumentasi terlampir'),
+                    'v2_kota_laporan' => (string) ($draftV2['kota_laporan'] ?? 'Pekanbaru'),
+                    'v2_tanggal_laporan' => (string) ($draftV2['tanggal_laporan'] ?? date('Y-m-d')),
                 ],
                 'form_error' => null,
                 'existing_foto_dokumentasi' => $draftData['foto_dokumentasi'] ?? [],
@@ -3719,7 +3815,11 @@ class Laporan extends BaseController
                 ->with('error', 'Upload gagal: ukuran data melebihi batas server (post_max_size). Kurangi jumlah atau ukuran foto dan coba lagi.');
         }
 
+        $postedFormat = strtolower(trim((string) $this->request->getPost('format_versi')));
+        $formatVersi = $postedFormat === 'v1' ? 'v1' : 'v2';
+
         $currentInput = [
+            'format_versi' => $formatVersi,
             'nomor_surat_tugas' => trim((string) $this->request->getPost('nomor_surat_tugas')),
             'periode_mulai' => trim((string) $this->request->getPost('periode_mulai')),
             'periode_selesai' => trim((string) $this->request->getPost('periode_selesai')),
@@ -3729,12 +3829,47 @@ class Laporan extends BaseController
             'laporan_hasil' => trim((string) $this->request->getPost('laporan_hasil')),
             'diketahui_oleh_id' => (int) $this->request->getPost('diketahui_oleh_id'),
             'pelaksana_id' => array_values(array_filter(array_map('intval', (array) $this->request->getPost('pelaksana_id')), static fn (int $id): bool => $id > 0)),
+            'v2_dasar_pelaksanaan' => trim((string) $this->request->getPost('v2_dasar_pelaksanaan')),
+            'v2_maksud_tujuan' => trim((string) $this->request->getPost('v2_maksud_tujuan')),
+            'v2_waktu_tempat' => trim((string) $this->request->getPost('v2_waktu_tempat')),
+            'v2_peserta' => trim((string) $this->request->getPost('v2_peserta')),
+            'v2_uraian_kegiatan' => trim((string) $this->request->getPost('v2_uraian_kegiatan')),
+            'v2_kesimpulan' => trim((string) $this->request->getPost('v2_kesimpulan')),
+            'v2_keterangan_tabel' => trim((string) $this->request->getPost('v2_keterangan_tabel')),
+            'v2_kota_laporan' => trim((string) $this->request->getPost('v2_kota_laporan')),
+            'v2_tanggal_laporan' => trim((string) $this->request->getPost('v2_tanggal_laporan')),
         ];
 
         $errors = [];
-        foreach (['periode_mulai', 'periode_selesai', 'kota_tujuan', 'tujuan', 'sasaran', 'laporan_hasil'] as $requiredField) {
-            if ($currentInput[$requiredField] === '') {
-                $errors[] = ucfirst(str_replace('_', ' ', $requiredField)) . ' wajib diisi.';
+        if ($formatVersi === 'v2') {
+            $requiredMap = [
+                'periode_mulai' => 'Periode Mulai',
+                'periode_selesai' => 'Periode Selesai',
+                'kota_tujuan' => 'Kota Tujuan Perjalanan Dinas',
+                'v2_dasar_pelaksanaan' => 'I. Dasar Pelaksanaan',
+                'v2_maksud_tujuan' => 'II. Maksud dan Tujuan',
+                'v2_uraian_kegiatan' => 'V. Uraian Kegiatan',
+                'v2_kesimpulan' => 'VI. Kesimpulan',
+            ];
+            foreach ($requiredMap as $fieldKey => $fieldLabel) {
+                if ($currentInput[$fieldKey] === '') {
+                    $errors[] = $fieldLabel . ' wajib diisi.';
+                }
+            }
+            if ($currentInput['tujuan'] === '') {
+                $currentInput['tujuan'] = $currentInput['v2_maksud_tujuan'];
+            }
+            if ($currentInput['sasaran'] === '') {
+                $currentInput['sasaran'] = '-';
+            }
+            if ($currentInput['laporan_hasil'] === '') {
+                $currentInput['laporan_hasil'] = $currentInput['v2_uraian_kegiatan'];
+            }
+        } else {
+            foreach (['periode_mulai', 'periode_selesai', 'kota_tujuan', 'tujuan', 'sasaran', 'laporan_hasil'] as $requiredField) {
+                if ($currentInput[$requiredField] === '') {
+                    $errors[] = ucfirst(str_replace('_', ' ', $requiredField)) . ' wajib diisi.';
+                }
             }
         }
 
@@ -3753,12 +3888,16 @@ class Laporan extends BaseController
             $errors[] = 'Pelaksana yang dipilih tidak valid.';
         }
 
-        if (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
-            $currentInput['diketahui_oleh_id'] = (int) ($defaultApprover['id'] ?? 0);
-        }
+        if ($formatVersi === 'v1') {
+            if (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
+                $currentInput['diketahui_oleh_id'] = (int) ($defaultApprover['id'] ?? 0);
+            }
 
-        if ($currentInput['diketahui_oleh_id'] <= 0) {
-            $errors[] = 'Data diketahui oleh wajib dipilih.';
+            if ($currentInput['diketahui_oleh_id'] <= 0) {
+                $errors[] = 'Data diketahui oleh wajib dipilih.';
+            }
+        } elseif (! in_array($currentInput['diketahui_oleh_id'], $allowedPegawaiIds, true)) {
+            $currentInput['diketahui_oleh_id'] = 0;
         }
 
         // Draft foto (dari sesi sebelumnya) — filter yang dihapus user
@@ -3859,7 +3998,20 @@ class Laporan extends BaseController
             ]);
         }
 
+        $v2Payload = [
+            'dasar_pelaksanaan' => $currentInput['v2_dasar_pelaksanaan'],
+            'maksud_tujuan' => $currentInput['v2_maksud_tujuan'],
+            'waktu_tempat' => $currentInput['v2_waktu_tempat'],
+            'peserta' => $currentInput['v2_peserta'],
+            'uraian_kegiatan' => $currentInput['v2_uraian_kegiatan'],
+            'kesimpulan' => $currentInput['v2_kesimpulan'],
+            'keterangan_tabel' => $currentInput['v2_keterangan_tabel'] !== '' ? $currentInput['v2_keterangan_tabel'] : 'Dokumentasi terlampir',
+            'kota_laporan' => $currentInput['v2_kota_laporan'] !== '' ? $currentInput['v2_kota_laporan'] : 'Pekanbaru',
+            'tanggal_laporan' => $currentInput['v2_tanggal_laporan'],
+        ];
+
         $data = [
+            'format_versi' => $formatVersi,
             'nomor_surat_tugas' => $currentInput['nomor_surat_tugas'],
             'periode_mulai' => $currentInput['periode_mulai'],
             'periode_selesai' => $currentInput['periode_selesai'],
@@ -3867,16 +4019,19 @@ class Laporan extends BaseController
             'tujuan' => $currentInput['tujuan'],
             'sasaran' => $currentInput['sasaran'],
             'laporan_hasil' => $currentInput['laporan_hasil'],
+            'laporan_v2' => $v2Payload,
             'pelaksana' => $this->buildPegawaiRowsByIds($pegawaiRows, $currentInput['pelaksana_id']),
             'foto_dokumentasi' => array_values(array_merge($draftPhotos, $photos)),
             'dokumen_pendukung' => array_values(array_merge($draftFiles, $newDocs)),
             'creator_name' => trim((string) (session()->get('fullName') ?: session()->get('username') ?: session()->get('name') ?: 'system')),
             'creator_pegawai' => $creatorPegawai,
-            'diketahui_oleh' => $this->findPegawaiById($pegawaiRows, $currentInput['diketahui_oleh_id']) ?? [
-                'nama' => (string) ($defaultApprover['label'] ?? '-'),
-                'nip' => '',
-                'jabatan' => '',
-            ],
+            'diketahui_oleh' => $currentInput['diketahui_oleh_id'] > 0
+                ? ($this->findPegawaiById($pegawaiRows, $currentInput['diketahui_oleh_id']) ?? [])
+                : ($formatVersi === 'v1' ? [
+                    'nama' => (string) ($defaultApprover['label'] ?? '-'),
+                    'nip' => '',
+                    'jabatan' => '',
+                ] : []),
         ];
 
         $saveMode = strtolower(trim((string) $this->request->getPost('save_mode')));
@@ -3888,7 +4043,8 @@ class Laporan extends BaseController
 
         if ($saveMode === 'final') {
             // Persist final submission to DB
-            if (! db_connect()->tableExists('laporan_perjalanan_dinas')) {
+            $dbConn = db_connect();
+            if (! $dbConn->tableExists('laporan_perjalanan_dinas')) {
                 return redirect()->to(site_url('admin/surat/perjalanan-dinas/buat'))->with('error', 'Tabel penyimpanan laporan belum tersedia.');
             }
 
@@ -3911,6 +4067,13 @@ class Laporan extends BaseController
                 'is_final' => 1,
                 'created_at' => date('Y-m-d H:i:s'),
             ];
+
+            if ($dbConn->fieldExists('format_versi', 'laporan_perjalanan_dinas')) {
+                $row['format_versi'] = $formatVersi;
+            }
+            if ($dbConn->fieldExists('laporan_v2_json', 'laporan_perjalanan_dinas')) {
+                $row['laporan_v2_json'] = $formatVersi === 'v2' ? json_encode($v2Payload, JSON_UNESCAPED_UNICODE) : null;
+            }
 
             $insertId = $model->insert($row);
             if ($insertId === false) {
