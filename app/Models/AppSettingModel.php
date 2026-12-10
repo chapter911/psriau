@@ -24,6 +24,8 @@ class AppSettingModel extends Model
         'preloader_duration_ms',
         'maintenance_mode',
         'last_kode_nomor_sppd',
+        'gemini_api_key',
+        'gemini_model',
         'updated_at',
         'updated_by',
     ];

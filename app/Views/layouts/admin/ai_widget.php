@@ -1,0 +1,553 @@
+<?php
+    $widgetUserId = (int) (session()->get('userId') ?? 0);
+    $widgetUserName = trim((string) (session()->get('fullName') ?? 'Rekan'));
+    $widgetFirstName = explode(' ', $widgetUserName)[0] ?: 'Rekan';
+    $widgetRole = strtolower(trim((string) session()->get('role')));
+    $widgetIsSuperAdmin = in_array($widgetRole, ['super administrator', 'super_administrator', 'super-admin', 'superadmin'], true);
+    $currentUriPath = trim(uri_string(), '/');
+    $isOnAiChatPage = ($currentUriPath === 'admin/ai/chat');
+?>
+<?php if ($widgetUserId > 0 && ! $isOnAiChatPage): ?>
+<style>
+    .satker-ai-fab-wrap {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 1045;
+        font-family: inherit;
+    }
+
+    .satker-ai-fab {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        background: linear-gradient(135deg, var(--app-primary, #0A66C2) 0%, #1d4ed8 100%);
+        color: #ffffff;
+        box-shadow: 0 8px 24px rgba(10, 102, 194, 0.38);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        padding: 0;
+    }
+
+    .satker-ai-fab:hover {
+        transform: translateY(-3px) scale(1.04);
+        box-shadow: 0 12px 28px rgba(10, 102, 194, 0.48);
+    }
+
+    .satker-ai-fab .ai-online-dot {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2px solid #ffffff;
+    }
+
+    .satker-ai-intro {
+        position: fixed;
+        right: 22px;
+        bottom: 92px;
+        width: min(310px, calc(100vw - 36px));
+        background: #ffffff;
+        border: 1px solid #dbeafe;
+        border-radius: 14px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+        padding: 14px 16px;
+        z-index: 1046;
+        display: none;
+        animation: satkerAiPopIn 0.28s ease;
+    }
+
+    .satker-ai-intro::after {
+        content: '';
+        position: absolute;
+        right: 22px;
+        bottom: -8px;
+        width: 14px;
+        height: 14px;
+        background: #ffffff;
+        border-right: 1px solid #dbeafe;
+        border-bottom: 1px solid #dbeafe;
+        transform: rotate(45deg);
+    }
+
+    .satker-ai-panel {
+        position: fixed;
+        right: 22px;
+        bottom: 90px;
+        width: min(390px, calc(100vw - 28px));
+        height: min(560px, calc(100vh - 120px));
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22);
+        z-index: 1047;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        animation: satkerAiPopIn 0.22s ease;
+    }
+
+    .satker-ai-panel.open {
+        display: flex;
+    }
+
+    .satker-ai-panel-header {
+        background: linear-gradient(135deg, var(--app-primary, #0A66C2) 0%, #1e40af 100%);
+        color: #ffffff;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .satker-ai-panel-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 14px;
+        background: #f8fafc;
+    }
+
+    .satker-ai-bubble-row {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 10px;
+    }
+
+    .satker-ai-bubble-row.user {
+        align-items: flex-end;
+    }
+
+    .satker-ai-bubble-row.assistant {
+        align-items: flex-start;
+    }
+
+    .satker-ai-bubble {
+        max-width: 86%;
+        padding: 9px 12px;
+        border-radius: 13px;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .satker-ai-bubble-row.user .satker-ai-bubble {
+        background: var(--app-primary, #0A66C2);
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+
+    .satker-ai-bubble-row.assistant .satker-ai-bubble {
+        background: #ffffff;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 4px;
+    }
+
+    .satker-ai-time {
+        font-size: 0.68rem;
+        color: #94a3b8;
+        margin-top: 3px;
+        padding: 0 4px;
+    }
+
+    .satker-ai-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+        max-width: 92%;
+    }
+
+    .satker-ai-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #1d4ed8;
+        text-decoration: none !important;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .satker-ai-action-btn:hover {
+        background: #1d4ed8;
+        color: #ffffff;
+        border-color: #1d4ed8;
+    }
+
+    .satker-ai-panel-footer {
+        padding: 10px 12px;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .satker-ai-typing {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 2px;
+    }
+
+    .satker-ai-typing span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #64748b;
+        animation: satkerAiBlink 1.2s infinite ease-in-out;
+    }
+
+    .satker-ai-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .satker-ai-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes satkerAiPopIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes satkerAiBlink {
+        0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+        40% { opacity: 1; transform: scale(1.1); }
+    }
+</style>
+
+<!-- One-time Intro Bubble (muncul 1x saja per user) -->
+<div class="satker-ai-intro" id="satkerAiIntroBubble" role="dialog" aria-label="Perkenalan Asisten AI">
+    <div class="d-flex align-items-start justify-content-between mb-1">
+        <div class="font-weight-bold text-primary small">
+            <i class="fas fa-robot mr-1"></i> Fitur Baru: Asisten AI Satker
+        </div>
+        <button type="button" class="close" id="satkerAiIntroClose" aria-label="Tutup" style="font-size: 1.1rem; line-height: 1;">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    <p class="small text-dark mb-2" style="line-height: 1.45;">
+        Halo <strong><?= esc($widgetFirstName); ?></strong>! Sekarang Anda bisa tanya-tanya data Satker, panduan buat <em>Surat Lupa Absen</em>, <em>Surat Cuti</em>, <em>Perjadin</em>, atau buat draf otomatis langsung dari ikon ini.
+    </p>
+    <div class="d-flex justify-content-end" style="gap: 6px;">
+        <button type="button" class="btn btn-xs btn-light border" id="satkerAiIntroLater">Mengerti</button>
+        <button type="button" class="btn btn-xs btn-primary" id="satkerAiIntroTry">
+            <i class="fas fa-comments mr-1"></i> Coba Sekarang
+        </button>
+    </div>
+</div>
+
+<!-- Popup Chat Interaktif -->
+<div class="satker-ai-panel" id="satkerAiPanel" aria-hidden="true">
+    <input type="hidden" id="satker_ai_widget_csrf" name="<?= csrf_token(); ?>" value="<?= csrf_hash(); ?>">
+    <div class="satker-ai-panel-header">
+        <div class="d-flex align-items-center" style="gap: 9px;">
+            <div style="width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="4" y="6" width="16" height="12" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+                    <circle cx="9.5" cy="11.5" r="1.5" fill="#0A66C2"/>
+                    <circle cx="14.5" cy="11.5" r="1.5" fill="#0A66C2"/>
+                    <path d="M9.5 15C10.5 15.8 13.5 15.8 14.5 15" stroke="#0A66C2" stroke-width="1.4" stroke-linecap="round"/>
+                    <line x1="12" y1="2.5" x2="12" y2="6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="12" cy="2.2" r="1.2" fill="#FDE047"/>
+                </svg>
+            </div>
+            <div style="line-height: 1.2;">
+                <div class="font-weight-bold" style="font-size: 0.9rem;">Asisten AI SATKER</div>
+                <div style="font-size: 0.7rem; opacity: 0.88;">Tanya data &amp; layanan • Percakapan tercatat</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center" style="gap: 4px;">
+            <a href="<?= site_url('/admin/ai/chat'); ?>" class="btn btn-xs text-white" title="Buka halaman penuh & riwayat" style="opacity: 0.9;">
+                <i class="fas fa-up-right-from-square"></i>
+            </a>
+            <button type="button" class="btn btn-xs text-white" id="satkerAiWidgetReset" title="Mulai percakapan baru" style="opacity: 0.9;">
+                <i class="fas fa-rotate-right"></i>
+            </button>
+            <button type="button" class="btn btn-xs text-white" id="satkerAiPanelClose" title="Tutup" style="opacity: 0.9;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="satker-ai-panel-body" id="satkerAiWidgetMessages">
+        <div class="satker-ai-bubble-row assistant" id="satkerAiWelcomeBlock">
+            <div class="satker-ai-bubble">Halo <strong><?= esc($widgetFirstName); ?></strong>! Ada yang bisa saya bantu hari ini? Pilih layanan cepat di bawah atau ketik pertanyaan Anda:</div>
+            <div class="satker-ai-actions">
+                <a href="<?= site_url('/admin/surat/lupa-absen'); ?>" class="satker-ai-action-btn">
+                    <i class="fas fa-user-clock"></i> Buat Surat Lupa Absen
+                </a>
+                <a href="<?= site_url('/admin/surat/cuti'); ?>" class="satker-ai-action-btn">
+                    <i class="fas fa-calendar-minus"></i> Buat Surat Cuti
+                </a>
+                <a href="<?= site_url('/admin/surat/perjalanan-dinas/disposisi'); ?>" class="satker-ai-action-btn">
+                    <i class="fas fa-plane-departure"></i> Perjalanan Dinas
+                </a>
+                <a href="<?= site_url('/admin/ai/draf'); ?>" class="satker-ai-action-btn">
+                    <i class="fas fa-pen-nib"></i> Draf &amp; Ringkasan
+                </a>
+                <?php if ($widgetIsSuperAdmin): ?>
+                <a href="<?= site_url('/admin/ai/dokumen'); ?>" class="satker-ai-action-btn">
+                    <i class="fas fa-file-shield"></i> Analisis Dokumen
+                </a>
+                <?php endif; ?>
+                <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Bagaimana cara membuat surat lupa absen dan apa saja yang perlu diisi?">
+                    <i class="fas fa-circle-question"></i> Panduan Lupa Absen
+                </button>
+                <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Ringkas kondisi data Satker PPS Riau saat ini (sekolah, pegawai, paket, BMN).">
+                    <i class="fas fa-chart-pie"></i> Ringkas Data Satker
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="satker-ai-panel-footer">
+        <form id="satkerAiWidgetForm" class="d-flex align-items-end" style="gap: 6px;" data-skip-confirm="1">
+            <textarea id="satkerAiWidgetInput" class="form-control form-control-sm" rows="1" placeholder="Tanya apa saja... (Enter kirim)" style="resize: none; max-height: 84px;"></textarea>
+            <button type="submit" class="btn btn-sm btn-primary px-3" id="satkerAiWidgetSend" title="Kirim">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Floating Avatar Button -->
+<div class="satker-ai-fab-wrap">
+    <button type="button" class="satker-ai-fab" id="satkerAiFabBtn" title="Asisten AI SATKER PS-RIAU" aria-label="Buka Asisten AI">
+        <span class="ai-online-dot"></span>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="6" width="16" height="12" rx="4" fill="#FFFFFF"/>
+            <circle cx="9.5" cy="11.5" r="1.6" fill="#0A66C2"/>
+            <circle cx="14.5" cy="11.5" r="1.6" fill="#0A66C2"/>
+            <path d="M9.2 15C10.4 16 13.6 16 14.8 15" stroke="#0A66C2" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="12" y1="2.5" x2="12" y2="6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="12" cy="2.2" r="1.4" fill="#FDE047"/>
+            <rect x="1.8" y="10" width="2" height="4" rx="1" fill="#DBEAFE"/>
+            <rect x="20.2" y="10" width="2" height="4" rx="1" fill="#DBEAFE"/>
+        </svg>
+    </button>
+</div>
+
+<script>
+(function () {
+    const userId = <?= (int) $widgetUserId; ?>;
+    const introKey = 'satker_ai_intro_seen_u' + userId;
+
+    const fabBtn = document.getElementById('satkerAiFabBtn');
+    const panel = document.getElementById('satkerAiPanel');
+    const panelClose = document.getElementById('satkerAiPanelClose');
+    const introBubble = document.getElementById('satkerAiIntroBubble');
+    const introClose = document.getElementById('satkerAiIntroClose');
+    const introLater = document.getElementById('satkerAiIntroLater');
+    const introTry = document.getElementById('satkerAiIntroTry');
+
+    const messagesEl = document.getElementById('satkerAiWidgetMessages');
+    const formEl = document.getElementById('satkerAiWidgetForm');
+    const inputEl = document.getElementById('satkerAiWidgetInput');
+    const sendBtn = document.getElementById('satkerAiWidgetSend');
+    const resetBtn = document.getElementById('satkerAiWidgetReset');
+    const csrfEl = document.getElementById('satker_ai_widget_csrf');
+
+    let historyLoaded = false;
+
+    function markIntroSeen() {
+        try { localStorage.setItem(introKey, '1'); } catch (e) {}
+        if (introBubble) introBubble.style.display = 'none';
+    }
+
+    // Tampilkan info pengenalan 1 KALI saja per user
+    try {
+        if (!localStorage.getItem(introKey) && introBubble) {
+            setTimeout(function () {
+                if (!panel.classList.contains('open')) {
+                    introBubble.style.display = 'block';
+                }
+            }, 1400);
+        }
+    } catch (e) {}
+
+    function scrollBottom() {
+        if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendBubble(role, text, timeStr, actions) {
+        const row = document.createElement('div');
+        row.className = 'satker-ai-bubble-row ' + role;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'satker-ai-bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+
+        if (Array.isArray(actions) && actions.length > 0) {
+            const actWrap = document.createElement('div');
+            actWrap.className = 'satker-ai-actions';
+            actions.forEach(function (act) {
+                const a = document.createElement('a');
+                a.className = 'satker-ai-action-btn';
+                a.href = act.url || '#';
+                a.innerHTML = '<i class="' + (act.icon || 'fas fa-arrow-right') + '"></i> ' + (act.label || 'Buka');
+                actWrap.appendChild(a);
+            });
+            row.appendChild(actWrap);
+        }
+
+        if (timeStr) {
+            const meta = document.createElement('div');
+            meta.className = 'satker-ai-time';
+            meta.textContent = timeStr;
+            row.appendChild(meta);
+        }
+
+        messagesEl.appendChild(row);
+        scrollBottom();
+        return row;
+    }
+
+    function appendTyping() {
+        const row = document.createElement('div');
+        row.className = 'satker-ai-bubble-row assistant';
+        row.innerHTML = '<div class="satker-ai-bubble"><div class="satker-ai-typing"><span></span><span></span><span></span></div></div>';
+        messagesEl.appendChild(row);
+        scrollBottom();
+        return row;
+    }
+
+    async function loadHistoryOnce() {
+        if (historyLoaded) return;
+        historyLoaded = true;
+        try {
+            const res = await fetch('<?= site_url('/admin/ai/chat/history'); ?>', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await res.json();
+            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            if (res.ok && data.status === 'ok' && Array.isArray(data.messages) && data.messages.length > 0) {
+                data.messages.forEach(function (m) {
+                    appendBubble(m.role === 'user' ? 'user' : 'assistant', m.text || '', m.time || '');
+                });
+            }
+        } catch (e) {}
+    }
+
+    function openPanel() {
+        markIntroSeen();
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+        loadHistoryOnce();
+        setTimeout(function () { if (inputEl) inputEl.focus(); }, 120);
+    }
+
+    function closePanel() {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+    }
+
+    if (fabBtn) {
+        fabBtn.addEventListener('click', function () {
+            if (panel.classList.contains('open')) {
+                closePanel();
+            } else {
+                openPanel();
+            }
+        });
+    }
+
+    if (panelClose) panelClose.addEventListener('click', closePanel);
+    if (introClose) introClose.addEventListener('click', markIntroSeen);
+    if (introLater) introLater.addEventListener('click', markIntroSeen);
+    if (introTry) introTry.addEventListener('click', openPanel);
+
+    async function sendWidgetMessage(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) return;
+
+        appendBubble('user', text, 'Baru saja');
+        inputEl.value = '';
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+
+        const typingRow = appendTyping();
+
+        const fd = new URLSearchParams();
+        if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+        fd.append('message', text);
+        fd.append('source', 'widget');
+        fd.append('page_url', window.location.pathname);
+
+        try {
+            const res = await fetch('<?= site_url('/admin/ai/chat/send'); ?>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd.toString(),
+            });
+            const data = await res.json();
+            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            typingRow.remove();
+
+            if (res.ok && data.status === 'ok') {
+                appendBubble('assistant', data.reply || '', data.time || '', data.actions || []);
+            } else {
+                appendBubble('assistant', data.message || 'Gagal memproses pesan.', 'Error');
+            }
+        } catch (err) {
+            typingRow.remove();
+            appendBubble('assistant', 'Gagal terhubung ke server. Silakan coba lagi.', 'Error');
+        } finally {
+            inputEl.disabled = false;
+            sendBtn.disabled = false;
+            inputEl.focus();
+        }
+    }
+
+    if (formEl) {
+        formEl.addEventListener('submit', function (e) {
+            e.preventDefault();
+            sendWidgetMessage(inputEl.value);
+        });
+    }
+
+    if (inputEl) {
+        inputEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendWidgetMessage(inputEl.value);
+            }
+        });
+    }
+
+    document.querySelectorAll('.js-widget-quick-ask').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            sendWidgetMessage(btn.dataset.prompt || '');
+        });
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', async function () {
+            const fd = new URLSearchParams();
+            if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+            try {
+                const res = await fetch('<?= site_url('/admin/ai/chat/reset'); ?>', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd.toString(),
+                });
+                const data = await res.json();
+                if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+                messagesEl.querySelectorAll('.satker-ai-bubble-row:not(#satkerAiWelcomeBlock)').forEach(function (el) {
+                    el.remove();
+                });
+            } catch (e) {}
+        });
+    }
+})();
+</script>
+<?php endif; ?>

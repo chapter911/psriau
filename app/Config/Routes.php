@@ -733,6 +733,20 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->get('atk/laporan', 'Admin\AtkSupplies::laporanIndex');
 	$routes->get('atk/laporan/export-excel', 'Admin\AtkSupplies::laporanExportExcel');
 	$routes->get('atk/laporan/export-pdf', 'Admin\AtkSupplies::laporanExportPdf');
+
+	// Modul Asisten AI (Gemini)
+	$routes->get('ai', static fn() => redirect()->to('/admin/ai/chat'));
+	$routes->get('ai/chat', 'Admin\AiAssistant::chat');
+	$routes->get('ai/chat/history', 'Admin\AiAssistant::chatHistory');
+	$routes->get('ai/chat/session/(:segment)', 'Admin\AiAssistant::chatSessionDetail/$1');
+	$routes->post('ai/chat/send', 'Admin\AiAssistant::chatSend');
+	$routes->post('ai/chat/reset', 'Admin\AiAssistant::chatReset');
+	$routes->get('ai/draf', 'Admin\AiAssistant::draf');
+	$routes->post('ai/draf/generate', 'Admin\AiAssistant::drafGenerate');
+	$routes->get('ai/dokumen', 'Admin\AiAssistant::dokumen');
+	$routes->post('ai/dokumen/analyze', 'Admin\AiAssistant::dokumenAnalyze');
+	$routes->post('ai/settings/save', 'Admin\AiAssistant::saveSettings');
+	$routes->post('ai/settings/test', 'Admin\AiAssistant::testConnection');
 });
 
 

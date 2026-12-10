@@ -1,0 +1,417 @@
+<?= $this->extend('layouts/admin'); ?>
+
+<?= $this->section('content'); ?>
+<input type="hidden" id="ai_csrf_token" name="<?= csrf_token(); ?>" value="<?= csrf_hash(); ?>">
+
+<style>
+    .ai-chat-shell {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 230px);
+        min-height: 460px;
+    }
+    .ai-chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem 1.25rem;
+        background: #f8fafc;
+    }
+    .ai-msg-row {
+        display: flex;
+        margin-bottom: 1rem;
+    }
+    .ai-msg-row.user {
+        justify-content: flex-end;
+    }
+    .ai-msg-bubble {
+        max-width: 82%;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        font-size: 0.92rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+        background: var(--app-primary, #0A66C2);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+    }
+    .ai-msg-row.assistant .ai-msg-bubble {
+        background: #ffffff;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .ai-msg-meta {
+        font-size: 0.72rem;
+        opacity: 0.7;
+        margin-top: 0.35rem;
+    }
+    .ai-quick-chip {
+        cursor: pointer;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 0.8rem;
+        color: #334155;
+        transition: all 0.15s ease;
+    }
+    .ai-quick-chip:hover {
+        border-color: var(--app-primary, #0A66C2);
+        color: var(--app-primary, #0A66C2);
+        background: #eff6ff;
+    }
+</style>
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+                <div>
+                    <h3 class="card-title font-weight-bold mb-0">
+                        <i class="fas fa-robot text-primary mr-2"></i>Asisten AI — Chat Data Satker
+                    </h3>
+                </div>
+                <div class="ml-auto d-flex align-items-center" style="gap: 6px;">
+                    <span class="badge badge-<?= ! empty($isConfigured) ? 'success' : 'warning'; ?> px-2 py-1">
+                        <i class="fas fa-circle mr-1" style="font-size: 0.55rem;"></i>
+                        <?= ! empty($isConfigured) ? esc($currentModel) : 'API Key Belum Diatur'; ?>
+                    </span>
+                    <button type="button" class="btn btn-xs btn-outline-secondary" id="btnResetChat" title="Mulai percakapan baru">
+                        <i class="fas fa-rotate-right mr-1"></i> Reset Chat
+                    </button>
+                    <?php if (! empty($isSuperAdmin)): ?>
+                        <button type="button" class="btn btn-xs btn-outline-primary" data-toggle="modal" data-target="#geminiSettingsModal">
+                            <i class="fas fa-cog mr-1"></i> Pengaturan AI
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if (empty($isConfigured)): ?>
+                <div class="alert alert-warning rounded-0 mb-0 py-2 px-3 small">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    Gemini API Key belum dikonfigurasi.
+                    <?php if (! empty($isSuperAdmin)): ?>
+                        Klik <strong>Pengaturan AI</strong> di pojok kanan atas untuk memasukkan API Key dari Google AI Studio.
+                    <?php else: ?>
+                        Hubungi Super Administrator untuk mengaktifkan API Key Gemini.
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="ai-chat-shell">
+                <div class="ai-chat-messages" id="aiChatMessages">
+                    <?php if (empty($chatHistory)): ?>
+                        <div class="text-center text-muted py-4" id="aiEmptyState">
+                            <i class="fas fa-comments fa-2x mb-2 text-primary" style="opacity: 0.55;"></i>
+                            <p class="mb-1 font-weight-bold text-dark">Halo, <?= esc((string) session()->get('fullName')); ?>!</p>
+                            <p class="small mb-3">Tanyakan ringkasan data Satker PPS Riau, statistik BMN, pegawai, paket pekerjaan, atau panduan penggunaan aplikasi.</p>
+                            <div class="d-flex flex-wrap justify-content-center" style="gap: 8px;">
+                                <button type="button" class="ai-quick-chip" data-prompt="Berikan ringkasan kondisi data Satker PPS Riau saat ini (sekolah, pegawai, paket, BMN, dan persuratan).">Ringkas Data Satker</button>
+                                <button type="button" class="ai-quick-chip" data-prompt="Berapa komposisi pegawai aktif saat ini antara PNS, PPPK, dan Non-ASN?">Komposisi Pegawai</button>
+                                <button type="button" class="ai-quick-chip" data-prompt="Bagaimana ringkasan inventarisasi BMN Satker dan BMN Sekolah Rakyat saat ini?">Status BMN</button>
+                                <button type="button" class="ai-quick-chip" data-prompt="Jelaskan urutan langkah pengajuan Perjalanan Dinas dari awal sampai laporan pelaksanaan.">Alur Perjalanan Dinas</button>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($chatHistory as $msg): ?>
+                            <div class="ai-msg-row <?= ($msg['role'] ?? '') === 'user' ? 'user' : 'assistant'; ?>">
+                                <div class="ai-msg-bubble"><?= esc((string) ($msg['text'] ?? '')); ?><div class="ai-msg-meta"><?= esc((string) ($msg['time'] ?? '')); ?></div></div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+
+                <div class="card-footer bg-white border-top">
+                    <form id="aiChatForm" class="d-flex align-items-end" style="gap: 8px;" data-skip-confirm="1">
+                        <textarea id="aiChatInput" class="form-control" rows="2" placeholder="Ketik pertanyaan Anda tentang data Satker... (Enter untuk kirim, Shift+Enter baris baru)" <?= empty($isConfigured) ? 'disabled' : ''; ?>></textarea>
+                        <button type="submit" class="btn btn-primary px-3" id="btnSendChat" style="height: 62px;" <?= empty($isConfigured) ? 'disabled' : ''; ?>>
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title font-weight-bold small text-uppercase text-muted mb-0">
+                    <i class="fas fa-database mr-1 text-primary"></i> Konteks Data Live
+                </h3>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Sekolah Terdaftar</span>
+                        <strong><?= number_format((int) ($satkerHighlights['sekolah_total'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Pegawai Aktif</span>
+                        <strong><?= number_format((int) ($satkerHighlights['pegawai_total'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Master Paket</span>
+                        <strong><?= number_format((int) ($satkerHighlights['paket_total'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Paket Swakelola</span>
+                        <strong><?= number_format((int) ($satkerHighlights['swakelola_paket'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Item BMN Satker</span>
+                        <strong><?= number_format((int) ($satkerHighlights['bmn_barang'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>BMN Sekolah Rakyat</span>
+                        <strong><?= number_format((int) ($satkerHighlights['bmn_sr_barang'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Pinjam Pakai Aktif</span>
+                        <strong><?= number_format((int) ($satkerHighlights['bmn_pinjam_aktif'] ?? 0)); ?></strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Disposisi Perjadin</span>
+                        <strong><?= number_format((int) ($satkerHighlights['disposisi_total'] ?? 0)); ?></strong>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-footer bg-light small text-muted">
+                <i class="fas fa-shield-alt mr-1 text-success"></i> Hanya data ringkasan non-sensitif yang dikirim sebagai konteks AI.
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title font-weight-bold small text-uppercase text-muted mb-0">
+                    <i class="fas fa-clock-rotate-left mr-1 text-info"></i>
+                    <?= ! empty($isSuperAdmin) ? 'Riwayat Percakapan (Semua User)' : 'Riwayat Percakapan Anda'; ?>
+                </h3>
+            </div>
+            <div class="card-body p-0" style="max-height: 290px; overflow-y: auto;">
+                <?php if (empty($recentSessions)): ?>
+                    <div class="p-3 small text-muted text-center">Belum ada riwayat percakapan tercatat.</div>
+                <?php else: ?>
+                    <div class="list-group list-group-flush small">
+                        <?php foreach ($recentSessions as $sess): ?>
+                            <button type="button" class="list-group-item list-group-item-action text-left py-2 px-3 js-open-chat-session" data-session-key="<?= esc((string) ($sess['session_key'] ?? '')); ?>" data-user-name="<?= esc((string) ($sess['user_name'] ?? 'User')); ?>">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong class="text-truncate" style="max-width: 72%;"><?= esc((string) ($sess['first_prompt'] ?? '-')); ?></strong>
+                                    <span class="badge badge-light border"><?= (int) ($sess['message_count'] ?? 0); ?></span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    <?= esc((string) ($sess['user_name'] ?? '')); ?>
+                                    • <?= esc((string) ($sess['source'] ?? 'page')); ?>
+                                    • <?= ! empty($sess['last_at']) ? date('d/m H:i', strtotime((string) $sess['last_at'])) : ''; ?>
+                                </div>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Lihat Transkrip Riwayat Percakapan -->
+<div class="modal fade" id="chatTranscriptModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white py-2">
+                <h6 class="modal-title mb-0 font-weight-bold" id="chatTranscriptTitle"><i class="fas fa-comments mr-2"></i>Riwayat Percakapan</h6>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-light" id="chatTranscriptBody" style="max-height: 65vh; overflow-y: auto;"></div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?= $this->include('admin/ai/_settings_modal'); ?>
+
+<script>
+(function () {
+    const messagesBox = document.getElementById('aiChatMessages');
+    const chatForm = document.getElementById('aiChatForm');
+    const chatInput = document.getElementById('aiChatInput');
+    const btnSend = document.getElementById('btnSendChat');
+    const btnReset = document.getElementById('btnResetChat');
+
+    function scrollToBottom() {
+        if (messagesBox) messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+    scrollToBottom();
+
+    function appendMessage(role, text, meta) {
+        const emptyState = document.getElementById('aiEmptyState');
+        if (emptyState) emptyState.remove();
+
+        const row = document.createElement('div');
+        row.className = 'ai-msg-row ' + role;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'ai-msg-bubble';
+        bubble.textContent = text;
+
+        if (meta) {
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'ai-msg-meta';
+            metaDiv.textContent = meta;
+            bubble.appendChild(metaDiv);
+        }
+
+        row.appendChild(bubble);
+        messagesBox.appendChild(row);
+        scrollToBottom();
+        return row;
+    }
+
+    async function sendMessage(text) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+
+        const csrfEl = document.getElementById('ai_csrf_token');
+        appendMessage('user', clean, 'Baru saja');
+        chatInput.value = '';
+        chatInput.disabled = true;
+        btnSend.disabled = true;
+
+        const loadingRow = appendMessage('assistant', 'Sedang memproses jawaban dengan Gemini...', '');
+
+        const fd = new URLSearchParams();
+        if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+        fd.append('message', clean);
+
+        try {
+            const res = await fetch('<?= site_url('/admin/ai/chat/send'); ?>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd.toString(),
+            });
+            const data = await res.json();
+            if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+            loadingRow.remove();
+
+            if (res.ok && data.status === 'ok') {
+                const tokenInfo = data.total_tokens ? (' • ' + data.total_tokens + ' token') : '';
+                const msgRow = appendMessage('assistant', data.reply || '', (data.time || '') + ' • ' + (data.model || '') + tokenInfo);
+                if (Array.isArray(data.actions) && data.actions.length > 0) {
+                    const actWrap = document.createElement('div');
+                    actWrap.className = 'd-flex flex-wrap mt-2';
+                    actWrap.style.gap = '6px';
+                    data.actions.forEach(function (act) {
+                        const a = document.createElement('a');
+                        a.href = act.url || '#';
+                        a.className = 'btn btn-xs btn-outline-primary';
+                        a.innerHTML = '<i class="' + (act.icon || 'fas fa-arrow-right') + ' mr-1"></i>' + (act.label || 'Buka');
+                        actWrap.appendChild(a);
+                    });
+                    msgRow.querySelector('.ai-msg-bubble')?.appendChild(actWrap);
+                }
+            } else {
+                appendMessage('assistant', 'Gagal: ' + (data.message || 'Terjadi kesalahan pada Gemini API.'), 'Error');
+            }
+        } catch (err) {
+            loadingRow.remove();
+            appendMessage('assistant', 'Gagal terhubung ke server. Silakan coba lagi.', 'Error');
+        } finally {
+            chatInput.disabled = false;
+            btnSend.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    if (chatForm) {
+        chatForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            sendMessage(chatInput.value);
+        });
+    }
+
+    if (chatInput) {
+        chatInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage(chatInput.value);
+            }
+        });
+    }
+
+    document.querySelectorAll('.ai-quick-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            if (chatInput && !chatInput.disabled) {
+                sendMessage(chip.dataset.prompt || '');
+            }
+        });
+    });
+
+    document.querySelectorAll('.js-open-chat-session').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const key = btn.dataset.sessionKey || '';
+            const uName = btn.dataset.userName || 'User';
+            const titleEl = document.getElementById('chatTranscriptTitle');
+            const bodyEl = document.getElementById('chatTranscriptBody');
+            if (titleEl) titleEl.textContent = 'Riwayat Percakapan — ' + uName;
+            if (bodyEl) bodyEl.innerHTML = '<div class="text-center text-muted py-4 small">Memuat transkrip...</div>';
+            if (window.jQuery) jQuery('#chatTranscriptModal').modal('show');
+
+            try {
+                const res = await fetch('<?= site_url('/admin/ai/chat/session'); ?>/' + encodeURIComponent(key), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'ok') {
+                    bodyEl.innerHTML = '<div class="alert alert-danger small">Gagal memuat percakapan.</div>';
+                    return;
+                }
+                bodyEl.innerHTML = '';
+                (data.messages || []).forEach(function (m) {
+                    const row = document.createElement('div');
+                    row.className = 'ai-msg-row ' + (m.sender === 'user' ? 'user' : 'assistant');
+                    const bubble = document.createElement('div');
+                    bubble.className = 'ai-msg-bubble';
+                    bubble.textContent = m.message || '';
+                    const meta = document.createElement('div');
+                    meta.className = 'ai-msg-meta';
+                    meta.textContent = (m.created_at || '') + (m.page_url ? ' • ' + m.page_url : '') + (m.total_tokens ? ' • ' + m.total_tokens + ' token' : '');
+                    bubble.appendChild(meta);
+                    row.appendChild(bubble);
+                    bodyEl.appendChild(row);
+                });
+            } catch (e) {
+                bodyEl.innerHTML = '<div class="alert alert-danger small">Terjadi kesalahan jaringan.</div>';
+            }
+        });
+    });
+
+    if (btnReset) {
+        btnReset.addEventListener('click', async function () {
+            const csrfEl = document.getElementById('ai_csrf_token');
+            const fd = new URLSearchParams();
+            if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+            try {
+                const res = await fetch('<?= site_url('/admin/ai/chat/reset'); ?>', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd.toString(),
+                });
+                const data = await res.json();
+                if (csrfEl && data.csrfHash) csrfEl.value = data.csrfHash;
+                window.location.reload();
+            } catch (err) {
+                window.location.reload();
+            }
+        });
+    }
+})();
+</script>
+<?= $this->endSection(); ?>

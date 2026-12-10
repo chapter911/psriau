@@ -175,6 +175,45 @@
     <!-- MAIN SECTION: FLOWCHART VISUAL DIAGRAMS -->
     <h4 class="font-weight-bold text-dark mb-3"><i class="fas fa-diagram-project text-primary mr-2"></i> Diagram Flowchart Alur Kerja</h4>
 
+    <!-- FLOWCHART AI: MODUL ASISTEN AI (GEMINI) -->
+    <div class="flowchart-card role-section" data-roles="all">
+        <div class="flowchart-card__header d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="font-weight-bold mb-1 text-primary"><i class="fas fa-robot mr-2"></i> Alur Modul Asisten AI (Gemini)</h5>
+                <small class="text-muted">Chat Data Satker berbasis konteks aktual, Pembuat Draf &amp; Ringkasan Otomatis, serta Analisis Dokumen Multimodal khusus Super Administrator.</small>
+            </div>
+            <div>
+                <span class="badge badge-primary">Semua Role</span>
+                <span class="badge badge-danger ml-1">Analisis Dokumen: Super Admin</span>
+            </div>
+        </div>
+        <div class="flowchart-card__body">
+            <div class="mermaid-container mb-3">
+                <pre class="mermaid">
+graph TD
+    A["Buka Menu Asisten AI di Sidebar"] --> B{"Pilih Submenu Asisten AI"}
+    B -->|1. Chat Data Satker| C1["Tanya Data Satker (/admin/ai/chat)"]
+    C1 --> C2["Sistem Suntikkan Konteks Ringkasan Live (Sekolah, Pegawai, Paket, BMN, Perjadin)"]
+    C2 --> C3["Gemini Interactions API Multi-Turn + Tombol Reset Chat"]
+
+    B -->|2. Draf &amp; Ringkasan| D1["Pilih Template Draf / Ringkasan (/admin/ai/draf)"]
+    D1 --> D2["Atur Gaya Bahasa &amp; Panjang &rarr; Masukkan Poin Catatan"]
+    D2 --> D3["Hasil Draf Siap Sunting, Salin Clipboard, atau Unduh .TXT"]
+
+    B -->|3. Analisis Dokumen| E1{"Cek Role Super Administrator"}
+    E1 -->|Bukan Super Admin| E0["Akses Ditolak (403 / Forbidden)"]
+    E1 -->|Super Administrator| E2["Unggah PDF / Gambar / TXT / CSV Maks. 15 MB (/admin/ai/dokumen)"]
+    E2 --> E3["Pilih Mode (Ringkasan, Ekstraksi SPJ/Nota, Cek Kelengkapan, Kustom)"]
+    E3 --> E4["Gemini Multimodal Menganalisis &rarr; File Sementara Otomatis Dihapus"]
+                </pre>
+            </div>
+            <div class="small text-muted">
+                <strong>Avatar AI Mengambang &amp; Pencatatan Riwayat:</strong> Ikon Avatar AI tersedia di pojok kanan bawah seluruh halaman admin (dengan info pengenalan otomatis 1 kali per pengguna). Di dalamnya tersedia pintasan cepat (*Buat Surat Lupa Absen*, *Buat Surat Cuti*, *Perjalanan Dinas*, *Draf &amp; Ringkasan*, dan tombol aksi kontekstual). Seluruh percakapan (dari Avatar Widget maupun halaman Chat) tercatat permanen pada tabel <code>trn_ai_chat_messages</code> dan riwayatnya dapat dilihat kembali di halaman <strong>Asisten AI &gt; Chat Data Satker</strong> (Super Administrator dapat melihat seluruh riwayat pengguna).<br>
+                <strong>Konfigurasi &amp; Keamanan:</strong> Super Administrator dapat mengatur <code>GEMINI_API_KEY</code> dan model Gemini (default <code>gemini-4-hydrogen</code>) melalui tombol <strong>Pengaturan AI</strong> atau file <code>.env</code>, lengkap dengan tombol <strong>Uji Koneksi</strong>.
+            </div>
+        </div>
+    </div>
+
     <!-- FLOWCHART 0: DASHBOARD EKSEKUTIF & OPERASIONAL TERPADU -->
     <div class="flowchart-card role-section" data-roles="all">
         <div class="flowchart-card__header d-flex justify-content-between align-items-center">

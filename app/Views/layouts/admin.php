@@ -432,6 +432,7 @@
     <?= $this->include('layouts/admin/content'); ?>
     <?= $this->include('layouts/admin/footer'); ?>
 </div>
+<?= $this->include('layouts/admin/ai_widget'); ?>
 <?= $this->include('layouts/admin/scripts'); ?>
 </body>
 </html>
