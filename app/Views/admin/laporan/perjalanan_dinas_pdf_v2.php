@@ -27,6 +27,15 @@ $formatPeriodeRingkas = static function (string $mulai, string $selesai): string
 };
 
 $periodeText = $formatPeriodeRingkas($periodeMulaiRaw, $periodeSelesaiRaw);
+$periodeDenganLama = $periodeText;
+if ($periodeMulaiRaw !== '') {
+    $tsMulai = strtotime($periodeMulaiRaw);
+    $tsSelesai = $periodeSelesaiRaw !== '' ? strtotime($periodeSelesaiRaw) : $tsMulai;
+    if ($tsMulai !== false && $tsSelesai !== false && $tsSelesai >= $tsMulai) {
+        $jumlahHari = (int) round(($tsSelesai - $tsMulai) / 86400) + 1;
+        $periodeDenganLama = $periodeText . ' (' . $jumlahHari . ' Hari)';
+    }
+}
 $kotaLaporan = trim((string) ($v2['kota_laporan'] ?? 'Pekanbaru'));
 if ($kotaLaporan === '') {
     $kotaLaporan = 'Pekanbaru';
@@ -154,10 +163,52 @@ $formatContentItem = static function (string $line): string {
     return '<div class="para-text">' . esc($line) . '</div>';
 };
 
+$formatHariTanggal = static function (string $mulai, string $selesai) use ($formatPeriodeRingkas): string {
+    $hariMap = [
+        0 => 'Minggu',
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => "Jum'at",
+        6 => 'Sabtu',
+    ];
+    $periode = $formatPeriodeRingkas($mulai, $selesai);
+    if ($periode === '-') {
+        return '-';
+    }
+    $ts1 = $mulai !== '' ? strtotime($mulai) : false;
+    $ts2 = $selesai !== '' ? strtotime($selesai) : false;
+    if ($ts1 !== false && ($ts2 === false || $mulai === $selesai)) {
+        return ($hariMap[(int) date('w', $ts1)] ?? '') . ', ' . $periode;
+    }
+    if ($ts1 !== false && $ts2 !== false) {
+        $h1 = $hariMap[(int) date('w', $ts1)] ?? '';
+        $h2 = $hariMap[(int) date('w', $ts2)] ?? '';
+        return $h1 . ' s.d. ' . $h2 . ', ' . $periode;
+    }
+    return $periode;
+};
+
+$hariTanggalHeader = $formatHariTanggal($periodeMulaiRaw, $periodeSelesaiRaw);
+
+$waktuTempatVal = trim((string) ($v2['waktu_tempat'] ?? ''));
+if ($waktuTempatVal === '' && ($periodeMulaiRaw !== '' || $kotaTujuan !== '')) {
+    $autoLines = [];
+    if ($periodeMulaiRaw !== '' || $periodeSelesaiRaw !== '') {
+        $autoLines[] = 'Hari/Tanggal : ' . $formatHariTanggal($periodeMulaiRaw, $periodeSelesaiRaw);
+        $autoLines[] = 'Waktu : 08.00 s.d. selesai';
+    }
+    if ($kotaTujuan !== '') {
+        $autoLines[] = 'Tempat : ' . $kotaTujuan;
+    }
+    $waktuTempatVal = implode("\n", $autoLines);
+}
+
 $sections = [
     ['roman' => 'I.',   'title' => 'DASAR PELAKSANAAN', 'value' => (string) ($v2['dasar_pelaksanaan'] ?? '')],
     ['roman' => 'II.',  'title' => 'MAKSUD DAN TUJUAN', 'value' => (string) ($v2['maksud_tujuan'] ?? ($data['tujuan'] ?? ''))],
-    ['roman' => 'III.', 'title' => 'WAKTU DAN TEMPAT',  'value' => (string) ($v2['waktu_tempat'] ?? '')],
+    ['roman' => 'III.', 'title' => 'WAKTU DAN TEMPAT',  'value' => $waktuTempatVal],
     ['roman' => 'IV.',  'title' => 'PESERTA',           'value' => (string) ($v2['peserta'] ?? '')],
     ['roman' => 'V.',   'title' => 'URAIAN KEGIATAN',   'value' => (string) ($v2['uraian_kegiatan'] ?? ($data['laporan_hasil'] ?? ''))],
     ['roman' => 'VI.',  'title' => 'KESIMPULAN',        'value' => (string) ($v2['kesimpulan'] ?? '')],
@@ -490,25 +541,29 @@ foreach ($photos as $photo) {
         .sign-table td {
             border: 1px solid #000;
             padding: 6px 8px;
+            height: 38px;
             vertical-align: middle;
         }
 
         .sign-name-col {
             width: 65%;
-            vertical-align: top;
-            padding-bottom: 10px;
+            vertical-align: middle;
         }
 
         .sign-line-col {
             width: 35%;
             text-align: center;
-            vertical-align: bottom;
-            padding-bottom: 8px;
+            vertical-align: middle;
             white-space: nowrap;
         }
 
         .sign-name {
             font-weight: 400;
+            line-height: 1.3;
+        }
+
+        .sign-nip {
+            line-height: 1.3;
         }
 
         .page-break {
@@ -566,7 +621,7 @@ foreach ($photos as $photo) {
         <tr>
             <td class="meta-label">Periode Perjalanan Dinas</td>
             <td class="meta-colon">:</td>
-            <td class="meta-value"><?= esc($periodeText); ?></td>
+            <td class="meta-value"><?= esc($periodeDenganLama); ?></td>
         </tr>
         <tr>
             <td class="meta-label">Kota Tujuan Perjalanan Dinas</td>
@@ -576,7 +631,7 @@ foreach ($photos as $photo) {
         <tr>
             <td class="meta-label">Hari/ Tanggal</td>
             <td class="meta-colon">:</td>
-            <td class="meta-value"><?= esc($periodeText); ?></td>
+            <td class="meta-value"><?= esc($hariTanggalHeader); ?></td>
         </tr>
     </table>
 
@@ -636,7 +691,7 @@ foreach ($photos as $photo) {
                     <td class="sign-name-col">
                         <div class="sign-name"><?= esc((string) ($person['nama'] ?? '-')); ?></div>
                         <?php if (should_show_nip($person) && ! empty($person['nip'])): ?>
-                            <div>NIP. <?= esc((string) $person['nip']); ?></div>
+                            <div class="sign-nip">NIP. <?= esc((string) $person['nip']); ?></div>
                         <?php endif; ?>
                     </td>
                     <td class="sign-line-col">.........................</td>

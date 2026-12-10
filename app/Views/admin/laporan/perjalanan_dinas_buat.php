@@ -518,8 +518,14 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="font-weight-bold">III. Waktu dan Tempat</label>
-                            <textarea id="v2WaktuTempat" name="v2_waktu_tempat" class="form-control" rows="3" placeholder="Contoh:&#10;Hari/Tanggal : Kamis s.d. Jum'at, 19 s.d. 20 November 2026&#10;Waktu : 08.00 s.d. selesai&#10;Tempat : Harris Hotel & Convention Serpong"><?= esc((string) ($input['v2_waktu_tempat'] ?? '')); ?></textarea>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="font-weight-bold mb-0">III. Waktu dan Tempat</label>
+                                <button type="button" id="btnAutoWaktuTempat" class="btn btn-xs btn-outline-primary" title="Isi otomatis dari Periode dan Kota Tujuan di atas">
+                                    <i class="fas fa-magic mr-1"></i>Isi Otomatis
+                                </button>
+                            </div>
+                            <textarea id="v2WaktuTempat" name="v2_waktu_tempat" class="form-control" rows="3" data-auto-generated="<?= trim((string) ($input['v2_waktu_tempat'] ?? '')) === '' ? '1' : '0'; ?>" placeholder="Otomatis terisi dari Periode &amp; Kota Tujuan di atas (dapat diubah manual, mis. nama hotel/lokasi spesifik)"><?= esc((string) ($input['v2_waktu_tempat'] ?? '')); ?></textarea>
+                            <small class="text-muted">Otomatis terisi dari Periode &amp; Kota Tujuan di atas. Anda tetap dapat mengeditnya secara manual (misal menambahkan nama hotel atau jam spesifik).</small>
                         </div>
 
                         <div class="form-group">
@@ -1411,6 +1417,93 @@
             }
         });
     }
+    // Auto-fill III. Waktu dan Tempat dari Periode Mulai, Periode Selesai, dan Kota Tujuan
+    (function () {
+        var mulaiEl = document.getElementById('periodeMulai');
+        var selesaiEl = document.getElementById('periodeSelesai');
+        var kotaEl = document.getElementById('kotaTujuanSelect');
+        var waktuTempatEl = document.getElementById('v2WaktuTempat');
+        var btnAuto = document.getElementById('btnAutoWaktuTempat');
+        if (!waktuTempatEl) return;
+
+        var hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+        var bulanNames = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        function parseIsoDate(val) {
+            if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return null;
+            var parts = val.split('-');
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
+        function formatIndoDate(d) {
+            return d.getDate() + ' ' + bulanNames[d.getMonth()] + ' ' + d.getFullYear();
+        }
+
+        function buildWaktuTempatText() {
+            var mulaiVal = mulaiEl ? mulaiEl.value.trim() : '';
+            var selesaiVal = selesaiEl ? selesaiEl.value.trim() : '';
+            var kotaVal = kotaEl ? kotaEl.value.trim() : '';
+
+            var d1 = parseIsoDate(mulaiVal);
+            var d2 = parseIsoDate(selesaiVal);
+            var lines = [];
+
+            if (d1) {
+                var hariTanggal = '';
+                if (!d2 || mulaiVal === selesaiVal) {
+                    hariTanggal = hariNames[d1.getDay()] + ', ' + formatIndoDate(d1);
+                } else if (d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth()) {
+                    hariTanggal = hariNames[d1.getDay()] + ' s.d. ' + hariNames[d2.getDay()] + ', ' + d1.getDate() + ' s.d. ' + formatIndoDate(d2);
+                } else {
+                    hariTanggal = hariNames[d1.getDay()] + ' s.d. ' + hariNames[d2.getDay()] + ', ' + formatIndoDate(d1) + ' s.d. ' + formatIndoDate(d2);
+                }
+                lines.push('Hari/Tanggal : ' + hariTanggal);
+                lines.push('Waktu        : 08.00 s.d. selesai');
+            }
+
+            if (kotaVal !== '') {
+                lines.push('Tempat       : ' + kotaVal);
+            }
+
+            return lines.join('\n');
+        }
+
+        function syncWaktuTempat(force) {
+            var isAuto = waktuTempatEl.getAttribute('data-auto-generated') === '1';
+            var isEmpty = waktuTempatEl.value.trim() === '';
+            if (!force && !isAuto && !isEmpty) return;
+
+            var generated = buildWaktuTempatText();
+            if (generated !== '') {
+                waktuTempatEl.value = generated;
+                waktuTempatEl.setAttribute('data-auto-generated', '1');
+            }
+        }
+
+        waktuTempatEl.addEventListener('input', function () {
+            waktuTempatEl.setAttribute('data-auto-generated', waktuTempatEl.value.trim() === '' ? '1' : '0');
+        });
+
+        if (mulaiEl) mulaiEl.addEventListener('change', function () { syncWaktuTempat(false); });
+        if (selesaiEl) selesaiEl.addEventListener('change', function () { syncWaktuTempat(false); });
+        if (kotaEl) kotaEl.addEventListener('change', function () { syncWaktuTempat(false); });
+        if (window.jQuery && kotaEl) {
+            $(kotaEl).on('change select2:select select2:clear', function () {
+                syncWaktuTempat(false);
+            });
+        }
+        if (btnAuto) {
+            btnAuto.addEventListener('click', function () {
+                syncWaktuTempat(true);
+            });
+        }
+
+        // Isi otomatis saat halaman pertama kali dibuka jika masih kosong namun Periode/Kota sudah terisi (mis. dari Disposisi)
+        syncWaktuTempat(false);
+    })();
 })();
 </script>
 <?= $this->endSection(); ?>
