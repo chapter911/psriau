@@ -70,9 +70,10 @@
     <div class="col-lg-9">
         <div class="card card-outline card-primary shadow-sm">
             <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
-                <div>
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    <img src="<?= esc(media_url('assets/img/ai-avatar-pu.jpg')); ?>" alt="Asisten AI" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1.5px solid #bfdbfe;">
                     <h3 class="card-title font-weight-bold mb-0">
-                        <i class="fas fa-robot text-primary mr-2"></i>Asisten AI — Chat Data Satker
+                        Asisten AI — Chat Data Satker
                     </h3>
                 </div>
                 <div class="ml-auto d-flex align-items-center" style="gap: 6px;">
@@ -107,7 +108,7 @@
                 <div class="ai-chat-messages" id="aiChatMessages">
                     <?php if (empty($chatHistory)): ?>
                         <div class="text-center text-muted py-4" id="aiEmptyState">
-                            <i class="fas fa-comments fa-2x mb-2 text-primary" style="opacity: 0.55;"></i>
+                            <img src="<?= esc(media_url('assets/img/ai-avatar-pu.jpg')); ?>" alt="Asisten AI SATKER PS-RIAU" class="mb-2 shadow-sm" style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 3px solid #dbeafe;">
                             <p class="mb-1 font-weight-bold text-dark">Halo, <?= esc((string) session()->get('fullName')); ?>!</p>
                             <p class="small mb-3">Tanyakan ringkasan data Satker PPS Riau, statistik BMN, pegawai, paket pekerjaan, atau panduan penggunaan aplikasi.</p>
                             <div class="d-flex flex-wrap justify-content-center" style="gap: 8px;">

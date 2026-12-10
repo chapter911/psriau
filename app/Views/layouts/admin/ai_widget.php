@@ -6,6 +6,7 @@
     $widgetIsSuperAdmin = in_array($widgetRole, ['super administrator', 'super_administrator', 'super-admin', 'superadmin'], true);
     $currentUriPath = trim(uri_string(), '/');
     $isOnAiChatPage = ($currentUriPath === 'admin/ai/chat');
+    $aiAvatarUrl = media_url('assets/img/ai-avatar-pu.jpg');
 ?>
 <?php if ($widgetUserId > 0 && ! $isOnAiChatPage): ?>
 <style>
@@ -18,11 +19,11 @@
     }
 
     .satker-ai-fab {
-        width: 58px;
-        height: 58px;
+        width: 60px;
+        height: 60px;
         border-radius: 50%;
-        border: 2px solid #ffffff;
-        background: linear-gradient(135deg, var(--app-primary, #0A66C2) 0%, #1d4ed8 100%);
+        border: 2.5px solid #ffffff;
+        background: #ffffff;
         color: #ffffff;
         box-shadow: 0 8px 24px rgba(10, 102, 194, 0.38);
         cursor: pointer;
@@ -32,6 +33,16 @@
         position: relative;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         padding: 0;
+        overflow: visible;
+    }
+
+    .satker-ai-fab-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: center top;
+        display: block;
     }
 
     .satker-ai-fab:hover {
@@ -227,8 +238,9 @@
 <!-- One-time Intro Bubble (muncul 1x saja per user) -->
 <div class="satker-ai-intro" id="satkerAiIntroBubble" role="dialog" aria-label="Perkenalan Asisten AI">
     <div class="d-flex align-items-start justify-content-between mb-1">
-        <div class="font-weight-bold text-primary small">
-            <i class="fas fa-robot mr-1"></i> Fitur Baru: Asisten AI Satker
+        <div class="font-weight-bold text-primary small d-flex align-items-center" style="gap: 6px;">
+            <img src="<?= esc($aiAvatarUrl); ?>" alt="Asisten AI" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #bfdbfe;">
+            <span>Fitur Baru: Asisten AI Satker</span>
         </div>
         <button type="button" class="close" id="satkerAiIntroClose" aria-label="Tutup" style="font-size: 1.1rem; line-height: 1;">
             <span aria-hidden="true">&times;</span>
@@ -250,16 +262,7 @@
     <input type="hidden" id="satker_ai_widget_csrf" name="<?= csrf_token(); ?>" value="<?= csrf_hash(); ?>">
     <div class="satker-ai-panel-header">
         <div class="d-flex align-items-center" style="gap: 9px;">
-            <div style="width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="4" y="6" width="16" height="12" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
-                    <circle cx="9.5" cy="11.5" r="1.5" fill="#0A66C2"/>
-                    <circle cx="14.5" cy="11.5" r="1.5" fill="#0A66C2"/>
-                    <path d="M9.5 15C10.5 15.8 13.5 15.8 14.5 15" stroke="#0A66C2" stroke-width="1.4" stroke-linecap="round"/>
-                    <line x1="12" y1="2.5" x2="12" y2="6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
-                    <circle cx="12" cy="2.2" r="1.2" fill="#FDE047"/>
-                </svg>
-            </div>
+            <img src="<?= esc($aiAvatarUrl); ?>" alt="Asisten AI SATKER" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: center top; border: 2px solid rgba(255,255,255,0.85); background: #fff;">
             <div style="line-height: 1.2;">
                 <div class="font-weight-bold" style="font-size: 0.9rem;">Asisten AI SATKER</div>
                 <div style="font-size: 0.7rem; opacity: 0.88;">Tanya data &amp; layanan • Percakapan tercatat</div>
@@ -320,16 +323,7 @@
 <div class="satker-ai-fab-wrap">
     <button type="button" class="satker-ai-fab" id="satkerAiFabBtn" title="Asisten AI SATKER PS-RIAU" aria-label="Buka Asisten AI">
         <span class="ai-online-dot"></span>
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="4" y="6" width="16" height="12" rx="4" fill="#FFFFFF"/>
-            <circle cx="9.5" cy="11.5" r="1.6" fill="#0A66C2"/>
-            <circle cx="14.5" cy="11.5" r="1.6" fill="#0A66C2"/>
-            <path d="M9.2 15C10.4 16 13.6 16 14.8 15" stroke="#0A66C2" stroke-width="1.5" stroke-linecap="round"/>
-            <line x1="12" y1="2.5" x2="12" y2="6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="12" cy="2.2" r="1.4" fill="#FDE047"/>
-            <rect x="1.8" y="10" width="2" height="4" rx="1" fill="#DBEAFE"/>
-            <rect x="20.2" y="10" width="2" height="4" rx="1" fill="#DBEAFE"/>
-        </svg>
+        <img src="<?= esc($aiAvatarUrl); ?>" alt="Asisten AI SATKER PS-RIAU" class="satker-ai-fab-img">
     </button>
 </div>
 
