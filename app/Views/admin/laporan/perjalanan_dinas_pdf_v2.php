@@ -110,22 +110,48 @@ $resolvePhotoSrc = static function ($photo): string {
     return '';
 };
 
-$renderMultiline = static function (string $text): string {
-    $text = trim($text);
-    if ($text === '') {
-        return '-';
-    }
-    $lines = preg_split('/\r\n|\r|\n/', $text);
-    $html = '';
-    foreach ($lines as $line) {
-        $trimmed = trim((string) $line);
-        if ($trimmed === '') {
-            $html .= '<div class="spacer-line"></div>';
-        } else {
-            $html .= '<div class="content-line">' . esc($trimmed) . '</div>';
+/**
+ * Format satu baris isi bagian menjadi HTML rapi (hanging indent untuk list,
+ * alignment titik dua untuk pasangan Key : Value, atau paragraf justify).
+ */
+$formatContentItem = static function (string $line): string {
+    // Pasangan Key : Value (mis. Hari/Tanggal : ..., Waktu : ..., Tempat : ...)
+    if (preg_match('/^(?:[-•]\s*)?([A-Za-z\/ ]{2,24}?)\s*:\s+(.+)$/u', $line, $m)) {
+        $label = trim($m[1]);
+        $val = trim($m[2]);
+        // Pastikan bukan kalimat panjang biasa yang kebetulan mengandung ":"
+        if (mb_strlen($label) <= 22 && str_word_count($label) <= 3) {
+            return '<table class="kv-table"><tr>'
+                . '<td class="kv-dash">-</td>'
+                . '<td class="kv-label">' . esc($label) . '</td>'
+                . '<td class="kv-colon">:</td>'
+                . '<td class="kv-val">' . esc($val) . '</td>'
+                . '</tr></table>';
         }
     }
-    return $html;
+
+    // Item bernomor: "1. ...", "2. ..."
+    if (preg_match('/^(\d+\.)\s+(.+)$/u', $line, $m)) {
+        return '<table class="list-table"><tr>'
+            . '<td class="list-marker">' . esc($m[1]) . '</td>'
+            . '<td class="list-text">' . esc(trim($m[2])) . '</td>'
+            . '</tr></table>';
+    }
+
+    // Item bullet/strip: "- ...", "• ..."
+    if (preg_match('/^([-•])\s+(.+)$/u', $line, $m)) {
+        return '<table class="list-table"><tr>'
+            . '<td class="list-marker-dash">-</td>'
+            . '<td class="list-text">' . esc(trim($m[2])) . '</td>'
+            . '</tr></table>';
+    }
+
+    // Sub-judul pendek berakhiran titik dua (mis. "Tujuannya yaitu:", "Hasil Kegiatan:")
+    if (str_ends_with($line, ':') && mb_strlen($line) <= 60) {
+        return '<div class="sub-label">' . esc($line) . '</div>';
+    }
+
+    return '<div class="para-text">' . esc($line) . '</div>';
 };
 
 $sections = [
@@ -136,6 +162,89 @@ $sections = [
     ['roman' => 'V.',   'title' => 'URAIAN KEGIATAN',   'value' => (string) ($v2['uraian_kegiatan'] ?? ($data['laporan_hasil'] ?? ''))],
     ['roman' => 'VI.',  'title' => 'KESIMPULAN',        'value' => (string) ($v2['kesimpulan'] ?? '')],
 ];
+
+/**
+ * Pecah seluruh isi laporan menjadi banyak baris <tr> kecil agar DomPDF dapat
+ * melakukan page break antar baris secara mulus (menghindari bug clipping/halaman kosong
+ * pada satu <tr> yang lebih tinggi dari 1 halaman).
+ */
+$tableRows = [];
+$sectionIndex = 0;
+
+foreach ($sections as $sec) {
+    $raw = trim($sec['value']);
+    if ($raw === '') {
+        continue;
+    }
+
+    $lines = preg_split('/\r\n|\r|\n/', $raw);
+    $headingHtml = '<div class="section-heading">' . esc($sec['roman'] . ' ' . $sec['title']) . '</div>';
+
+    // Kumpulkan baris-baris non-kosong beserta penanda jarak paragraf sebelumnya
+    $items = [];
+    $pendingGap = false;
+    foreach ($lines as $line) {
+        $trimmed = trim((string) $line);
+        if ($trimmed === '') {
+            if ($items !== []) {
+                $pendingGap = true;
+            }
+            continue;
+        }
+        $items[] = [
+            'text' => $trimmed,
+            'gap'  => $pendingGap,
+        ];
+        $pendingGap = false;
+    }
+
+    if ($items === []) {
+        continue;
+    }
+
+    $isShortLabel = static function (string $text): bool {
+        return str_ends_with($text, ':') && mb_strlen($text) <= 60;
+    };
+
+    // Gabungkan judul bagian dengan baris pertama (dan baris kedua jika baris pertama hanya sub-label berakhiran ":")
+    // agar judul bagian & sub-label tidak pernah terpisah di dasar halaman
+    $firstItem = array_shift($items);
+    $firstRowHtml = $headingHtml . '<div class="section-item-wrap">' . $formatContentItem($firstItem['text']) . '</div>';
+    if ($isShortLabel($firstItem['text']) && $items !== []) {
+        $secondItem = array_shift($items);
+        $gapClass = $secondItem['gap'] ? ' sub-item-gap' : '';
+        $firstRowHtml .= '<div class="section-item-wrap' . $gapClass . '">' . $formatContentItem($secondItem['text']) . '</div>';
+    }
+    $tableRows[] = [
+        'html'        => $firstRowHtml,
+        'extra_top'   => $sectionIndex > 0 ? 'sec-top' : 'first-top',
+    ];
+
+    $itemCount = count($items);
+    for ($k = 0; $k < $itemCount; $k++) {
+        $item = $items[$k];
+        $rowHtml = '<div class="section-item-wrap">' . $formatContentItem($item['text']) . '</div>';
+        if ($isShortLabel($item['text']) && isset($items[$k + 1])) {
+            $nextItem = $items[$k + 1];
+            $gapClass = $nextItem['gap'] ? ' sub-item-gap' : '';
+            $rowHtml .= '<div class="section-item-wrap' . $gapClass . '">' . $formatContentItem($nextItem['text']) . '</div>';
+            $k++;
+        }
+        $tableRows[] = [
+            'html'      => $rowHtml,
+            'extra_top' => $item['gap'] ? 'para-gap' : '',
+        ];
+    }
+
+    $sectionIndex++;
+}
+
+if ($tableRows === []) {
+    $tableRows[] = [
+        'html'      => '<div class="para-text">-</div>',
+        'extra_top' => 'first-top',
+    ];
+}
 
 $resolvedPhotos = [];
 foreach ($photos as $photo) {
@@ -155,13 +264,13 @@ foreach ($photos as $photo) {
     <style>
         @page {
             size: A4 portrait;
-            margin: 1.8cm 1.8cm 1.8cm 1.8cm;
+            margin: 1.5cm 1.6cm 1.5cm 1.6cm;
         }
 
         body {
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 10.5pt;
-            line-height: 1.45;
+            font-size: 10pt;
+            line-height: 1.3;
             color: #000;
             margin: 0;
             padding: 0;
@@ -170,26 +279,26 @@ foreach ($photos as $photo) {
         .doc-title {
             text-align: center;
             font-weight: 700;
-            font-size: 12pt;
-            letter-spacing: 0.3px;
-            margin: 0 0 14px 0;
+            font-size: 11.5pt;
+            margin: 0 0 10px 0;
             text-transform: uppercase;
         }
 
         .meta-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         .meta-table td {
-            padding: 2px 0;
+            padding: 1px 0;
             vertical-align: top;
-            font-size: 10.5pt;
+            font-size: 10pt;
+            line-height: 1.3;
         }
 
         .meta-label {
-            width: 34%;
+            width: 39%;
         }
 
         .meta-colon {
@@ -198,117 +307,220 @@ foreach ($photos as $photo) {
         }
 
         .meta-value {
-            width: 63%;
+            width: 58%;
         }
 
         .intro-text {
-            margin: 8px 0 10px 0;
+            margin: 4px 0 8px 0;
             text-align: justify;
         }
 
+        /* Tabel Utama: multi-row agar DomPDF memecah halaman dengan mulus */
         .report-table {
             width: 100%;
             border-collapse: collapse;
-            border: 1px solid #000;
-            margin-bottom: 16px;
+            margin-bottom: 10px;
         }
 
-        .report-table th,
-        .report-table td {
+        .report-table thead tr.border-cap td {
+            border-top: 1px solid #000;
+            border-left: none;
+            border-right: none;
+            border-bottom: none;
+            padding: 0;
+            height: 0;
+            font-size: 0;
+            line-height: 0;
+        }
+
+        .report-table tfoot tr.border-cap td {
+            border-bottom: 1px solid #000;
+            border-left: none;
+            border-right: none;
+            border-top: none;
+            padding: 0;
+            height: 0;
+            font-size: 0;
+            line-height: 0;
+        }
+
+        .report-table tr.header-row td {
             border: 1px solid #000;
-            padding: 7px 8px;
+            padding: 3.5px 6px;
+            text-align: center;
+            font-weight: 400;
+            background-color: #ffffff;
+            vertical-align: middle;
+        }
+
+        .report-table tr.data-row td {
+            border-left: 1px solid #000;
+            border-right: 1px solid #000;
+            border-top: none;
+            border-bottom: none;
+            padding: 1px 6px;
             vertical-align: top;
         }
 
-        .report-table th {
-            text-align: center;
-            font-weight: 700;
-            background-color: #f3f4f6;
+        .report-table tr.data-row.first-row td {
+            border-top: 1px solid #000;
+            padding-top: 4px;
+        }
+
+        .report-table tr.data-row.last-row td {
+            border-bottom: 1px solid #000;
+            padding-bottom: 6px;
+        }
+
+        .report-table tr.data-row.sec-top td.col-uraian {
+            padding-top: 7px;
+        }
+
+        .report-table tr.data-row.para-gap td.col-uraian {
+            padding-top: 4.5px;
         }
 
         .col-no {
-            width: 6%;
+            width: 6.5%;
             text-align: center;
         }
 
         .col-uraian {
-            width: 74%;
+            width: 76.5%;
             text-align: justify;
         }
 
         .col-ket {
-            width: 20%;
-            text-align: center;
-        }
-
-        .section-block {
-            margin-bottom: 10px;
-        }
-
-        .section-block:last-child {
-            margin-bottom: 0;
+            width: 17%;
+            text-align: left;
         }
 
         .section-heading {
             font-weight: 700;
-            margin-bottom: 3px;
+            margin: 0 0 3px 0;
+            text-align: left;
         }
 
-        .section-body {
-            padding-left: 16px;
+        .section-item-wrap {
+            padding-left: 10px;
+        }
+
+        .sub-item-gap {
+            margin-top: 3px;
+        }
+
+        .para-text {
+            text-align: justify;
+            margin: 0;
+        }
+
+        .sub-label {
+            text-align: left;
+            margin: 0;
+        }
+
+        /* Inner tables untuk list & key-value (tanpa border) */
+        .list-table,
+        .kv-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .list-table td,
+        .kv-table td {
+            border: none !important;
+            padding: 0 !important;
+            vertical-align: top;
+            line-height: 1.3;
+        }
+
+        .list-marker {
+            width: 20px;
+            text-align: left;
+        }
+
+        .list-marker-dash {
+            width: 14px;
+            text-align: left;
+        }
+
+        .list-text {
             text-align: justify;
         }
 
-        .content-line {
-            margin-bottom: 3px;
+        .kv-dash {
+            width: 14px;
+            text-align: left;
         }
 
-        .spacer-line {
-            height: 6px;
+        .kv-label {
+            width: 98px;
+            text-align: left;
+            white-space: nowrap;
         }
 
+        .kv-colon {
+            width: 12px;
+            text-align: center;
+        }
+
+        .kv-val {
+            text-align: left;
+        }
+
+        /* Blok Tanda Tangan sesuai format DOCX (kanan, tabel berborder 2 kolom) */
         .sign-wrapper {
-            margin-top: 18px;
+            margin-top: 12px;
             page-break-inside: avoid;
         }
 
         .sign-header {
-            margin-bottom: 10px;
+            text-align: center;
+            margin-bottom: 4px;
+            line-height: 1.4;
         }
 
         .sign-table {
-            width: 100%;
+            width: 70%;
+            margin-left: 30%;
             border-collapse: collapse;
         }
 
         .sign-table td {
-            padding: 14px 4px 10px 0;
-            vertical-align: bottom;
+            border: 1px solid #000;
+            padding: 6px 8px;
+            vertical-align: middle;
         }
 
         .sign-name-col {
-            width: 60%;
+            width: 65%;
+            vertical-align: top;
+            padding-bottom: 10px;
         }
 
         .sign-line-col {
-            width: 40%;
-            text-align: left;
-            padding-left: 20px;
+            width: 35%;
+            text-align: center;
+            vertical-align: bottom;
+            padding-bottom: 8px;
+            white-space: nowrap;
         }
 
         .sign-name {
-            font-weight: 700;
+            font-weight: 400;
         }
 
         .page-break {
             page-break-before: always;
         }
 
+        /* Halaman Dokumentasi Kegiatan */
         .doc-photos-title {
             text-align: center;
             font-weight: 700;
-            font-size: 12pt;
-            margin: 0 0 14px 0;
+            font-size: 11.5pt;
+            margin: 0 0 10px 0;
             text-transform: uppercase;
         }
 
@@ -320,14 +532,14 @@ foreach ($photos as $photo) {
         .photo-grid td {
             width: 50%;
             border: 1px solid #000;
-            padding: 8px;
+            padding: 4px;
             text-align: center;
             vertical-align: middle;
         }
 
         .photo-grid img {
             max-width: 100%;
-            max-height: 190px;
+            max-height: 215px;
             width: auto;
             height: auto;
             display: block;
@@ -337,7 +549,7 @@ foreach ($photos as $photo) {
         .photo-caption {
             font-size: 9pt;
             color: #222;
-            margin-top: 5px;
+            margin-top: 4px;
             text-align: center;
         }
     </style>
@@ -374,27 +586,41 @@ foreach ($photos as $photo) {
 
     <table class="report-table">
         <thead>
-            <tr>
-                <th class="col-no">No</th>
-                <th class="col-uraian" style="text-align:center;">Uraian Kegiatan</th>
-                <th class="col-ket">Ket</th>
+            <tr class="border-cap">
+                <td colspan="3"></td>
             </tr>
         </thead>
-        <tbody>
-            <tr>
-                <td class="col-no">1.</td>
-                <td class="col-uraian">
-                    <?php foreach ($sections as $sec): ?>
-                        <?php if (trim($sec['value']) !== ''): ?>
-                            <div class="section-block">
-                                <div class="section-heading"><?= esc($sec['roman'] . ' ' . $sec['title']); ?></div>
-                                <div class="section-body"><?= $renderMultiline($sec['value']); ?></div>
-                            </div>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </td>
-                <td class="col-ket"><?= esc($keteranganTabel); ?></td>
+        <tfoot>
+            <tr class="border-cap">
+                <td colspan="3"></td>
             </tr>
+        </tfoot>
+        <tbody>
+            <tr class="header-row">
+                <td class="col-no">No</td>
+                <td class="col-uraian" style="text-align:center;">Uraian Kegiatan</td>
+                <td class="col-ket" style="text-align:center;">Ket</td>
+            </tr>
+            <?php
+            $totalRows = count($tableRows);
+            foreach ($tableRows as $idx => $r):
+                $rowClasses = ['data-row'];
+                if ($idx === 0) {
+                    $rowClasses[] = 'first-row';
+                }
+                if ($idx === $totalRows - 1) {
+                    $rowClasses[] = 'last-row';
+                }
+                if ($r['extra_top'] !== '' && $idx > 0) {
+                    $rowClasses[] = $r['extra_top'];
+                }
+            ?>
+            <tr class="<?= implode(' ', $rowClasses); ?>">
+                <td class="col-no"><?= $idx === 0 ? '1.' : '&nbsp;'; ?></td>
+                <td class="col-uraian"><?= $r['html']; ?></td>
+                <td class="col-ket"><?= $idx === 0 ? esc($keteranganTabel) : '&nbsp;'; ?></td>
+            </tr>
+            <?php endforeach; ?>
         </tbody>
     </table>
 
@@ -413,7 +639,7 @@ foreach ($photos as $photo) {
                             <div>NIP. <?= esc((string) $person['nip']); ?></div>
                         <?php endif; ?>
                     </td>
-                    <td class="sign-line-col">...........................................</td>
+                    <td class="sign-line-col">.........................</td>
                 </tr>
             <?php endforeach; ?>
         </table>
