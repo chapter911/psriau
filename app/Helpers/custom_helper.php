@@ -552,11 +552,68 @@ if (! function_exists('media_url')) {
     function media_url(string $path): string
     {
         $path = trim($path);
-        if ($path === '' || preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, 'data:')) {
+        if ($path === '' || str_starts_with($path, 'data:')) {
             return $path;
         }
 
-        return base_url(ltrim($path, '/'));
+        $isPrivateHost = static function (string $host): bool {
+            $host = strtolower(trim($host, "[] \t\n\r\0\x0B"));
+            if ($host === '' || $host === 'localhost' || $host === '::1' || $host === '0.0.0.0' || str_ends_with($host, '.local')) {
+                return true;
+            }
+            if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+            }
+            return false;
+        };
+
+        $currentHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        if ($currentHost !== '' && str_contains($currentHost, ':') && ! str_starts_with($currentHost, '[')) {
+            $currentHost = explode(':', $currentHost, 2)[0];
+        }
+        $isHttpsRequest = (
+            (! empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+            || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443
+        );
+
+        if (preg_match('#^(https?:)?//#i', $path)) {
+            $normalizedForParse = str_starts_with($path, '//') ? ('https:' . $path) : $path;
+            $parts = @parse_url($normalizedForParse);
+            $urlHost = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+
+            // Jika sedang diakses lewat domain publik, ubah URL localhost/IP privat agar tidak memicu prompt Local Network Access
+            if ($currentHost !== '' && ! $isPrivateHost($currentHost) && $urlHost !== '' && $isPrivateHost($urlHost)) {
+                $relPath = ltrim((string) ($parts['path'] ?? ''), '/');
+                $query = isset($parts['query']) && $parts['query'] !== '' ? ('?' . $parts['query']) : '';
+                $candidate = base_url($relPath) . $query;
+                $candHost = strtolower((string) (parse_url($candidate, PHP_URL_HOST) ?? ''));
+                if ($candHost !== '' && $isPrivateHost($candHost)) {
+                    return '/' . $relPath . $query;
+                }
+                return $candidate;
+            }
+
+            // Upgrade http:// -> https:// jika host sama dan halaman diakses lewat HTTPS
+            if ($isHttpsRequest && str_starts_with(strtolower($path), 'http://') && $currentHost !== '' && $urlHost === $currentHost) {
+                return 'https://' . substr($path, 7);
+            }
+
+            return $path;
+        }
+
+        $resolved = base_url(ltrim($path, '/'));
+        if ($currentHost !== '' && ! $isPrivateHost($currentHost)) {
+            $resolvedHost = strtolower((string) (parse_url($resolved, PHP_URL_HOST) ?? ''));
+            if ($resolvedHost !== '' && $isPrivateHost($resolvedHost)) {
+                return '/' . ltrim($path, '/');
+            }
+            if ($isHttpsRequest && str_starts_with(strtolower($resolved), 'http://') && $resolvedHost === $currentHost) {
+                return 'https://' . substr($resolved, 7);
+            }
+        }
+
+        return $resolved;
     }
 }
 

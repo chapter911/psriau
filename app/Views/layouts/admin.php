@@ -413,7 +413,7 @@
     <div class="preloader flex-column justify-content-center align-items-center">
         <div class="app-preloader-brand animation__shake">
             <?php if (! empty($globalSetting['logo_url'] ?? '')): ?>
-                <img src="<?= esc($globalSetting['logo_url']); ?>" alt="Logo <?= esc($appName); ?>" class="app-preloader-logo">
+                <img src="<?= esc(media_url((string) $globalSetting['logo_url'])); ?>" alt="Logo <?= esc($appName); ?>" class="app-preloader-logo">
             <?php else: ?>
                 <span class="app-preloader-fallback"><?= esc(strtoupper(substr($appName, 0, 2))); ?></span>
             <?php endif; ?>

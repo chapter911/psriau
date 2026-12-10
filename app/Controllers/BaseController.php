@@ -94,6 +94,18 @@ abstract class BaseController extends Controller
             // Keep defaults when table does not exist yet.
         }
 
+        // Normalisasi URL media dari DB agar URL localhost/IP privat tidak memicu prompt Local Network Access di browser
+        foreach (['logo_url', 'default_event_image', 'default_article_image'] as $mediaKey) {
+            if (! empty($globalSetting[$mediaKey])) {
+                $globalSetting[$mediaKey] = media_url((string) $globalSetting[$mediaKey]);
+            }
+        }
+        foreach (['app_logo_url', 'login_background_url'] as $mediaKey) {
+            if (! empty($appSetting[$mediaKey])) {
+                $appSetting[$mediaKey] = media_url((string) $appSetting[$mediaKey]);
+            }
+        }
+
         $adminSidebarMenus = [];
         $currentMenuPermissions = [
             'add' => false,
