@@ -282,12 +282,12 @@
         <div class="satker-ai-bubble-row assistant" id="satkerAiWelcomeBlock">
             <div class="satker-ai-bubble">Halo <strong><?= esc($widgetFirstName); ?></strong>! Ada yang bisa saya bantu hari ini? Pilih layanan cepat di bawah atau ketik pertanyaan Anda:</div>
             <div class="satker-ai-actions">
-                <a href="<?= site_url('/admin/surat/lupa-absen'); ?>" class="satker-ai-action-btn">
+                <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Saya ingin membuat pengajuan Surat Lupa Absen.">
                     <i class="fas fa-user-clock"></i> Buat Surat Lupa Absen
-                </a>
-                <a href="<?= site_url('/admin/surat/cuti'); ?>" class="satker-ai-action-btn">
+                </button>
+                <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Saya ingin membuat pengajuan Surat Cuti.">
                     <i class="fas fa-calendar-minus"></i> Buat Surat Cuti
-                </a>
+                </button>
                 <a href="<?= site_url('/admin/surat/perjalanan-dinas/disposisi'); ?>" class="satker-ai-action-btn">
                     <i class="fas fa-plane-departure"></i> Perjalanan Dinas
                 </a>
@@ -299,9 +299,6 @@
                     <i class="fas fa-file-shield"></i> Analisis Dokumen
                 </a>
                 <?php endif; ?>
-                <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Bagaimana cara membuat surat lupa absen dan apa saja yang perlu diisi?">
-                    <i class="fas fa-circle-question"></i> Panduan Lupa Absen
-                </button>
                 <button type="button" class="satker-ai-action-btn js-widget-quick-ask" data-prompt="Ringkas kondisi data Satker PPS Riau saat ini (sekolah, pegawai, paket, BMN).">
                     <i class="fas fa-chart-pie"></i> Ringkas Data Satker
                 </button>
@@ -495,6 +492,9 @@
 
             if (res.ok && data.status === 'ok') {
                 appendBubble('assistant', data.reply || '', data.time || '', data.actions || []);
+                if (data.pending_action) {
+                    appendActionCard(data.pending_action);
+                }
             } else {
                 appendBubble('assistant', data.message || 'Gagal memproses pesan.', 'Error');
             }
@@ -505,6 +505,130 @@
             inputEl.disabled = false;
             sendBtn.disabled = false;
             inputEl.focus();
+        }
+    }
+
+    function escAttr(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function appendActionCard(pending) {
+        const d = pending.data || {};
+        const row = document.createElement('div');
+        row.className = 'satker-ai-bubble-row assistant';
+
+        const card = document.createElement('div');
+        card.className = 'satker-ai-bubble';
+        card.style.maxWidth = '95%';
+        card.style.borderColor = '#93c5fd';
+        card.style.background = '#f0f9ff';
+
+        let fieldsHtml = '';
+        if (pending.type === 'create_lupa_absen') {
+            fieldsHtml =
+                '<div class="small mb-1"><strong>Pegawai:</strong> ' + escAttr(d.nama) + ' (' + escAttr(d.nip) + ')</div>' +
+                '<div class="form-row mb-1">' +
+                    '<div class="col-6"><label class="small mb-0">Tanggal</label><input type="date" class="form-control form-control-sm" name="tanggal_absen" value="' + escAttr(d.tanggal_absen) + '"></div>' +
+                    '<div class="col-6"><label class="small mb-0">Jam (24j)</label><input type="text" class="form-control form-control-sm" name="jam_absen" value="' + escAttr(d.jam_absen) + '" placeholder="07:45"></div>' +
+                '</div>' +
+                '<div class="form-group mb-1"><label class="small mb-0">Jenis Absen</label>' +
+                    '<select class="form-control form-control-sm" name="jenis_absen">' +
+                        '<option value="masuk"' + (d.jenis_absen === 'masuk' ? ' selected' : '') + '>Masuk</option>' +
+                        '<option value="pulang"' + (d.jenis_absen === 'pulang' ? ' selected' : '') + '>Pulang</option>' +
+                    '</select>' +
+                '</div>' +
+                '<div class="form-group mb-2"><label class="small mb-0">Alasan</label><textarea class="form-control form-control-sm" name="alasan_detail" rows="2">' + escAttr(d.alasan_detail) + '</textarea></div>';
+        } else if (pending.type === 'create_cuti') {
+            const jenisList = ['Cuti Tahunan', 'Cuti Besar', 'Cuti Sakit', 'Cuti Melahirkan', 'Cuti Karena Alasan Penting', 'Cuti di Luar Tanggungan Negara'];
+            const opts = jenisList.map(function (j) {
+                return '<option value="' + escAttr(j) + '"' + (d.jenis_cuti === j ? ' selected' : '') + '>' + escAttr(j) + '</option>';
+            }).join('');
+            fieldsHtml =
+                '<div class="small mb-1"><strong>Pegawai:</strong> ' + escAttr(d.nama) + ' (' + escAttr(d.nip) + ')</div>' +
+                '<div class="form-group mb-1"><label class="small mb-0">Jenis Cuti</label><select class="form-control form-control-sm" name="jenis_cuti">' + opts + '</select></div>' +
+                '<div class="form-row mb-1">' +
+                    '<div class="col-6"><label class="small mb-0">Mulai</label><input type="date" class="form-control form-control-sm" name="tanggal_mulai" value="' + escAttr(d.tanggal_mulai) + '"></div>' +
+                    '<div class="col-6"><label class="small mb-0">Selesai</label><input type="date" class="form-control form-control-sm" name="tanggal_selesai" value="' + escAttr(d.tanggal_selesai) + '"></div>' +
+                '</div>' +
+                '<div class="form-group mb-1"><label class="small mb-0">Alasan Cuti</label><textarea class="form-control form-control-sm" name="alasan_cuti" rows="2">' + escAttr(d.alasan_cuti) + '</textarea></div>' +
+                '<div class="form-row mb-2">' +
+                    '<div class="col-6"><label class="small mb-0">Alamat</label><input type="text" class="form-control form-control-sm" name="alamat_selama_cuti" value="' + escAttr(d.alamat_selama_cuti) + '" placeholder="Opsional"></div>' +
+                    '<div class="col-6"><label class="small mb-0">Telepon</label><input type="text" class="form-control form-control-sm" name="telepon" value="' + escAttr(d.telepon) + '" placeholder="Opsional"></div>' +
+                '</div>';
+        }
+
+        const permWarning = pending.can_add === false
+            ? '<div class="alert alert-warning py-1 px-2 small mb-2">Role Anda tidak memiliki izin tambah (FiturAdd) di menu_akses.</div>'
+            : '';
+
+        card.innerHTML =
+            '<div class="font-weight-bold text-primary small mb-2"><i class="fas fa-check-circle mr-1"></i>' + escAttr(pending.title || 'Konfirmasi Data') + '</div>' +
+            permWarning +
+            '<form class="js-ai-action-form" data-skip-confirm="1">' +
+                fieldsHtml +
+                '<div class="d-flex justify-content-end" style="gap: 6px;">' +
+                    '<button type="button" class="btn btn-xs btn-light border js-ai-action-cancel">Batal</button>' +
+                    '<button type="submit" class="btn btn-xs btn-success font-weight-bold js-ai-action-submit"' + (pending.can_add === false ? ' disabled' : '') + '><i class="fas fa-save mr-1"></i> Simpan Sekarang</button>' +
+                '</div>' +
+            '</form>';
+
+        row.appendChild(card);
+        messagesEl.appendChild(row);
+        scrollBottom();
+
+        const actForm = card.querySelector('.js-ai-action-form');
+        const cancelBtn = card.querySelector('.js-ai-action-cancel');
+        const submitBtn = card.querySelector('.js-ai-action-submit');
+
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+                card.innerHTML = '<div class="small text-muted"><i class="fas fa-ban mr-1"></i>Pengajuan dibatalkan.</div>';
+            });
+        }
+
+        if (actForm) {
+            actForm.addEventListener('submit', async function (ev) {
+                ev.preventDefault();
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
+                }
+
+                const fd = new URLSearchParams();
+                if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+                fd.append('type', pending.type);
+                fd.append('source', 'widget');
+                actForm.querySelectorAll('input, select, textarea').forEach(function (el) {
+                    if (el.name) fd.append(el.name, el.value);
+                });
+
+                try {
+                    const res = await fetch('<?= site_url('/admin/ai/action/execute'); ?>', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd.toString(),
+                    });
+                    const resData = await res.json();
+                    if (csrfEl && resData.csrfHash) csrfEl.value = resData.csrfHash;
+
+                    if (res.ok && resData.status === 'ok') {
+                        card.innerHTML = '<div class="small text-success font-weight-bold"><i class="fas fa-check-circle mr-1"></i>Tersimpan!</div>';
+                        appendBubble('assistant', resData.message || 'Data berhasil disimpan.', 'Baru saja', resData.actions || []);
+                    } else {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Sekarang';
+                        }
+                        appendBubble('assistant', 'Gagal menyimpan: ' + (resData.message || 'Periksa kembali data Anda.'), 'Error');
+                    }
+                } catch (err) {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Sekarang';
+                    }
+                    appendBubble('assistant', 'Gagal terhubung ke server saat menyimpan.', 'Error');
+                }
+            });
         }
     }
 

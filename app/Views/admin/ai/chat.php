@@ -111,9 +111,10 @@
                             <p class="mb-1 font-weight-bold text-dark">Halo, <?= esc((string) session()->get('fullName')); ?>!</p>
                             <p class="small mb-3">Tanyakan ringkasan data Satker PPS Riau, statistik BMN, pegawai, paket pekerjaan, atau panduan penggunaan aplikasi.</p>
                             <div class="d-flex flex-wrap justify-content-center" style="gap: 8px;">
+                                <button type="button" class="ai-quick-chip" data-prompt="Saya ingin membuat pengajuan Surat Lupa Absen.">Buat Surat Lupa Absen</button>
+                                <button type="button" class="ai-quick-chip" data-prompt="Saya ingin membuat pengajuan Surat Cuti.">Buat Surat Cuti</button>
                                 <button type="button" class="ai-quick-chip" data-prompt="Berikan ringkasan kondisi data Satker PPS Riau saat ini (sekolah, pegawai, paket, BMN, dan persuratan).">Ringkas Data Satker</button>
                                 <button type="button" class="ai-quick-chip" data-prompt="Berapa komposisi pegawai aktif saat ini antara PNS, PPPK, dan Non-ASN?">Komposisi Pegawai</button>
-                                <button type="button" class="ai-quick-chip" data-prompt="Bagaimana ringkasan inventarisasi BMN Satker dan BMN Sekolah Rakyat saat ini?">Status BMN</button>
                                 <button type="button" class="ai-quick-chip" data-prompt="Jelaskan urutan langkah pengajuan Perjalanan Dinas dari awal sampai laporan pelaksanaan.">Alur Perjalanan Dinas</button>
                             </div>
                         </div>
@@ -317,6 +318,9 @@
                     });
                     msgRow.querySelector('.ai-msg-bubble')?.appendChild(actWrap);
                 }
+                if (data.pending_action) {
+                    appendPageActionCard(data.pending_action);
+                }
             } else {
                 appendMessage('assistant', 'Gagal: ' + (data.message || 'Terjadi kesalahan pada Gemini API.'), 'Error');
             }
@@ -327,6 +331,139 @@
             chatInput.disabled = false;
             btnSend.disabled = false;
             chatInput.focus();
+        }
+    }
+
+    function escAttrPage(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function appendPageActionCard(pending) {
+        const d = pending.data || {};
+        const row = document.createElement('div');
+        row.className = 'ai-msg-row assistant';
+
+        const card = document.createElement('div');
+        card.className = 'ai-msg-bubble';
+        card.style.borderColor = '#93c5fd';
+        card.style.background = '#f0f9ff';
+        card.style.minWidth = '320px';
+
+        let fieldsHtml = '';
+        if (pending.type === 'create_lupa_absen') {
+            fieldsHtml =
+                '<div class="small mb-2"><strong>Pegawai:</strong> ' + escAttrPage(d.nama) + ' (' + escAttrPage(d.nip) + ')</div>' +
+                '<div class="form-row mb-2">' +
+                    '<div class="col-md-4"><label class="small mb-0">Tanggal</label><input type="date" class="form-control form-control-sm" name="tanggal_absen" value="' + escAttrPage(d.tanggal_absen) + '"></div>' +
+                    '<div class="col-md-4"><label class="small mb-0">Jenis</label><select class="form-control form-control-sm" name="jenis_absen"><option value="masuk"' + (d.jenis_absen === 'masuk' ? ' selected' : '') + '>Masuk</option><option value="pulang"' + (d.jenis_absen === 'pulang' ? ' selected' : '') + '>Pulang</option></select></div>' +
+                    '<div class="col-md-4"><label class="small mb-0">Jam (24j)</label><input type="text" class="form-control form-control-sm" name="jam_absen" value="' + escAttrPage(d.jam_absen) + '"></div>' +
+                '</div>' +
+                '<div class="form-group mb-2"><label class="small mb-0">Alasan</label><textarea class="form-control form-control-sm" name="alasan_detail" rows="2">' + escAttrPage(d.alasan_detail) + '</textarea></div>';
+        } else if (pending.type === 'create_cuti') {
+            const jenisList = ['Cuti Tahunan', 'Cuti Besar', 'Cuti Sakit', 'Cuti Melahirkan', 'Cuti Karena Alasan Penting', 'Cuti di Luar Tanggungan Negara'];
+            const opts = jenisList.map(function (j) {
+                return '<option value="' + escAttrPage(j) + '"' + (d.jenis_cuti === j ? ' selected' : '') + '>' + escAttrPage(j) + '</option>';
+            }).join('');
+            fieldsHtml =
+                '<div class="small mb-2"><strong>Pegawai:</strong> ' + escAttrPage(d.nama) + ' (' + escAttrPage(d.nip) + ')</div>' +
+                '<div class="form-row mb-2">' +
+                    '<div class="col-md-4"><label class="small mb-0">Jenis Cuti</label><select class="form-control form-control-sm" name="jenis_cuti">' + opts + '</select></div>' +
+                    '<div class="col-md-4"><label class="small mb-0">Mulai</label><input type="date" class="form-control form-control-sm" name="tanggal_mulai" value="' + escAttrPage(d.tanggal_mulai) + '"></div>' +
+                    '<div class="col-md-4"><label class="small mb-0">Selesai</label><input type="date" class="form-control form-control-sm" name="tanggal_selesai" value="' + escAttrPage(d.tanggal_selesai) + '"></div>' +
+                '</div>' +
+                '<div class="form-group mb-2"><label class="small mb-0">Alasan Cuti</label><textarea class="form-control form-control-sm" name="alasan_cuti" rows="2">' + escAttrPage(d.alasan_cuti) + '</textarea></div>' +
+                '<div class="form-row mb-2">' +
+                    '<div class="col-md-6"><label class="small mb-0">Alamat Selama Cuti</label><input type="text" class="form-control form-control-sm" name="alamat_selama_cuti" value="' + escAttrPage(d.alamat_selama_cuti) + '"></div>' +
+                    '<div class="col-md-6"><label class="small mb-0">Telepon</label><input type="text" class="form-control form-control-sm" name="telepon" value="' + escAttrPage(d.telepon) + '"></div>' +
+                '</div>';
+        }
+
+        const permWarning = pending.can_add === false
+            ? '<div class="alert alert-warning py-1 px-2 small mb-2">Role Anda tidak memiliki izin tambah (FiturAdd) di menu_akses.</div>'
+            : '';
+
+        card.innerHTML =
+            '<div class="font-weight-bold text-primary small mb-2"><i class="fas fa-check-circle mr-1"></i>' + escAttrPage(pending.title || 'Konfirmasi Data') + '</div>' +
+            permWarning +
+            '<form class="js-page-ai-action-form" data-skip-confirm="1">' +
+                fieldsHtml +
+                '<div class="d-flex justify-content-end" style="gap: 6px;">' +
+                    '<button type="button" class="btn btn-xs btn-light border js-page-ai-action-cancel">Batal</button>' +
+                    '<button type="submit" class="btn btn-xs btn-success font-weight-bold js-page-ai-action-submit"' + (pending.can_add === false ? ' disabled' : '') + '><i class="fas fa-save mr-1"></i> Simpan Sekarang</button>' +
+                '</div>' +
+            '</form>';
+
+        row.appendChild(card);
+        messagesBox.appendChild(row);
+        scrollToBottom();
+
+        const actForm = card.querySelector('.js-page-ai-action-form');
+        const cancelBtn = card.querySelector('.js-page-ai-action-cancel');
+        const submitBtn = card.querySelector('.js-page-ai-action-submit');
+
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+                card.innerHTML = '<div class="small text-muted"><i class="fas fa-ban mr-1"></i>Pengajuan dibatalkan.</div>';
+            });
+        }
+
+        if (actForm) {
+            actForm.addEventListener('submit', async function (ev) {
+                ev.preventDefault();
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
+                }
+
+                const csrfEl = document.getElementById('ai_csrf_token');
+                const fd = new URLSearchParams();
+                if (csrfEl) fd.append(csrfEl.name, csrfEl.value);
+                fd.append('type', pending.type);
+                fd.append('source', 'page');
+                actForm.querySelectorAll('input, select, textarea').forEach(function (el) {
+                    if (el.name) fd.append(el.name, el.value);
+                });
+
+                try {
+                    const res = await fetch('<?= site_url('/admin/ai/action/execute'); ?>', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd.toString(),
+                    });
+                    const resData = await res.json();
+                    if (csrfEl && resData.csrfHash) csrfEl.value = resData.csrfHash;
+
+                    if (res.ok && resData.status === 'ok') {
+                        card.innerHTML = '<div class="small text-success font-weight-bold"><i class="fas fa-check-circle mr-1"></i>Tersimpan!</div>';
+                        const doneRow = appendMessage('assistant', resData.message || 'Data berhasil disimpan.', 'Baru saja');
+                        if (Array.isArray(resData.actions) && resData.actions.length > 0) {
+                            const actWrap = document.createElement('div');
+                            actWrap.className = 'd-flex flex-wrap mt-2';
+                            actWrap.style.gap = '6px';
+                            resData.actions.forEach(function (act) {
+                                const a = document.createElement('a');
+                                a.href = act.url || '#';
+                                a.className = 'btn btn-xs btn-outline-success';
+                                a.innerHTML = '<i class="' + (act.icon || 'fas fa-arrow-right') + ' mr-1"></i>' + (act.label || 'Buka');
+                                actWrap.appendChild(a);
+                            });
+                            doneRow.querySelector('.ai-msg-bubble')?.appendChild(actWrap);
+                        }
+                    } else {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Sekarang';
+                        }
+                        appendMessage('assistant', 'Gagal menyimpan: ' + (resData.message || 'Periksa kembali data Anda.'), 'Error');
+                    }
+                } catch (err) {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Sekarang';
+                    }
+                    appendMessage('assistant', 'Gagal terhubung ke server saat menyimpan.', 'Error');
+                }
+            });
         }
     }
 

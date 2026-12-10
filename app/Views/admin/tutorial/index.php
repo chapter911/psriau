@@ -195,6 +195,7 @@ graph TD
     B -->|1. Chat Data Satker| C1["Tanya Data Satker (/admin/ai/chat)"]
     C1 --> C2["Sistem Suntikkan Konteks Ringkasan Live (Sekolah, Pegawai, Paket, BMN, Perjadin)"]
     C2 --> C3["Gemini Interactions API Multi-Turn + Tombol Reset Chat"]
+    C3 --> C4["Input Langsung Lupa Absen / Surat Cuti &rarr; Kartu Konfirmasi 1 Klik (Cek FiturAdd menu_akses) &rarr; Simpan DB &amp; Unduh PDF/Word"]
 
     B -->|2. Draf &amp; Ringkasan| D1["Pilih Template Draf / Ringkasan (/admin/ai/draf)"]
     D1 --> D2["Atur Gaya Bahasa &amp; Panjang &rarr; Masukkan Poin Catatan"]

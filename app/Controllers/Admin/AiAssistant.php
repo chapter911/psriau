@@ -5,6 +5,8 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Libraries\GeminiService;
 use App\Models\AppSettingModel;
+use App\Models\LupaAbsenModel;
+use App\Models\SuratCutiModel;
 
 class AiAssistant extends BaseController
 {
@@ -159,11 +161,14 @@ class AiAssistant extends BaseController
             session()->set('ai_chat_interaction_id', $result['interaction_id']);
         }
 
+        // Ekstrak blok aksi terstruktur (jika AI menyiapkan draf input Lupa Absen / Cuti)
+        [$cleanReply, $pendingAction] = $this->extractAndEnrichPendingAction((string) $result['text']);
+
         // Catat jawaban AI ke database
         $this->saveChatMessage(
             $sessionKey,
             'assistant',
-            (string) $result['text'],
+            $cleanReply,
             $source,
             (string) ($result['model'] ?? ''),
             (int) ($result['total_tokens'] ?? 0),
@@ -172,20 +177,21 @@ class AiAssistant extends BaseController
 
         $history   = session()->get('ai_chat_history') ?? [];
         $history[] = ['role' => 'user', 'text' => $message, 'time' => date('H:i')];
-        $history[] = ['role' => 'assistant', 'text' => $result['text'], 'time' => date('H:i')];
+        $history[] = ['role' => 'assistant', 'text' => $cleanReply, 'time' => date('H:i')];
         if (count($history) > 30) {
             $history = array_slice($history, -30);
         }
         session()->set('ai_chat_history', $history);
 
         return $this->response->setJSON([
-            'status'       => 'ok',
-            'reply'        => $result['text'],
-            'actions'      => $this->detectSuggestedActions($message . ' ' . $result['text']),
-            'model'        => $result['model'],
-            'total_tokens' => $result['total_tokens'],
-            'time'         => date('H:i'),
-            'csrfHash'     => csrf_hash(),
+            'status'         => 'ok',
+            'reply'          => $cleanReply,
+            'pending_action' => $pendingAction,
+            'actions'        => $pendingAction === null ? $this->detectSuggestedActions($message . ' ' . $cleanReply) : [],
+            'model'          => $result['model'],
+            'total_tokens'   => $result['total_tokens'],
+            'time'           => date('H:i'),
+            'csrfHash'       => csrf_hash(),
         ]);
     }
 
@@ -549,6 +555,32 @@ class AiAssistant extends BaseController
             '- Persuratan & Perjadin: ' . $highlights['cuti_total'] . ' pengajuan cuti, ' . $highlights['disposisi_total'] . ' disposisi perjadin',
             '- Pengadaan ATK & Supplies: ' . $highlights['atk_pengadaan'] . ' transaksi pengadaan',
             '=== AKHIR RINGKASAN DATA ===',
+            '',
+            '=== KEMAMPUAN INPUT DATA OTOMATIS (LUPA ABSEN & SURAT CUTI) ===',
+            'Anda dapat membantu pengguna menginput langsung pengajuan Surat Lupa Absen atau Surat Cuti (data pegawai & NIP diambil otomatis dari akun yang login).',
+            'Tanggal hari ini dalam format ISO: ' . date('Y-m-d') . ' (kemarin: ' . date('Y-m-d', strtotime('-1 day')) . ', besok: ' . date('Y-m-d', strtotime('+1 day')) . ').',
+            '1) Jika pengguna ingin membuat SURAT LUPA ABSEN, pastikan Anda mendapatkan 4 info wajib:',
+            '   - tanggal_absen (YYYY-MM-DD)',
+            '   - jenis_absen ("masuk" atau "pulang")',
+            '   - jam_absen (HH:mm format 24 jam, misal "07:45" atau "16:30")',
+            '   - alasan_detail (alasan lupa absen)',
+            '   Jika ada yang belum disebutkan, tanyakan dengan singkat dan ramah.',
+            '   Jika keempatnya sudah lengkap, jelaskan singkat bahwa draf siap disimpan, lalu AKHIRI jawaban Anda dengan blok persis seperti ini:',
+            '```ai_action',
+            '{"type":"create_lupa_absen","data":{"tanggal_absen":"YYYY-MM-DD","jenis_absen":"masuk","jam_absen":"07:45","alasan_detail":"..."}}',
+            '```',
+            '2) Jika pengguna ingin membuat SURAT CUTI, pastikan Anda mendapatkan 4 info wajib:',
+            '   - jenis_cuti (pilih salah satu persis: "Cuti Tahunan", "Cuti Besar", "Cuti Sakit", "Cuti Melahirkan", "Cuti Karena Alasan Penting", atau "Cuti di Luar Tanggungan Negara")',
+            '   - tanggal_mulai (YYYY-MM-DD)',
+            '   - tanggal_selesai (YYYY-MM-DD)',
+            '   - alasan_cuti (alasan cuti)',
+            '   Opsional: alamat_selama_cuti, telepon.',
+            '   Jika ada yang belum disebutkan, tanyakan dengan singkat dan ramah.',
+            '   Jika keempatnya sudah lengkap, jelaskan singkat bahwa draf pengajuan cuti siap disimpan, lalu AKHIRI jawaban Anda dengan blok persis seperti ini:',
+            '```ai_action',
+            '{"type":"create_cuti","data":{"jenis_cuti":"Cuti Tahunan","tanggal_mulai":"YYYY-MM-DD","tanggal_selesai":"YYYY-MM-DD","alasan_cuti":"...","alamat_selama_cuti":"","telepon":""}}',
+            '```',
+            'PENTING: Hanya keluarkan blok ```ai_action jika seluruh field wajib untuk aksi tersebut benar-benar sudah lengkap dari percakapan.',
         ];
 
         return implode("\n", $summaryLines);
@@ -869,5 +901,485 @@ class AiAssistant extends BaseController
         }
 
         return $actions;
+    }
+
+    /**
+     * AJAX POST: Eksekusi aksi input langsung (Lupa Absen / Surat Cuti) setelah dikonfirmasi user.
+     */
+    public function executeAction()
+    {
+        $type   = trim((string) $this->request->getPost('type'));
+        $source = trim((string) $this->request->getPost('source'));
+        $source = in_array($source, ['widget', 'page'], true) ? $source : 'widget';
+
+        if ($type === 'create_lupa_absen') {
+            return $this->executeCreateLupaAbsen($source);
+        }
+
+        if ($type === 'create_cuti') {
+            return $this->executeCreateCuti($source);
+        }
+
+        return $this->response->setStatusCode(422)->setJSON([
+            'status'   => 'error',
+            'message'  => 'Jenis aksi AI tidak dikenali.',
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    private function executeCreateLupaAbsen(string $source)
+    {
+        if (! $this->hasMenuAddPermission('admin/surat/lupa-absen')) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Anda tidak memiliki izin tambah (FiturAdd) pada menu Surat Lupa Absen sesuai tabel menu_akses.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $pegawai      = $this->getLoggedInPegawaiProfile();
+        $nama         = trim((string) ($this->request->getPost('nama') ?: ($pegawai['nama'] ?? session()->get('fullName'))));
+        $nip          = trim((string) ($this->request->getPost('nip') ?: ($pegawai['nip'] ?? session()->get('username'))));
+        $tanggalAbsen = trim((string) $this->request->getPost('tanggal_absen'));
+        $jenisAbsen   = strtolower(trim((string) $this->request->getPost('jenis_absen')));
+        $jamAbsen     = $this->normalizeJam24(trim((string) $this->request->getPost('jam_absen')));
+        $alasanDetail = trim((string) $this->request->getPost('alasan_detail'));
+
+        $errors = [];
+        if ($nama === '') {
+            $errors[] = 'Nama pegawai wajib diisi.';
+        }
+        if ($nip === '') {
+            $errors[] = 'NIP wajib diisi.';
+        }
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalAbsen)) {
+            $errors[] = 'Format tanggal absen harus YYYY-MM-DD.';
+        }
+        if (! in_array($jenisAbsen, ['masuk', 'pulang'], true)) {
+            $errors[] = 'Jenis absen harus masuk atau pulang.';
+        }
+        if ($jamAbsen === null) {
+            $errors[] = 'Format jam absen harus HH:mm (24 jam).';
+        }
+        if ($alasanDetail === '') {
+            $errors[] = 'Alasan wajib diisi.';
+        }
+
+        if ($errors !== []) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => implode(' ', $errors),
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $kopSuratId = $this->getActiveKopSuratId();
+        $username   = trim((string) session()->get('username'));
+
+        $model    = new LupaAbsenModel();
+        $insertId = $model->insert([
+            'nama'          => $nama,
+            'nip'           => $nip,
+            'jabatan_id'    => ! empty($pegawai['jabatan_id']) ? (int) $pegawai['jabatan_id'] : null,
+            'jabatan'       => (string) ($pegawai['jabatan'] ?? ''),
+            'unit_kerja'    => (string) ($pegawai['unit_kerja'] ?? 'Satuan Kerja Pelaksanaan Prasarana Strategis Riau'),
+            'tanggal_absen' => $tanggalAbsen,
+            'jam_absen'     => $jamAbsen,
+            'jenis_absen'   => $jenisAbsen,
+            'alasan_detail' => $alasanDetail,
+            'nomor_surat'   => null,
+            'status'        => 'pending',
+            'created_by'    => $username,
+            'created_at'    => date('Y-m-d H:i:s'),
+            'updated_at'    => date('Y-m-d H:i:s'),
+            'kop_surat_id'  => $kopSuratId,
+        ]);
+
+        if ($insertId === false) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Gagal menyimpan pengajuan lupa absen ke database.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $confirmMsg = "Pengajuan Surat Lupa Absen berhasil disimpan (#{$insertId}) untuk {$nama} tanggal {$tanggalAbsen} ({$jenisAbsen}, pukul {$jamAbsen}). Status: Pending.";
+        $this->saveChatMessage($this->getOrCreateChatSessionKey(), 'assistant', $confirmMsg, $source, 'action:lupa_absen', 0, '/admin/ai/action/execute');
+
+        return $this->response->setJSON([
+            'status'   => 'ok',
+            'message'  => $confirmMsg,
+            'id'       => (int) $insertId,
+            'actions'  => [
+                ['label' => 'Unduh PDF Lupa Absen', 'url' => site_url('/admin/surat/lupa-absen/' . (int) $insertId . '/pdf'), 'icon' => 'fas fa-file-pdf'],
+                ['label' => 'Lihat Daftar Lupa Absen', 'url' => site_url('/admin/surat/lupa-absen'), 'icon' => 'fas fa-list'],
+            ],
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    private function executeCreateCuti(string $source)
+    {
+        if (! $this->hasMenuAddPermission('admin/surat/cuti')) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Anda tidak memiliki izin tambah (FiturAdd) pada menu Surat Cuti sesuai tabel menu_akses.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $pegawai        = $this->getLoggedInPegawaiProfile();
+        $nama           = trim((string) ($this->request->getPost('nama') ?: ($pegawai['nama'] ?? session()->get('fullName'))));
+        $nip            = trim((string) ($this->request->getPost('nip') ?: ($pegawai['nip'] ?? session()->get('username'))));
+        $jenisCuti      = trim((string) $this->request->getPost('jenis_cuti'));
+        $tanggalMulai   = trim((string) $this->request->getPost('tanggal_mulai'));
+        $tanggalSelesai = trim((string) $this->request->getPost('tanggal_selesai'));
+        $alasanCuti     = trim((string) $this->request->getPost('alasan_cuti'));
+        $alamat         = trim((string) $this->request->getPost('alamat_selama_cuti'));
+        $telepon        = trim((string) ($this->request->getPost('telepon') ?: ($pegawai['telepon'] ?? '')));
+
+        $validJenisCuti = [
+            'Cuti Tahunan',
+            'Cuti Besar',
+            'Cuti Sakit',
+            'Cuti Melahirkan',
+            'Cuti Karena Alasan Penting',
+            'Cuti di Luar Tanggungan Negara',
+        ];
+        if (! in_array($jenisCuti, $validJenisCuti, true)) {
+            $jenisCuti = 'Cuti Tahunan';
+        }
+
+        $errors = [];
+        if ($nama === '') {
+            $errors[] = 'Nama pegawai wajib diisi.';
+        }
+        if ($nip === '') {
+            $errors[] = 'NIP wajib diisi.';
+        }
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalMulai) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalSelesai)) {
+            $errors[] = 'Tanggal mulai dan selesai wajib berformat YYYY-MM-DD.';
+        } elseif ($tanggalSelesai < $tanggalMulai) {
+            $errors[] = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+        }
+        if ($alasanCuti === '') {
+            $errors[] = 'Alasan cuti wajib diisi.';
+        }
+
+        $workingDays = 0;
+        if ($errors === []) {
+            $workingDays = $this->calculateWorkingDays($tanggalMulai, $tanggalSelesai);
+            if ($workingDays <= 0) {
+                $errors[] = 'Periode cuti tidak memiliki hari kerja aktif (berisi akhir pekan/hari libur).';
+            }
+        }
+
+        if ($errors !== []) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'   => 'error',
+                'message'  => implode(' ', $errors),
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $username = trim((string) session()->get('username'));
+        $model    = new SuratCutiModel();
+        $insertId = $model->insert([
+            'tanggal_pengajuan'       => date('Y-m-d'),
+            'pegawai_id'              => ! empty($pegawai['id']) ? (int) $pegawai['id'] : null,
+            'nama'                    => $nama,
+            'nip'                     => $nip,
+            'jabatan'                 => (string) ($pegawai['jabatan'] ?? ''),
+            'masa_kerja'              => (string) ($pegawai['masa_kerja'] ?? ''),
+            'unit_kerja'              => (string) ($pegawai['unit_kerja'] ?? 'Satuan Kerja Pelaksanaan Prasarana Strategis Riau'),
+            'jenis_cuti'              => $jenisCuti,
+            'alasan_cuti'             => $alasanCuti,
+            'lama_cuti_jumlah'        => $workingDays,
+            'lama_cuti_satuan'        => 'Hari',
+            'tanggal_mulai'           => $tanggalMulai,
+            'tanggal_selesai'         => $tanggalSelesai,
+            'alamat_selama_cuti'      => $alamat,
+            'telepon'                 => $telepon,
+            'catatan_cuti_n2'         => 0,
+            'catatan_cuti_n1'         => 0,
+            'catatan_cuti_n'          => 0,
+            'catatan_cuti_keterangan' => '',
+            'atasan_nama'             => 'Muhammad Yudi Prasetya, ST',
+            'atasan_nip'              => '198002142014121002',
+            'atasan_jabatan'          => 'Kepala Satuan Kerja Pelaksanaan Prasarana Strategis Riau',
+            'pejabat_nama'            => 'Ir. Agung Hari Prabowo, M.T',
+            'pejabat_nip'             => '196910301998031005',
+            'pejabat_jabatan'         => 'Plt. Sekretariat Direktorat Jenderal Prasarana Strategis',
+            'pertimbangan_atasan'     => 'Pending',
+            'keputusan_pejabat'       => 'Pending',
+            'status'                  => 'pending',
+            'created_by'              => $username,
+        ]);
+
+        if ($insertId === false) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'   => 'error',
+                'message'  => 'Gagal menyimpan pengajuan surat cuti ke database.',
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        $confirmMsg = "Pengajuan {$jenisCuti} berhasil disimpan (#{$insertId}) untuk {$nama} periode {$tanggalMulai} s.d. {$tanggalSelesai} ({$workingDays} hari kerja). Status: Pending.";
+        $this->saveChatMessage($this->getOrCreateChatSessionKey(), 'assistant', $confirmMsg, $source, 'action:cuti', 0, '/admin/ai/action/execute');
+
+        return $this->response->setJSON([
+            'status'   => 'ok',
+            'message'  => $confirmMsg,
+            'id'       => (int) $insertId,
+            'actions'  => [
+                ['label' => 'Unduh PDF Cuti', 'url' => site_url('/admin/surat/cuti/' . (int) $insertId . '/export-pdf'), 'icon' => 'fas fa-file-pdf'],
+                ['label' => 'Unduh Word Cuti', 'url' => site_url('/admin/surat/cuti/' . (int) $insertId . '/export-word'), 'icon' => 'fas fa-file-word'],
+                ['label' => 'Lihat Daftar Cuti', 'url' => site_url('/admin/surat/cuti'), 'icon' => 'fas fa-list'],
+            ],
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Ekstrak blok ```ai_action ... ``` dari jawaban Gemini dan lengkapi dengan profil pegawai aktif.
+     *
+     * @return array{0:string, 1:?array<string,mixed>}
+     */
+    private function extractAndEnrichPendingAction(string $rawReply): array
+    {
+        if (! preg_match('/```ai_action\s*(\{.*?\})\s*```/s', $rawReply, $matches)) {
+            return [$rawReply, null];
+        }
+
+        $cleanReply = trim((string) preg_replace('/```ai_action\s*\{.*?\}\s*```/s', '', $rawReply));
+        $decoded    = json_decode($matches[1], true);
+
+        if (! is_array($decoded) || empty($decoded['type']) || ! is_array($decoded['data'] ?? null)) {
+            return [$cleanReply !== '' ? $cleanReply : $rawReply, null];
+        }
+
+        $type    = (string) $decoded['type'];
+        $data    = $decoded['data'];
+        $pegawai = $this->getLoggedInPegawaiProfile();
+
+        if ($type === 'create_lupa_absen') {
+            $data['nama'] = (string) ($pegawai['nama'] ?? session()->get('fullName') ?? '');
+            $data['nip']  = (string) ($pegawai['nip'] ?? session()->get('username') ?? '');
+            $data['jam_absen'] = $this->normalizeJam24((string) ($data['jam_absen'] ?? '')) ?? (string) ($data['jam_absen'] ?? '');
+            $data['jenis_absen'] = strtolower(trim((string) ($data['jenis_absen'] ?? 'masuk')));
+
+            return [
+                $cleanReply !== '' ? $cleanReply : 'Draf pengajuan Surat Lupa Absen sudah saya siapkan. Silakan periksa dan klik Simpan jika sudah sesuai:',
+                [
+                    'type'      => 'create_lupa_absen',
+                    'title'     => 'Konfirmasi Pengajuan Surat Lupa Absen',
+                    'can_add'   => $this->hasMenuAddPermission('admin/surat/lupa-absen'),
+                    'data'      => $data,
+                ],
+            ];
+        }
+
+        if ($type === 'create_cuti') {
+            $data['nama']    = (string) ($pegawai['nama'] ?? session()->get('fullName') ?? '');
+            $data['nip']     = (string) ($pegawai['nip'] ?? session()->get('username') ?? '');
+            $data['telepon'] = trim((string) ($data['telepon'] ?? '')) !== '' ? (string) $data['telepon'] : (string) ($pegawai['telepon'] ?? '');
+            $start           = (string) ($data['tanggal_mulai'] ?? '');
+            $end             = (string) ($data['tanggal_selesai'] ?? '');
+            $data['hari_kerja'] = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) && $end >= $start)
+                ? $this->calculateWorkingDays($start, $end)
+                : 0;
+
+            return [
+                $cleanReply !== '' ? $cleanReply : 'Draf pengajuan Surat Cuti sudah saya siapkan. Silakan periksa dan klik Simpan jika sudah sesuai:',
+                [
+                    'type'    => 'create_cuti',
+                    'title'   => 'Konfirmasi Pengajuan Surat Cuti',
+                    'can_add' => $this->hasMenuAddPermission('admin/surat/cuti'),
+                    'data'    => $data,
+                ],
+            ];
+        }
+
+        return [$cleanReply !== '' ? $cleanReply : $rawReply, null];
+    }
+
+    /**
+     * Cek izin FiturAdd di tabel menu_akses untuk link menu tertentu.
+     */
+    private function hasMenuAddPermission(string $menuLink): bool
+    {
+        if ($this->isSuperAdministrator()) {
+            return true;
+        }
+
+        try {
+            $db = db_connect();
+            if (! $db->tableExists('menu_akses')) {
+                return false;
+            }
+
+            $roleColumn = $db->fieldExists('role_id', 'menu_akses') ? 'role_id' : 'group_id';
+            $roleName   = strtolower(trim((string) session()->get('role')));
+            $roleId     = null;
+
+            if ($db->tableExists('mst_role')) {
+                foreach ($db->table('mst_role')->get()->getResultArray() as $r) {
+                    $candidate = strtolower(trim((string) ($r['nama_role'] ?? $r['role'] ?? $r['name'] ?? '')));
+                    if ($candidate === $roleName) {
+                        $roleId = (int) ($r['id'] ?? 0);
+                        break;
+                    }
+                }
+            }
+
+            if (! $roleId) {
+                return false;
+            }
+
+            $normLink = strtolower(trim($menuLink, '/'));
+            $menuId   = null;
+            foreach (['menu_lv3', 'menu_lv2', 'menu_lv1'] as $tbl) {
+                if (! $db->tableExists($tbl)) {
+                    continue;
+                }
+                $row = $db->table($tbl)->select('id')->where('LOWER(TRIM(link))', $normLink)->get()->getRowArray();
+                if (is_array($row) && isset($row['id'])) {
+                    $menuId = (string) $row['id'];
+                    break;
+                }
+            }
+
+            if ($menuId === null) {
+                return false;
+            }
+
+            $akses = $db->table('menu_akses')
+                ->where($roleColumn, $roleId)
+                ->where('menu_id', $menuId)
+                ->get()
+                ->getRowArray();
+
+            return is_array($akses) && (int) ($akses['FiturAdd'] ?? 0) === 1;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Ambil profil pegawai untuk user yang sedang login.
+     *
+     * @return array<string,mixed>
+     */
+    private function getLoggedInPegawaiProfile(): array
+    {
+        $profile = [
+            'id'         => null,
+            'nama'       => (string) (session()->get('fullName') ?? ''),
+            'nip'        => (string) (session()->get('username') ?? ''),
+            'jabatan_id' => null,
+            'jabatan'    => '',
+            'unit_kerja' => 'Satuan Kerja Pelaksanaan Prasarana Strategis Riau',
+            'telepon'    => '',
+            'masa_kerja' => '',
+        ];
+
+        try {
+            $db = db_connect();
+            if (! $db->tableExists('mst_pegawai')) {
+                return $profile;
+            }
+
+            $username = trim((string) session()->get('username'));
+            $fullName = trim((string) session()->get('fullName'));
+
+            $row = null;
+            if ($username !== '') {
+                $row = $db->table('mst_pegawai')->where('nip', $username)->get()->getRowArray();
+            }
+            if (! is_array($row) && $fullName !== '') {
+                $row = $db->table('mst_pegawai')->where('nama', $fullName)->get()->getRowArray();
+            }
+
+            if (is_array($row)) {
+                $profile['id']         = $row['id'] ?? null;
+                $profile['nama']       = (string) ($row['nama'] ?? $profile['nama']);
+                $profile['nip']        = (string) ($row['nip'] ?? $profile['nip']);
+                $profile['jabatan_id'] = $row['jabatan_id'] ?? null;
+                $profile['jabatan']    = (string) ($row['jabatan'] ?? $row['nama_jabatan'] ?? '');
+                $profile['telepon']    = (string) ($row['no_hp'] ?? $row['telepon'] ?? '');
+                if (! empty($row['unit_kerja'])) {
+                    $profile['unit_kerja'] = (string) $row['unit_kerja'];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback ke data session
+        }
+
+        return $profile;
+    }
+
+    private function getActiveKopSuratId(): ?int
+    {
+        try {
+            $db = db_connect();
+            if (! $db->tableExists('kop_surat')) {
+                return null;
+            }
+            $row = $db->table('kop_surat')->select('id')->orderBy('is_active', 'DESC')->orderBy('id', 'DESC')->get()->getRowArray();
+
+            return is_array($row) && isset($row['id']) ? (int) $row['id'] : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function normalizeJam24(string $raw): ?string
+    {
+        $clean = str_replace('.', ':', trim($raw));
+        if (preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $clean, $m)) {
+            return sprintf('%02d:%02d', (int) $m[1], (int) $m[2]);
+        }
+
+        return null;
+    }
+
+    private function calculateWorkingDays(string $startDate, string $endDate): int
+    {
+        $holidays = [];
+        try {
+            $db = db_connect();
+            if ($db->tableExists('mst_tanggal_merah')) {
+                $rows = $db->table('mst_tanggal_merah')
+                    ->select('tanggal')
+                    ->where('tanggal >=', $startDate)
+                    ->where('tanggal <=', $endDate)
+                    ->get()
+                    ->getResultArray();
+                foreach ($rows as $r) {
+                    if (! empty($r['tanggal'])) {
+                        $holidays[(string) $r['tanggal']] = true;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Lanjutkan tanpa tanggal merah jika tabel tidak ada
+        }
+
+        $count   = 0;
+        $current = strtotime($startDate);
+        $endTs   = strtotime($endDate);
+        $guard   = 0;
+
+        while ($current !== false && $endTs !== false && $current <= $endTs && $guard < 366) {
+            $dow  = (int) date('N', $current); // 6=Sabtu, 7=Minggu
+            $date = date('Y-m-d', $current);
+            if ($dow < 6 && ! isset($holidays[$date])) {
+                $count++;
+            }
+            $current = strtotime('+1 day', $current);
+            $guard++;
+        }
+
+        return $count;
     }
 }
