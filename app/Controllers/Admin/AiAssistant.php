@@ -1352,14 +1352,42 @@ class AiAssistant extends BaseController
             $roleName   = strtolower(trim((string) session()->get('role')));
             $roleId     = null;
 
-            if ($db->tableExists('mst_role')) {
-                foreach ($db->table('mst_role')->get()->getResultArray() as $r) {
-                    $candidate = strtolower(trim((string) ($r['nama_role'] ?? $r['role'] ?? $r['name'] ?? '')));
-                    if ($candidate === $roleName) {
-                        $roleId = (int) ($r['id'] ?? 0);
-                        break;
-                    }
+            if ($db->tableExists('access_roles') && $roleName !== '') {
+                $variants = [$roleName];
+                if (str_contains($roleName, 'super')) {
+                    $variants[] = 'super administrator';
+                    $variants[] = 'super_administrator';
+                    $variants[] = 'super-admin';
+                    $variants[] = 'superadmin';
                 }
+
+                $roleRow = $db->table('access_roles')
+                    ->select('id')
+                    ->whereIn('LOWER(role_key)', array_values(array_unique($variants)))
+                    ->where('is_active', 1)
+                    ->orderBy('id', 'ASC')
+                    ->get()
+                    ->getRowArray();
+
+                if (! is_array($roleRow) && $db->fieldExists('role_name', 'access_roles')) {
+                    $roleRow = $db->table('access_roles')
+                        ->select('id')
+                        ->whereIn('LOWER(role_name)', array_values(array_unique($variants)))
+                        ->where('is_active', 1)
+                        ->orderBy('id', 'ASC')
+                        ->get()
+                        ->getRowArray();
+                }
+
+                if (is_array($roleRow) && isset($roleRow['id'])) {
+                    $roleId = (int) $roleRow['id'];
+                }
+            }
+
+            if (! $roleId && $roleName === 'admin') {
+                $roleId = 1;
+            } elseif (! $roleId && $roleName === 'editor') {
+                $roleId = 2;
             }
 
             if (! $roleId) {
