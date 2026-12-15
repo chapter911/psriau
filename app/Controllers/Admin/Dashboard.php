@@ -1214,6 +1214,7 @@ class Dashboard extends BaseController
                     'color'                      => trim((string) ($t['color'] ?? '#1E88E5')) ?: '#1E88E5',
                     'hari_dinas'                 => max(0, (int) ($t['hari_dinas'] ?? 1)),
                     'malam_inap'                 => max(0, (int) ($t['malam_inap'] ?? 0)),
+                    'jumlah_kamar_manual'        => max(0, (int) ($t['jumlah_kamar'] ?? 0)),
                     'anggota'                    => $anggotaClean,
                     'transport_items'            => $cleanItems,
                     'has_custom_transport_items' => true,
@@ -1248,6 +1249,9 @@ class Dashboard extends BaseController
                     if (isset($ov[$intField]) && $ov[$intField] !== '') {
                         $pCfg[$intField] = max(0, (int) $ov[$intField]);
                     }
+                }
+                if (isset($ov['jumlah_kamar']) && (int) $ov['jumlah_kamar'] > 0) {
+                    $pCfg['jumlah_kamar_manual'] = (int) $ov['jumlah_kamar'];
                 }
                 if (isset($ov['anggota']) && is_array($ov['anggota'])) {
                     $cleanAnggota = array_values(array_unique(array_filter(array_map('trim', $ov['anggota']), static fn ($v) => $v !== '')));
@@ -1563,9 +1567,12 @@ class Dashboard extends BaseController
             $hasCustomAnggota = isset($p['anggota']) && is_array($p['anggota']) && $p['anggota'] !== [];
             $anggotaPekan = $hasCustomAnggota ? $p['anggota'] : $timInti;
             $personilPekan = $hasCustomAnggota ? max(1, count($anggotaPekan)) : $jumlahPersonil;
-            $kamarPekan = ($hasCustomAnggota && $personilPekan !== $jumlahPersonil)
+            $kamarAuto = ($hasCustomAnggota && $personilPekan !== $jumlahPersonil)
                 ? (int) ceil($personilPekan / 2)
                 : $jumlahKamar;
+            // Jumlah kamar dapat diisi manual per tim (mis. membawa pihak luar yang tidak terdaftar)
+            $kamarManual = max(0, (int) ($p['jumlah_kamar_manual'] ?? 0));
+            $kamarPekan = $kamarManual > 0 ? $kamarManual : $kamarAuto;
 
             // Kalkulasi RAB per Tim (Uang Harian, Penginapan, dan Rincian Item Transportasi Dinamis)
             $hariDinas  = (int) $p['hari_dinas'];
@@ -1697,6 +1704,8 @@ class Dashboard extends BaseController
                     'anggota'         => $anggotaPekan,
                     'jumlah_personil' => $personilPekan,
                     'jumlah_kamar'    => $kamarPekan,
+                    'jumlah_kamar_auto'   => $kamarAuto,
+                    'jumlah_kamar_manual' => $kamarManual,
                     'hari_dinas'      => $hariDinas,
                     'malam_inap'      => $malamInap,
                     'hari_sewa'       => $hariSewa,
@@ -2450,6 +2459,7 @@ class Dashboard extends BaseController
                 'anggota'         => $anggotaArr,
                 'hari_dinas'      => max(0, (int) $this->request->getPost('hari_dinas')),
                 'malam_inap'      => max(0, (int) $this->request->getPost('malam_inap')),
+                'jumlah_kamar'    => max(0, (int) $this->request->getPost('jumlah_kamar_manual')),
                 'sekolah'         => $sekolahArr,
                 'transport_items' => $items,
             ];
@@ -2501,6 +2511,7 @@ class Dashboard extends BaseController
                 'anggota'    => $anggotaArr,
                 'hari_dinas' => max(0, (int) $this->request->getPost('hari_dinas')),
                 'malam_inap' => max(0, (int) $this->request->getPost('malam_inap')),
+                'jumlah_kamar' => max(0, (int) $this->request->getPost('jumlah_kamar_manual')),
             ];
 
             $sekNpsns = $this->request->getPost('sekolah_npsn');
@@ -2666,6 +2677,7 @@ class Dashboard extends BaseController
                 'anggota'         => is_array($r['anggota'] ?? null) ? $r['anggota'] : [],
                 'hari_dinas'      => (int) ($r['hari_dinas'] ?? 1),
                 'malam_inap'      => (int) ($r['malam_inap'] ?? 0),
+                'jumlah_kamar'    => (int) ($r['jumlah_kamar_manual'] ?? 0),
                 'sekolah'         => $sekArr,
                 'transport_items' => $tItems,
             ];

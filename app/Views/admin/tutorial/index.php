@@ -276,6 +276,12 @@ graph TD
     A1 -->|Submenu 1: Sebaran Sekolah| B["Peta Sebaran Sekolah (/admin/map) &amp; Filter (Tipe Map, NPSN, Wilayah, Paket)"]
     A1 -->|Submenu 2: Rencana Perjalanan| B2["Peta Rencana Perjalanan (/admin/map/perjalanan): Visualisasi Koridor, Rute &amp; Jadwal 29 Sekolah"]
     B2 --> B3["Filter Perjalanan per Pekan (1 s/d 8), Jalur Darat/Tol vs Jalur Laut Roro/Speedboat"]
+    B2 --> B4["Klik 'Edit Tim &amp; RAB': Atur Anggota, Hari, Malam Inap &amp; Jumlah Kamar"]
+    B4 --> B5{"Kolom Jumlah Kamar Diisi?"}
+    B5 -->|Kosong| B6["Otomatis: 2 Orang / 1 Kamar dari Jumlah Anggota"]
+    B5 -->|Diisi Manual| B7["Pakai Angka Manual (mis. Membawa Pihak Luar Tidak Terdaftar)"]
+    B6 --> B8["Penginapan = Kamar x Malam x Tarif SBM, Tersimpan ke RAB, Excel &amp; PDF"]
+    B7 --> B8
     B --> C["Opsi 1: Klik Tombol 'Export Peta A3' di Header Halaman"]
     B --> D["Opsi 2: Klik Marker Sekolah &amp; Buka Modal Detail Sekolah"]
     D --> E["Klik Tombol 'Export Peta A3' pada Modal Detail"]
@@ -1655,7 +1661,7 @@ graph TD
                             <div class="card-body">
                                 <h6 class="font-weight-bold text-primary"><i class="fas fa-route mr-1"></i> Peta Rencana Perjalanan Labelisasi Aset BMN</h6>
                                 <p class="small text-muted mb-2"><code>/admin/map/perjalanan</code></p>
-                                <p class="small mb-0">Halaman visualisasi spasial rencana perjalanan monitoring dan pemasangan label aset BMN mencakup 29 sekolah sasaran (11.455 aset) pada paket PHTC Riau 2, 5, 6, 7, dan 8. Dilengkapi filter interaktif 8 Pekan Dinas (Target Selesai Pra-Ramadan per 4 Februari 2027), garis rute perjalanan darat/tol dan jalur perairan (RORO/Speedboat), penanda urutan sekolah, rincian jadwal kunjungan, moda transportasi, status menginap/PP, dan tautan unduh draf jadwal Excel resmi.</p>
+                                <p class="small mb-0">Halaman visualisasi spasial rencana perjalanan monitoring dan pemasangan label aset BMN mencakup 29 sekolah sasaran (11.455 aset) pada paket PHTC Riau 2, 5, 6, 7, dan 8. Dilengkapi filter interaktif 8 Pekan Dinas (Target Selesai Pra-Ramadan per 4 Februari 2027), garis rute perjalanan darat/tol dan jalur perairan (RORO/Speedboat), penanda urutan sekolah, rincian jadwal kunjungan, moda transportasi, status menginap/PP, dan tautan unduh draf jadwal Excel resmi. Pada modal <strong>Edit Tim &amp; Rincian RAB</strong>, kolom <strong>Jumlah Kamar</strong> dapat diisi manual per tim (mis. bila membawa pihak luar yang tidak terdaftar); jika dikosongkan, kamar dihitung otomatis 2 orang/kamar dari jumlah anggota.</p>
                             </div>
                         </div>
                     </div>

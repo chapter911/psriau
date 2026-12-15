@@ -514,11 +514,11 @@
                             </div>
                         </div>
                         <div class="form-row">
-                            <div class="form-group col-md-3 col-6 mb-2">
+                            <div class="form-group col-md-2 col-6 mb-2">
                                 <label class="small font-weight-bold mb-1">Tanggal Mulai</label>
                                 <input type="date" class="form-control form-control-sm" name="tgl_mulai" id="editTripTglMulai" required>
                             </div>
-                            <div class="form-group col-md-3 col-6 mb-2">
+                            <div class="form-group col-md-2 col-6 mb-2">
                                 <label class="small font-weight-bold mb-1">Tanggal Selesai</label>
                                 <input type="date" class="form-control form-control-sm" name="tgl_selesai" id="editTripTglSelesai" required>
                             </div>
@@ -526,19 +526,23 @@
                                 <label class="small font-weight-bold mb-1">Label Periode</label>
                                 <input type="text" class="form-control form-control-sm" name="periode" id="editPekanPeriode" placeholder="otomatis dari tanggal" required>
                             </div>
-                            <div class="form-group col-md-1 col-6 mb-2" style="min-width: 72px;">
+                            <div class="form-group col-md-1 col-4 mb-2" style="min-width: 72px;">
                                 <label class="small font-weight-bold mb-1">Hari</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="hari_dinas" id="editPekanHari" required>
                             </div>
-                            <div class="form-group col-md-2 col-6 mb-2">
+                            <div class="form-group col-md-2 col-4 mb-2">
                                 <label class="small font-weight-bold mb-1">Malam Inap</label>
                                 <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="malam_inap" id="editPekanMalam" required>
+                            </div>
+                            <div class="form-group col-md-2 col-4 mb-2">
+                                <label class="small font-weight-bold mb-1" for="editPekanKamar" title="Kosongkan untuk hitung otomatis (2 org/kamar). Isi manual bila membawa pihak luar yang tidak terdaftar.">Jumlah Kamar</label>
+                                <input type="number" min="0" step="1" class="form-control form-control-sm js-pekan-calc" name="jumlah_kamar_manual" id="editPekanKamar" placeholder="Otomatis">
                             </div>
                         </div>
                         <div class="form-group mb-1">
                             <label class="small font-weight-bold mb-1" for="editPekanAnggota">Anggota Tim yang Berangkat (Multi-Select — bebas berbeda tiap tim)</label>
                             <select class="form-control form-control-sm no-select2" name="anggota[]" id="editPekanAnggota" multiple></select>
-                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian &amp; Penginapan (2 org/kamar) otomatis menyesuaikan jumlah anggota tim ini.</small>
+                            <small class="text-muted" style="font-size: 11px;">Pilih pegawai dari daftar (atau ketik nama baru lalu Enter). Uang Harian &amp; Penginapan (2 org/kamar) otomatis menyesuaikan jumlah anggota tim ini. <b>Jumlah Kamar</b> dapat diisi manual (mis. membawa pihak luar yang tidak terdaftar); kosongkan untuk kembali otomatis.</small>
                         </div>
                     </div>
 
@@ -2087,13 +2091,19 @@ document.addEventListener('DOMContentLoaded', function() {
         const globalKamar = Number(cfg.jumlah_kamar ?? 2);
         const selectedMembers = getSelectedPekanMembers();
         const personil = selectedMembers.length > 0 ? selectedMembers.length : globalPersonil;
-        const kamar = (selectedMembers.length > 0 && personil !== globalPersonil)
+        const kamarAuto = (selectedMembers.length > 0 && personil !== globalPersonil)
             ? Math.ceil(personil / 2)
             : globalKamar;
+        const kamarInp = document.getElementById('editPekanKamar');
+        const kamarManual = kamarInp ? Math.max(0, parseInt(kamarInp.value || '0', 10) || 0) : 0;
+        const kamar = kamarManual > 0 ? kamarManual : kamarAuto;
+        if (kamarInp) {
+            kamarInp.placeholder = `Otomatis (${kamarAuto})`;
+        }
 
         const badgeEl = document.getElementById('editPekanPersonilBadge');
         if (badgeEl) {
-            badgeEl.innerText = `${personil} Personil • ${kamar} Kamar`;
+            badgeEl.innerText = `${personil} Personil • ${kamar} Kamar${kamarManual > 0 ? ' (manual)' : ''}`;
         }
 
         const tHarian = Number(cfg.tarif_harian ?? 370000);
@@ -2130,7 +2140,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const breakdownRows = [
             `<tr><td>Uang Harian</td><td class="text-muted">${personil} org × ${hari} hr × ${formatRupiah(tHarian)}</td><td class="text-right font-weight-bold">${formatRupiah(harianTotal)}</td></tr>`,
-            `<tr><td>Penginapan</td><td class="text-muted">${kamar} kmr × ${malam} mlm × ${formatRupiah(tInap)}</td><td class="text-right font-weight-bold">${formatRupiah(inapTotal)}</td></tr>`,
+            `<tr><td>Penginapan</td><td class="text-muted">${kamar} kmr${kamarManual > 0 ? ' (manual)' : ''} × ${malam} mlm × ${formatRupiah(tInap)}</td><td class="text-right font-weight-bold">${formatRupiah(inapTotal)}</td></tr>`,
             `<tr><td>Transportasi &amp; Logistik</td><td class="text-muted">${itemCount} item rincian pada tabel di atas</td><td class="text-right font-weight-bold">${formatRupiah(transportTotal)}</td></tr>`,
         ];
 
@@ -2374,6 +2384,8 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('editPekanPeriode').value = p ? (p.periode || '') : formatPeriodeRangeJs(tMulai, tSelesai);
         document.getElementById('editPekanHari').value = p ? (r.hari_dinas ?? 0) : 3;
         document.getElementById('editPekanMalam').value = p ? (r.malam_inap ?? 0) : 2;
+        const kamarManualInit = p ? Number(r.jumlah_kamar_manual || 0) : 0;
+        document.getElementById('editPekanKamar').value = kamarManualInit > 0 ? kamarManualInit : '';
 
         const anggotaInit = p
             ? (Array.isArray(r.anggota) && r.anggota.length > 0 ? r.anggota : (Array.isArray(p.anggota) && p.anggota.length > 0 ? p.anggota : (cfg.tim_inti || [])))
