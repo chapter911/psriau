@@ -367,6 +367,12 @@
         color: #1d4ed8;
     }
 
+    .doc-photo-slot__btn--replace:hover {
+        background: #fef3c7;
+        border-color: #fcd34d;
+        color: #b45309;
+    }
+
     .doc-photo-slot__btn--remove {
         background: #fee2e2;
         border-color: #fecaca;
@@ -933,6 +939,7 @@
                                                 <div class="doc-photo-slot__actions">
                                                     <button type="button" class="doc-photo-slot__btn btn-move-prev" title="Geser ke kiri/atas"><i class="fas fa-arrow-left"></i></button>
                                                     <button type="button" class="doc-photo-slot__btn btn-move-next" title="Geser ke kanan/bawah"><i class="fas fa-arrow-right"></i></button>
+                                                    <button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--replace btn-replace-photo" title="Ganti foto ini (urutan tetap)"><i class="fas fa-sync-alt"></i></button>
                                                     <button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--zoom btn-preview-photo" title="Preview foto"><i class="fas fa-search-plus"></i></button>
                                                     <button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--remove btn-remove-existing" title="Hapus foto ini">&times;</button>
                                                 </div>
@@ -952,6 +959,7 @@
                                 Belum ada foto dokumentasi. Pilih atau seret foto ke area upload di atas untuk mulai menyusun.
                             </div>
                             <div id="newFotoKeteranganHidden" class="d-none"></div>
+                            <input type="file" id="fotoReplaceInput" accept="image/*" class="d-none">
                         </div>
                         <small class="text-muted d-block mt-2">Format gambar umum didukung, bisa pilih banyak foto sekaligus. Foto akan dikompresi otomatis agar ukuran file tetap ringan.</small>
                     </div>
@@ -1198,6 +1206,8 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
     var removedExistingIndices = [];
     var draggedSlot = null;
     var activeLightboxIndex = -1;
+    var replaceInput = document.getElementById('fotoReplaceInput');
+    var pendingReplaceSlot = null;
 
     function escapeAttr(str) {
         return String(str || '')
@@ -1358,6 +1368,7 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
                 '<div class="doc-photo-slot__actions">' +
                     '<button type="button" class="doc-photo-slot__btn btn-move-prev" title="Geser ke kiri/atas"><i class="fas fa-arrow-left"></i></button>' +
                     '<button type="button" class="doc-photo-slot__btn btn-move-next" title="Geser ke kanan/bawah"><i class="fas fa-arrow-right"></i></button>' +
+                    '<button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--replace btn-replace-photo" title="Ganti foto ini (urutan tetap)"><i class="fas fa-sync-alt"></i></button>' +
                     '<button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--zoom btn-preview-photo" title="Preview foto"><i class="fas fa-search-plus"></i></button>' +
                     '<button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--remove btn-remove-new" title="Hapus foto ini">&times;</button>' +
                 '</div>' +
@@ -1501,6 +1512,15 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
                 return;
             }
 
+            if (e.target.closest('.btn-replace-photo')) {
+                if (replaceInput) {
+                    pendingReplaceSlot = slot;
+                    replaceInput.value = '';
+                    replaceInput.click();
+                }
+                return;
+            }
+
             if (e.target.closest('.btn-preview-photo') || e.target.closest('.doc-photo-slot__img-wrap')) {
                 var slots = getSlots();
                 var slotIdx = slots.indexOf(slot);
@@ -1636,6 +1656,106 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
         fileInput.addEventListener('change', function () {
             addFiles(fileInput.files);
             fileInput.value = '';
+        });
+    }
+
+    async function replacePhotoInSlot(slot, rawFile) {
+        if (!slot || !rawFile || !rawFile.type || rawFile.type.indexOf('image/') !== 0) {
+            showNotice('Silakan pilih file gambar yang valid untuk mengganti foto.', 'danger');
+            return;
+        }
+
+        showNotice('Mengompresi foto pengganti...', 'info');
+        var result = await window.compressPerjadinImageFile(rawFile, { maxDimension: 1600, quality: 0.78 });
+        var finalFile = result.file || rawFile;
+        var sizeLabel = formatFileSize(finalFile.size);
+        if (result.compressed) {
+            sizeLabel += ' (dikompresi dari ' + formatFileSize(result.originalSize) + ')';
+        }
+        var newPreviewUrl = URL.createObjectURL(finalFile);
+        var captionInput = slot.querySelector('.doc-photo-caption-input');
+        var currentCaption = captionInput ? captionInput.value : '';
+        var imgEl = slot.querySelector('.doc-photo-slot__img-wrap img');
+        var badgeEl = slot.querySelector('.doc-photo-slot__order .badge');
+
+        if (slot.getAttribute('data-photo-type') === 'existing') {
+            var origIdx = parseInt(slot.getAttribute('data-orig-index'), 10);
+            if (!isNaN(origIdx) && !removedExistingIndices.includes(origIdx)) {
+                removedExistingIndices.push(origIdx);
+            }
+            updateRemovedIndices();
+
+            var newItem = {
+                file: finalFile,
+                previewUrl: newPreviewUrl,
+                name: finalFile.name,
+                sizeLabel: sizeLabel,
+                keterangan: currentCaption
+            };
+            var newIdx = selectedItems.length;
+            selectedItems.push(newItem);
+
+            slot.setAttribute('data-photo-type', 'new');
+            slot.removeAttribute('data-orig-index');
+            slot.setAttribute('data-new-index', String(newIdx));
+            slot.classList.remove('existing-photo-item');
+            slot.classList.add('new-photo-item');
+            slot._selectedItemRef = newItem;
+
+            var removeBtn = slot.querySelector('.btn-remove-existing');
+            if (removeBtn) {
+                removeBtn.classList.remove('btn-remove-existing');
+                removeBtn.classList.add('btn-remove-new');
+            }
+
+            if (captionInput) {
+                captionInput.removeAttribute('name');
+                captionInput.classList.add('selected-photo-desc');
+                captionInput.addEventListener('input', function () {
+                    newItem.keterangan = this.value;
+                });
+            }
+
+            if (badgeEl) {
+                badgeEl.className = 'badge badge-warning text-dark';
+                badgeEl.textContent = 'Diganti • ' + sizeLabel;
+            }
+        } else {
+            var itemRef = slot._selectedItemRef;
+            if (itemRef) {
+                if (itemRef.previewUrl) URL.revokeObjectURL(itemRef.previewUrl);
+                itemRef.file = finalFile;
+                itemRef.previewUrl = newPreviewUrl;
+                itemRef.name = finalFile.name;
+                itemRef.sizeLabel = sizeLabel;
+                itemRef.keterangan = currentCaption;
+            }
+            if (badgeEl) {
+                badgeEl.className = 'badge badge-info';
+                badgeEl.textContent = 'Baru • ' + sizeLabel;
+            }
+        }
+
+        if (imgEl) {
+            imgEl.src = newPreviewUrl;
+            imgEl.alt = finalFile.name;
+        }
+
+        syncFileInput();
+        refreshGridMetadata();
+        updateCounter();
+        showNotice('Foto berhasil diganti pada posisi yang sama.', 'info');
+    }
+
+    if (replaceInput) {
+        replaceInput.addEventListener('change', function () {
+            var file = replaceInput.files && replaceInput.files[0];
+            var targetSlot = pendingReplaceSlot;
+            pendingReplaceSlot = null;
+            replaceInput.value = '';
+            if (file && targetSlot) {
+                replacePhotoInSlot(targetSlot, file);
+            }
         });
     }
 
@@ -1852,6 +1972,106 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
         fileInput.addEventListener('change', function () {
             addFiles(fileInput.files);
             fileInput.value = '';
+        });
+    }
+
+    async function replacePhotoInSlot(slot, rawFile) {
+        if (!slot || !rawFile || !rawFile.type || rawFile.type.indexOf('image/') !== 0) {
+            showNotice('Silakan pilih file gambar yang valid untuk mengganti foto.', 'danger');
+            return;
+        }
+
+        showNotice('Mengompresi foto pengganti...', 'info');
+        var result = await window.compressPerjadinImageFile(rawFile, { maxDimension: 1600, quality: 0.78 });
+        var finalFile = result.file || rawFile;
+        var sizeLabel = formatFileSize(finalFile.size);
+        if (result.compressed) {
+            sizeLabel += ' (dikompresi dari ' + formatFileSize(result.originalSize) + ')';
+        }
+        var newPreviewUrl = URL.createObjectURL(finalFile);
+        var captionInput = slot.querySelector('.doc-photo-caption-input');
+        var currentCaption = captionInput ? captionInput.value : '';
+        var imgEl = slot.querySelector('.doc-photo-slot__img-wrap img');
+        var badgeEl = slot.querySelector('.doc-photo-slot__order .badge');
+
+        if (slot.getAttribute('data-photo-type') === 'existing') {
+            var origIdx = parseInt(slot.getAttribute('data-orig-index'), 10);
+            if (!isNaN(origIdx) && !removedExistingIndices.includes(origIdx)) {
+                removedExistingIndices.push(origIdx);
+            }
+            updateRemovedIndices();
+
+            var newItem = {
+                file: finalFile,
+                previewUrl: newPreviewUrl,
+                name: finalFile.name,
+                sizeLabel: sizeLabel,
+                keterangan: currentCaption
+            };
+            var newIdx = selectedItems.length;
+            selectedItems.push(newItem);
+
+            slot.setAttribute('data-photo-type', 'new');
+            slot.removeAttribute('data-orig-index');
+            slot.setAttribute('data-new-index', String(newIdx));
+            slot.classList.remove('existing-photo-item');
+            slot.classList.add('new-photo-item');
+            slot._selectedItemRef = newItem;
+
+            var removeBtn = slot.querySelector('.btn-remove-existing');
+            if (removeBtn) {
+                removeBtn.classList.remove('btn-remove-existing');
+                removeBtn.classList.add('btn-remove-new');
+            }
+
+            if (captionInput) {
+                captionInput.removeAttribute('name');
+                captionInput.classList.add('selected-photo-desc');
+                captionInput.addEventListener('input', function () {
+                    newItem.keterangan = this.value;
+                });
+            }
+
+            if (badgeEl) {
+                badgeEl.className = 'badge badge-warning text-dark';
+                badgeEl.textContent = 'Diganti • ' + sizeLabel;
+            }
+        } else {
+            var itemRef = slot._selectedItemRef;
+            if (itemRef) {
+                if (itemRef.previewUrl) URL.revokeObjectURL(itemRef.previewUrl);
+                itemRef.file = finalFile;
+                itemRef.previewUrl = newPreviewUrl;
+                itemRef.name = finalFile.name;
+                itemRef.sizeLabel = sizeLabel;
+                itemRef.keterangan = currentCaption;
+            }
+            if (badgeEl) {
+                badgeEl.className = 'badge badge-info';
+                badgeEl.textContent = 'Baru • ' + sizeLabel;
+            }
+        }
+
+        if (imgEl) {
+            imgEl.src = newPreviewUrl;
+            imgEl.alt = finalFile.name;
+        }
+
+        syncFileInput();
+        refreshGridMetadata();
+        updateCounter();
+        showNotice('Foto berhasil diganti pada posisi yang sama.', 'info');
+    }
+
+    if (replaceInput) {
+        replaceInput.addEventListener('change', function () {
+            var file = replaceInput.files && replaceInput.files[0];
+            var targetSlot = pendingReplaceSlot;
+            pendingReplaceSlot = null;
+            replaceInput.value = '';
+            if (file && targetSlot) {
+                replacePhotoInSlot(targetSlot, file);
+            }
         });
     }
 
