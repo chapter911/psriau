@@ -274,19 +274,24 @@ $resolvePhotoSrc = static function ($photo): string {
 
     .foto-grid td {
         width: 50%;
+        height: 61mm;
         border: 1px solid #000;
-        padding: 5px;
+        padding: 3px;
         vertical-align: middle;
         text-align: center;
     }
 
     .foto-grid img {
         max-width: 100%;
-        max-height: 170px;
+        max-height: 52mm;
         width: auto;
         height: auto;
         display: block;
         margin: 0 auto;
+    }
+
+    .foto-grid img.no-caption {
+        max-height: 58mm;
     }
     </style>
 </head>
@@ -497,20 +502,20 @@ $resolvePhotoSrc = static function ($photo): string {
                 <tr>
                     <?php foreach ($row as $photo): ?>
                     <td>
-                        <?php $src = $resolvePhotoSrc($photo); ?>
-                        <?php if ($src !== ''): ?>
-                        <img src="<?= esc($src); ?>" alt="Dokumentasi">
-                        <?php else: ?>
-                        <div style="height:170px"></div>
-                        <?php endif; ?>
-                        <?php 
+                        <?php
+                            $src = $resolvePhotoSrc($photo);
                             $keterangan = '';
                             if (is_array($photo) && isset($photo['keterangan'])) {
                                 $keterangan = trim((string) $photo['keterangan']);
                             }
                         ?>
+                        <?php if ($src !== ''): ?>
+                        <img src="<?= esc($src); ?>" alt="Dokumentasi" class="<?= $keterangan === '' ? 'no-caption' : ''; ?>">
+                        <?php else: ?>
+                        <div style="height:52mm"></div>
+                        <?php endif; ?>
                         <?php if ($keterangan !== ''): ?>
-                        <div style="margin-top: 4px; font-size: 9pt; font-weight: bold; line-height: 1.2;"><?= esc($keterangan); ?></div>
+                        <div style="margin-top: 3px; font-size: 8.5pt; font-weight: bold; line-height: 1.2;"><?= esc($keterangan); ?></div>
                         <?php endif; ?>
                     </td>
                     <?php endforeach; ?>

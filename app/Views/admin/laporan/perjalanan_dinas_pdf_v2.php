@@ -555,7 +555,7 @@ foreach ($photos as $photo) {
             text-align: center;
             font-weight: 700;
             font-size: 11.5pt;
-            margin: 0 0 10px 0;
+            margin: 0 0 6px 0;
             text-transform: uppercase;
         }
 
@@ -566,19 +566,24 @@ foreach ($photos as $photo) {
 
         .photo-grid td {
             width: 50%;
+            height: 61mm;
             border: 1px solid #000;
-            padding: 4px;
+            padding: 3px;
             text-align: center;
             vertical-align: middle;
         }
 
         .photo-grid img {
             max-width: 100%;
-            max-height: 175px;
+            max-height: 53mm;
             width: auto;
             height: auto;
             display: block;
             margin: 0 auto;
+        }
+
+        .photo-grid img.no-caption {
+            max-height: 58mm;
         }
 
         .photo-caption {
@@ -682,7 +687,7 @@ foreach ($photos as $photo) {
                     <tr>
                         <?php foreach ($pair as $item): ?>
                             <td>
-                                <img src="<?= $item['src']; ?>" alt="Dokumentasi Kegiatan">
+                                <img src="<?= $item['src']; ?>" alt="Dokumentasi Kegiatan" class="<?= $item['keterangan'] === '' ? 'no-caption' : ''; ?>">
                                 <?php if ($item['keterangan'] !== ''): ?>
                                     <div class="photo-caption"><?= esc($item['keterangan']); ?></div>
                                 <?php endif; ?>
