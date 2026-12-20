@@ -1618,6 +1618,24 @@ class Dokumentasi extends BaseController
 
             $seenHashes = [];
 
+            $batchToken = date('YmdHis') . '_' . bin2hex(random_bytes(4));
+            $sourcesTempDir = ROOTPATH . 'do_not_upload/temp';
+            if (! is_dir($sourcesTempDir)) {
+                @mkdir($sourcesTempDir, 0775, true);
+            }
+            $this->cleanupOldWatermarkSources($sourcesTempDir);
+            $sourcesZipPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $batchToken . '.zip';
+            $sourcesMetaPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $batchToken . '.json';
+            $sourcesZip = new \ZipArchive();
+            $sourcesZipOpened = ($sourcesZip->open($sourcesZipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true);
+            $sourcesMap = [];
+            $savedLogoEntry = null;
+            if ($sourcesZipOpened && $customLogoPath !== null && is_file($customLogoPath)) {
+                $logoExt = strtolower(pathinfo($customLogoPath, PATHINFO_EXTENSION) ?: 'png');
+                $savedLogoEntry = 'custom_logo.' . $logoExt;
+                $sourcesZip->addFile($customLogoPath, $savedLogoEntry);
+            }
+
             foreach ($imageFilesToProcess as $index => $item) {
                 $sourceImgPath = $item['path'];
                 $origName = $item['original_name'];
@@ -1701,6 +1719,14 @@ class Dokumentasi extends BaseController
 
                 $res = $watermarkService->processImage($sourceImgPath, $processOptions);
 
+                if ($res['success'] && $sourcesZipOpened && is_file($sourceImgPath)) {
+                    $srcExt = strtolower(pathinfo($sourceImgPath, PATHINFO_EXTENSION) ?: 'jpg');
+                    $srcEntry = 'src_' . $index . '.' . $srcExt;
+                    if ($sourcesZip->addFile($sourceImgPath, $srcEntry)) {
+                        $sourcesMap[$relativeZipPath] = $srcEntry;
+                    }
+                }
+
                 // Jika berkas berasal dari ekstrak ZIP sementara, hapus source file yang sudah selesai diproses
                 // untuk menghemat ruang disk seketika (Rule #3)
                 if ($isZip && is_file($sourceImgPath)) {
@@ -1730,31 +1756,44 @@ class Dokumentasi extends BaseController
                 }
             }
 
+            if ($sourcesZipOpened) {
+                $sourcesZip->close();
+                @file_put_contents($sourcesMetaPath, json_encode([
+                    'map'           => $sourcesMap,
+                    'custom_logo'   => $savedLogoEntry,
+                    'template'      => $template,
+                    'show_minimap'  => $showMiniMap,
+                    'grouping_mode' => $groupingMode,
+                    'update_exif'   => $updateExif,
+                    'notes'         => $catatan,
+                ], JSON_UNESCAPED_UNICODE));
+            }
+
             if (empty($processedResults)) {
+                @unlink($sourcesZipPath);
+                @unlink($sourcesMetaPath);
                 $errMsg = $lastFailError ?? 'Gagal memproses watermark pada foto-foto yang diunggah.';
                 return $sendError(422, $errMsg);
             }
 
-            // 8. Buat ZIP Download untuk Batch Mode (Mempertahankan Struktur Subfolder Asli & Pengelompokan Lokasi)
+            // 8. Buat ZIP Download (selalu simpan arsip hasil agar fitur Edit Manual & Preview bekerja di mode Single maupun Batch)
             $zipDownloadUrl = null;
-            $batchToken = null;
-            if ($isBatchMode || count($processedResults) > 1) {
-                $batchToken = date('YmdHis') . '_' . bin2hex(random_bytes(4));
-                $downloadsDir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'watermark_hasil' . DIRECTORY_SEPARATOR . 'downloads';
-                if (! is_dir($downloadsDir)) {
-                    @mkdir($downloadsDir, 0775, true);
-                }
+            $downloadsDir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'watermark_hasil' . DIRECTORY_SEPARATOR . 'downloads';
+            if (! is_dir($downloadsDir)) {
+                @mkdir($downloadsDir, 0775, true);
+            }
 
-                $zipOutPath = $downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $batchToken . '.zip';
-                $zipBatch = new \ZipArchive();
-                if ($zipBatch->open($zipOutPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
-                    foreach ($processedResults as $pRes) {
-                        if (is_file($pRes['temp_path'])) {
-                            $zipEntryName = $pRes['relative_zip_path'] ?? $pRes['file_name'];
-                            $zipBatch->addFile($pRes['temp_path'], $zipEntryName);
-                        }
+            $zipOutPath = $downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $batchToken . '.zip';
+            $zipBatch = new \ZipArchive();
+            if ($zipBatch->open($zipOutPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+                foreach ($processedResults as $pRes) {
+                    if (is_file($pRes['temp_path'])) {
+                        $zipEntryName = $pRes['relative_zip_path'] ?? $pRes['file_name'];
+                        $zipBatch->addFile($pRes['temp_path'], $zipEntryName);
                     }
-                    $zipBatch->close();
+                }
+                $zipBatch->close();
+                if ($isBatchMode || count($processedResults) > 1) {
                     $zipDownloadUrl = site_url('/admin/dokumentasi/watermark-foto/download-batch-zip/' . $batchToken);
                 }
             }
@@ -1789,6 +1828,12 @@ class Dokumentasi extends BaseController
                     'date'         => $r['meta']['datetime']['date'] ?? '',
                     'time'         => $r['meta']['datetime']['time'] ?? '',
                     'day'          => $r['meta']['datetime']['day'] ?? '',
+                    'raw_ymd'      => $r['meta']['datetime']['raw_ymd'] ?? '',
+                    'location'     => $r['meta']['location'] ?? '',
+                    'coordinates'  => $r['meta']['coordinates'] ?? '',
+                    'notes'        => $catatan,
+                    'template'     => $template,
+                    'show_minimap' => $showMiniMap,
                 ], $processedResults),
                 'csrf_token'       => csrf_token(),
                 'csrf_hash'        => csrf_hash(),
@@ -1958,6 +2003,264 @@ class Dokumentasi extends BaseController
             'csrf_token'   => csrf_token(),
             'csrf_hash'    => csrf_hash(),
         ]);
+    }
+
+    /**
+     * Bersihkan arsip sumber sementara yang berumur lebih dari 24 jam di do_not_upload/temp (Rule #3).
+     */
+    private function cleanupOldWatermarkSources(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $now = time();
+        foreach (glob($dir . DIRECTORY_SEPARATOR . 'watermark_sources_*') ?: [] as $path) {
+            if (is_file($path) && ($now - (int) @filemtime($path) > 86400)) {
+                @unlink($path);
+            }
+        }
+    }
+
+    /**
+     * Render ulang watermark satu atau beberapa foto terpilih dari hasil yang sudah keluar
+     * (misalnya mengganti jam, tanggal, lokasi, koordinat, catatan, template, atau mini peta).
+     */
+    public function reprocessSelected(string $token)
+    {
+        if (! $this->canAccessWatermarkMenu()) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Akses ditolak (Rule #4).',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        if (! preg_match('/^[a-zA-Z0-9_]+$/', $token)) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Token batch tidak valid.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $sourcesTempDir = ROOTPATH . 'do_not_upload/temp';
+        $this->cleanupOldWatermarkSources($sourcesTempDir);
+        $sourcesZipPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $token . '.zip';
+        $sourcesMetaPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $token . '.json';
+
+        $downloadsDir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'watermark_hasil' . DIRECTORY_SEPARATOR . 'downloads';
+        $batchZipPath = $downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $token . '.zip';
+
+        if (! is_file($sourcesZipPath) || ! is_file($sourcesMetaPath) || ! is_file($batchZipPath)) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Berkas sumber asli untuk sesi ini sudah kedaluwarsa. Silakan proses ulang foto.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $sourcesMeta = json_decode((string) @file_get_contents($sourcesMetaPath), true);
+        if (! is_array($sourcesMeta) || empty($sourcesMeta['map'])) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Metadata arsip sumber tidak valid.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $rawEntries = (array) ($this->request->getPost('entries') ?? []);
+        $entries = [];
+        foreach ($rawEntries as $rawEntry) {
+            if (! is_string($rawEntry)) {
+                continue;
+            }
+            $norm = str_replace('\\', '/', trim(rawurldecode($rawEntry)));
+            $parts = array_filter(explode('/', $norm), static fn ($p) => $p !== '' && $p !== '.' && $p !== '..');
+            $clean = implode('/', $parts);
+            if ($clean !== '') {
+                $entries[] = $clean;
+            }
+        }
+        $entries = array_values(array_unique($entries));
+
+        if (empty($entries)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Pilih minimal 1 foto untuk diedit.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $template = strtolower(trim((string) ($this->request->getPost('template') ?? ($sourcesMeta['template'] ?? 'marki'))));
+        if (! in_array($template, ['marki', 'timemark', 'classic'], true)) {
+            $template = 'marki';
+        }
+        $showMiniMap = (int) ($this->request->getPost('show_minimap') ?? ($sourcesMeta['show_minimap'] ? 1 : 0)) === 1;
+        $manualDate = trim((string) ($this->request->getPost('manual_date') ?? ''));
+        $manualTime = trim((string) ($this->request->getPost('manual_time') ?? ''));
+        $timeSeqMode = strtolower(trim((string) ($this->request->getPost('time_sequence_mode') ?? 'same')));
+        $lokasi = trim((string) ($this->request->getPost('lokasi') ?? ''));
+        $koordinat = trim((string) ($this->request->getPost('koordinat') ?? ''));
+        $catatan = trim((string) ($this->request->getPost('catatan') ?? ''));
+        $updateExif = (int) ($this->request->getPost('update_exif') ?? ($sourcesMeta['update_exif'] ? 1 : 0)) === 1;
+        $needFullUri = (int) ($this->request->getPost('need_full_uri') ?? 0) === 1;
+
+        $workDir = $sourcesTempDir . DIRECTORY_SEPARATOR . 'reprocess_' . bin2hex(random_bytes(5));
+        if (! is_dir($workDir)) {
+            @mkdir($workDir, 0775, true);
+        }
+
+        $srcZip = new \ZipArchive();
+        if ($srcZip->open($sourcesZipPath) !== true) {
+            $this->cleanUpDirectory($workDir);
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Gagal membuka arsip foto asli di server.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $batchZip = new \ZipArchive();
+        if ($batchZip->open($batchZipPath) !== true) {
+            $srcZip->close();
+            $this->cleanUpDirectory($workDir);
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Gagal membuka arsip hasil watermark.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        try {
+            // Ekstrak logo kustom jika ada
+            $customLogoPath = null;
+            if (! empty($sourcesMeta['custom_logo'])) {
+                $logoBytes = $srcZip->getFromName((string) $sourcesMeta['custom_logo']);
+                if ($logoBytes !== false) {
+                    $customLogoPath = $workDir . DIRECTORY_SEPARATOR . basename((string) $sourcesMeta['custom_logo']);
+                    @file_put_contents($customLogoPath, $logoBytes);
+                }
+            }
+
+            $watermarkService = new \App\Libraries\TimeMarkWatermarkService();
+            $updatedItems = [];
+            $cacheBust = time() . '_' . bin2hex(random_bytes(2));
+
+            foreach ($entries as $idx => $relEntry) {
+                $srcEntry = $sourcesMeta['map'][$relEntry] ?? null;
+                if ($srcEntry === null) {
+                    $baseRel = basename($relEntry);
+                    foreach ($sourcesMeta['map'] as $k => $v) {
+                        if (basename($k) === $baseRel) {
+                            $srcEntry = $v;
+                            break;
+                        }
+                    }
+                }
+                if ($srcEntry === null) {
+                    continue;
+                }
+
+                $rawBytes = $srcZip->getFromName($srcEntry);
+                if ($rawBytes === false) {
+                    continue;
+                }
+
+                $srcExt = strtolower(pathinfo($srcEntry, PATHINFO_EXTENSION) ?: 'jpg');
+                $tmpSrcPath = $workDir . DIRECTORY_SEPARATOR . 'in_' . $idx . '.' . $srcExt;
+                $tmpOutPath = $workDir . DIRECTORY_SEPARATOR . 'out_' . $idx . '.' . $srcExt;
+                @file_put_contents($tmpSrcPath, $rawBytes);
+
+                $useExifDate = ($manualDate === '');
+                $useExifTime = ($manualTime === '');
+                $manualTimeMode = ($timeSeqMode === 'increment_1m' && count($entries) > 1) ? 'interval' : 'fixed';
+
+                $res = $watermarkService->processImage($tmpSrcPath, [
+                    'template'                    => $template,
+                    'show_minimap'                => $showMiniMap,
+                    'watermark_size'              => 'auto',
+                    'logo_path'                   => $customLogoPath,
+                    'manual_date'                 => $manualDate,
+                    'manual_time'                 => $manualTime,
+                    'manual_time_mode'            => $manualTimeMode,
+                    'sequence_index'              => $idx,
+                    'interval_minutes'            => 1,
+                    'use_exif_date'               => $useExifDate,
+                    'use_exif_time'               => $useExifTime,
+                    'use_exif_location'           => ($lokasi === '' && $koordinat === ''),
+                    'update_exif'                 => $updateExif,
+                    'location'                    => $lokasi,
+                    'coordinates'                 => $koordinat !== '' ? $koordinat : null,
+                    'notes'                       => $catatan !== '' ? $catatan : null,
+                    'save_to_path'                => $tmpOutPath,
+                    'output_quality'              => 92,
+                    'need_full_uri'               => $needFullUri && count($entries) === 1,
+                    'generate_thumb'              => true,
+                    'thumb_width'                 => 360,
+                    'thumb_quality'               => 68,
+                    'grouping_mode'               => (string) ($sourcesMeta['grouping_mode'] ?? 'kab_kec'),
+                ]);
+
+                if (! $res['success'] || ! is_file($tmpOutPath)) {
+                    continue;
+                }
+
+                // Timpa entri di dalam ZIP hasil utama
+                $batchZip->deleteName($relEntry);
+                $batchZip->addFile($tmpOutPath, $relEntry);
+
+                $updatedItems[] = [
+                    'relative_path' => $relEntry,
+                    'data_uri'      => $res['thumb_data_uri'] ?? $res['data_uri'],
+                    'full_uri'      => $res['data_uri'] ?? null,
+                    'view_url'      => site_url('/admin/dokumentasi/watermark-foto/download-batch-item/' . $token . '?entry=' . rawurlencode($relEntry) . '&v=' . $cacheBust),
+                    'download_url'  => site_url('/admin/dokumentasi/watermark-foto/download-batch-item/' . $token . '?download=1&entry=' . rawurlencode($relEntry) . '&v=' . $cacheBust),
+                    'date'          => $res['meta']['datetime']['date'] ?? '',
+                    'time'          => $res['meta']['datetime']['time'] ?? '',
+                    'day'           => $res['meta']['datetime']['day'] ?? '',
+                    'raw_ymd'       => $res['meta']['datetime']['raw_ymd'] ?? '',
+                    'location'      => $res['meta']['location'] ?? '',
+                    'coordinates'   => $res['meta']['coordinates'] ?? '',
+                    'notes'         => $catatan,
+                    'template'      => $template,
+                    'show_minimap'  => $showMiniMap,
+                ];
+            }
+
+            $batchZip->close();
+            $srcZip->close();
+
+            // Hapus cache ZIP selektif lama agar unduhan berikutnya selalu memuat foto terbaru
+            foreach (glob($downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $token . '_sel_*.zip') ?: [] as $selZip) {
+                @unlink($selZip);
+            }
+
+            if (empty($updatedItems)) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'     => 'error',
+                    'message'    => 'Tidak ada foto yang berhasil dirender ulang.',
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash(),
+                ]);
+            }
+
+            return $this->response->setJSON([
+                'status'        => 'ok',
+                'message'       => count($updatedItems) . ' foto berhasil diperbarui dan dirender ulang!',
+                'updated_items' => $updatedItems,
+                'csrf_token'    => csrf_token(),
+                'csrf_hash'     => csrf_hash(),
+            ]);
+        } finally {
+            $this->cleanUpDirectory($workDir);
+        }
     }
 
     /**
@@ -2312,6 +2615,21 @@ class Dokumentasi extends BaseController
             ];
 
             $res = $watermarkService->processImage($sourceImgPath, $processOptions);
+
+            $sourceEntry = null;
+            if ($res['success'] && is_file($sourceImgPath)) {
+                $chunkSourcesZipPath = $tempWorkingDir . DIRECTORY_SEPARATOR . 'sources.zip';
+                $csZip = new \ZipArchive();
+                if ($csZip->open($chunkSourcesZipPath, \ZipArchive::CREATE) === true) {
+                    $srcExt = strtolower(pathinfo($sourceImgPath, PATHINFO_EXTENSION) ?: 'jpg');
+                    $sourceEntry = 'src_' . $seqIndex . '_' . $localIdx . '.' . $srcExt;
+                    if (! $csZip->addFile($sourceImgPath, $sourceEntry)) {
+                        $sourceEntry = null;
+                    }
+                    $csZip->close();
+                }
+            }
+
             @unlink($sourceImgPath); // Immediate cleanup of input source file (Rule #3)
 
             if ($res['success']) {
@@ -2340,6 +2658,7 @@ class Dokumentasi extends BaseController
                     'data_uri'         => $res['thumb_data_uri'] ?? $res['data_uri'],
                     'meta'             => $res['meta'],
                     'temp_path'        => $outTempPath,
+                    'source_entry'     => $sourceEntry,
                     'has_gps'          => $hasGps,
                     'kabupaten'        => $kab,
                     'kecamatan'        => $kec,
@@ -2472,6 +2791,41 @@ class Dokumentasi extends BaseController
 
             $zipDownloadUrl = site_url('/admin/dokumentasi/watermark-foto/download-batch-zip/' . $batchToken);
 
+            // Pindahkan arsip sumber ke do_not_upload/temp agar fitur Edit Manual Foto Terpilih dapat merender ulang dari foto asli
+            $sourcesTempDir = ROOTPATH . 'do_not_upload/temp';
+            $this->cleanupOldWatermarkSources($sourcesTempDir);
+            $chunkSourcesZipPath = $tempWorkingDir . DIRECTORY_SEPARATOR . 'sources.zip';
+            $finalSourcesZipPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $batchToken . '.zip';
+            $finalSourcesMetaPath = $sourcesTempDir . DIRECTORY_SEPARATOR . 'watermark_sources_' . $batchToken . '.json';
+            if (is_file($chunkSourcesZipPath) && @rename($chunkSourcesZipPath, $finalSourcesZipPath)) {
+                $sourcesMap = [];
+                $savedLogoEntry = null;
+                foreach ($allItems as $it) {
+                    $rPath = $it['relative_zip_path'] ?? basename($it['temp_path']);
+                    if (! empty($it['source_entry'])) {
+                        $sourcesMap[$rPath] = $it['source_entry'];
+                    }
+                }
+                if ($customLogoPath !== null && is_file($customLogoPath)) {
+                    $fz = new \ZipArchive();
+                    if ($fz->open($finalSourcesZipPath) === true) {
+                        $logoExt = strtolower(pathinfo($customLogoPath, PATHINFO_EXTENSION) ?: 'png');
+                        $savedLogoEntry = 'custom_logo.' . $logoExt;
+                        $fz->addFile($customLogoPath, $savedLogoEntry);
+                        $fz->close();
+                    }
+                }
+                @file_put_contents($finalSourcesMetaPath, json_encode([
+                    'map'           => $sourcesMap,
+                    'custom_logo'   => $savedLogoEntry,
+                    'template'      => $template,
+                    'show_minimap'  => $showMiniMap,
+                    'grouping_mode' => $groupingMode,
+                    'update_exif'   => $updateExif,
+                    'notes'         => $catatan,
+                ], JSON_UNESCAPED_UNICODE));
+            }
+
             return $this->response->setJSON([
                 'status'           => 'ok',
                 'is_finished'      => true,
@@ -2496,6 +2850,12 @@ class Dokumentasi extends BaseController
                     'date'         => $r['meta']['datetime']['date'] ?? '',
                     'time'         => $r['meta']['datetime']['time'] ?? '',
                     'day'          => $r['meta']['datetime']['day'] ?? '',
+                    'raw_ymd'      => $r['meta']['datetime']['raw_ymd'] ?? '',
+                    'location'     => $r['meta']['location'] ?? '',
+                    'coordinates'  => $r['meta']['coordinates'] ?? '',
+                    'notes'        => $catatan,
+                    'template'     => $template,
+                    'show_minimap' => $showMiniMap,
                 ], $allItems),
                 'processed_files'  => $chunkProcessedDetails,
                 'csrf_token'       => csrf_token(),

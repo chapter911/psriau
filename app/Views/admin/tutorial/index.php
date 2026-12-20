@@ -1186,8 +1186,10 @@ graph TD
     PROG_CHUNK --> V
     V --> VIEW["Dual-View: Otomatis Beralih ke Tab 'Hasil Akhir'"]
     VIEW --> W{"Preview &amp; Centang Foto Sebelum Download"}
-    W -->|Foto Tunggal| X["Preview Resolusi Penuh + Centang Foto &amp; Unduh Berkas Bersih Tanpa Awalan 'watermark_'"]
-    W -->|Banyak Foto / ZIP / Folder| Y["Galeri Preview + Navigasi Prev/Next + Centang per Foto/Folder (Pilih Semua / Batal Semua)"]
+    W -->|Foto Tunggal| X["Preview Resolusi Penuh + Edit Manual + Centang Foto &amp; Unduh Berkas Bersih Tanpa Awalan 'watermark_'"]
+    W -->|Banyak Foto / ZIP / Folder| Y["Galeri Preview + Edit per Foto / Edit Terpilih + Navigasi Prev/Next + Centang per Foto/Folder"]
+    Y -->|Edit Manual| Y_EDIT["Modal Edit Hasil: Ubah Jam (Sama / +1 Menit Berurutan), Tanggal, Format, Mini Peta, Lokasi, GPS &amp; Catatan &rarr; Render Ulang dari Foto Asli"]
+    Y_EDIT --> Y
     Y -->|1 Foto Dicentang| Y1["Unduh Langsung 1 Berkas Foto Terpilih"]
     Y -->|2+ atau Semua Foto Dicentang| Y2["Unduh File ZIP Selektif / Lengkap Sesuai Foto yang Dicentang (Subfolder Lokasi Tetap Utuh)"]
                 </pre>
@@ -2690,8 +2692,9 @@ graph TD
                                     </li>
                                 </ul>
                             </li>
-                            <li><strong>Preview Interaktif, Centang Selektif &amp; Unduh Hasil Tanpa Awalan "watermark_":</strong>
+                            <li><strong>Preview Interaktif, Edit Manual Hasil, Centang Selektif &amp; Unduh Hasil Tanpa Awalan "watermark_":</strong>
                                 <ul>
+                                    <li><strong>Edit Manual Satu atau Beberapa Foto Setelah Hasil Keluar:</strong> Baik pada hasil tunggal maupun galeri batch, pengguna dapat mengeklik tombol kuning <strong>Edit</strong> (pada kartu foto, toolbar <em>Edit Terpilih</em> untuk banyak foto yang dicentang sekaligus, maupun tombol <em>Edit Foto Ini</em> di dalam modal preview) untuk mengubah <strong>Jam</strong> (mendukung <em>Sama Semua</em> atau <em>Berurutan +1 Menit per Foto</em>), <strong>Tanggal</strong>, <strong>Format Watermark</strong>, <strong>Mini Peta GPS</strong>, <strong>Lokasi</strong>, <strong>Koordinat</strong>, dan <strong>Catatan</strong>. Server otomatis merender ulang langsung dari berkas foto asli (tanpa menurunkan kualitas) dan memperbarui galeri serta arsip ZIP seketika.</li>
                                     <li><strong>Preview Penuh &amp; Navigasi Antar-Foto Sebelum Download:</strong> Pengguna dapat mengeklik foto atau tombol kaca pembesar (<i class="fas fa-search-plus"></i>) pada galeri hasil untuk membuka <strong>Modal Preview Resolusi Penuh</strong> lengkap dengan tombol navigasi Sebelumnya/Berikutnya (serta panah keyboard <code>&larr;</code> / <code>&rarr;</code>) dan kotak centang langsung di dalam modal preview.</li>
                                     <li><strong>Centang / Seleksi Foto Terlebih Dahulu:</strong> Setiap kartu foto (maupun header kelompok folder lokasi GPS) dilengkapi kotak centang serta toolbar <strong>Pilih Semua</strong> dan <strong>Batal Semua</strong>. Jika pengguna hanya mencentang sebagian foto:
                                         <ul class="mt-1">

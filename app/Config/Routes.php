@@ -480,6 +480,7 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->post('dokumentasi/watermark-foto/extract-meta', 'Admin\\Dokumentasi::extractMeta');
 	$routes->get('dokumentasi/watermark-foto/download-batch-zip/(:segment)', 'Admin\\Dokumentasi::downloadBatchZip/$1');
 	$routes->post('dokumentasi/watermark-foto/prepare-selected-zip/(:segment)', 'Admin\\Dokumentasi::prepareSelectedZip/$1');
+	$routes->post('dokumentasi/watermark-foto/reprocess-selected/(:segment)', 'Admin\\Dokumentasi::reprocessSelected/$1');
 	$routes->get('dokumentasi/watermark-foto/download-batch-item/(:segment)', 'Admin\\Dokumentasi::downloadBatchItem/$1');
 	$routes->get('dokumentasi/watermark-foto/download-batch-item/(:segment)/(:any)', 'Admin\\Dokumentasi::downloadBatchItem/$1/$2');
 

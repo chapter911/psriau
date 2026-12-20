@@ -897,7 +897,7 @@
                                 </div>
                             </div>
 
-                            <!-- TOOLBAR PILIH / CENTANG FOTO SEBELUM DOWNLOAD -->
+                            <!-- TOOLBAR PILIH / CENTANG & EDIT FOTO SEBELUM DOWNLOAD -->
                             <div class="bg-light border rounded p-2 mb-2 d-flex flex-wrap justify-content-between align-items-center shadow-xs">
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-outline-primary font-weight-bold py-1 px-2" id="btnSelectAllResults">
@@ -907,9 +907,14 @@
                                         <i class="far fa-square mr-1"></i> Batal Semua
                                     </button>
                                 </div>
-                                <span class="badge badge-success px-2 py-1 font-weight-bold mt-1 mt-sm-0" id="selectedResultCountBadge" style="font-size: 11px;">
-                                    0 / 0 Foto Dipilih
-                                </span>
+                                <div class="d-flex align-items-center mt-1 mt-sm-0">
+                                    <button type="button" class="btn btn-warning btn-sm font-weight-bold py-1 px-2 mr-2" id="btnEditSelectedResults" title="Edit jam, tanggal, lokasi, atau format foto yang dicentang">
+                                        <i class="fas fa-edit mr-1"></i> Edit Terpilih
+                                    </button>
+                                    <span class="badge badge-success px-2 py-1 font-weight-bold" id="selectedResultCountBadge" style="font-size: 11px;">
+                                        0 / 0 Foto Dipilih
+                                    </span>
+                                </div>
                             </div>
 
                             <!-- TOMBOL DOWNLOAD SELEKTIF / BATCH ZIP -->
@@ -949,6 +954,9 @@
                             <div class="d-flex justify-content-between">
                                 <button type="button" class="btn btn-success font-weight-bold flex-fill mr-2 py-2" id="btnDownloadSingle">
                                     <i class="fas fa-download mr-1"></i> <span id="btnDownloadSingleText">Download Foto Terpilih</span>
+                                </button>
+                                <button type="button" class="btn btn-warning font-weight-bold mr-2 py-2 px-3" id="btnEditSingleResult" title="Edit jam, tanggal, lokasi, atau format foto ini">
+                                    <i class="fas fa-edit mr-1"></i> Edit
                                 </button>
                                 <button type="button" class="btn btn-outline-secondary py-2" id="btnResetSingle">
                                     <i class="fas fa-redo mr-1"></i> Reset
@@ -995,6 +1003,9 @@
                     <span class="small text-muted mt-1" id="modalZoomMeta" style="font-size: 11px;"></span>
                 </div>
                 <div class="d-flex align-items-center">
+                    <button type="button" id="btnModalEditResultPhoto" class="btn btn-warning btn-sm font-weight-bold mr-2">
+                        <i class="fas fa-edit mr-1"></i> Edit Foto Ini
+                    </button>
                     <a href="#" id="modalZoomDownload" class="btn btn-outline-light btn-sm font-weight-bold" download>
                         <i class="fas fa-download mr-1"></i> Unduh Satuan Ini
                     </a>
@@ -1007,6 +1018,101 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDIT MANUAL FOTO HASIL WATERMARK -->
+<div class="modal fade" id="modalEditResultPhoto" tabindex="-1" role="dialog" aria-labelledby="modalEditResultPhotoTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h6 class="modal-title font-weight-bold" id="modalEditResultPhotoTitle">
+                    <i class="fas fa-edit mr-1"></i> Edit Manual Foto Hasil Watermark
+                </h6>
+                <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="alert alert-light border py-2 px-3 small mb-3">
+                    <strong>Target Edit:</strong> <span id="editResultTargetLabel" class="text-primary font-weight-bold">-</span>
+                </div>
+
+                <div class="form-row">
+                    <div class="col-6 form-group mb-2">
+                        <label for="editResultTime" class="small font-weight-bold text-dark mb-1">
+                            <i class="far fa-clock text-warning mr-1"></i> Jam Watermark:
+                        </label>
+                        <input type="time" class="form-control form-control-sm" id="editResultTime">
+                    </div>
+                    <div class="col-6 form-group mb-2">
+                        <label for="editResultDate" class="small font-weight-bold text-dark mb-1">
+                            <i class="far fa-calendar-alt text-primary mr-1"></i> Tanggal Watermark:
+                        </label>
+                        <input type="date" class="form-control form-control-sm" id="editResultDate">
+                    </div>
+                </div>
+
+                <div class="form-group mb-2 d-none" id="editResultTimeSeqGroup">
+                    <label for="editResultTimeSeqMode" class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-sort-numeric-down text-info mr-1"></i> Mode Jam untuk Banyak Foto:
+                    </label>
+                    <select class="form-control form-control-sm" id="editResultTimeSeqMode">
+                        <option value="same" selected>Sama Semua (Gunakan Jam di Atas)</option>
+                        <option value="increment_1m">Berurutan (+1 Menit per Foto)</option>
+                    </select>
+                </div>
+
+                <div class="form-row align-items-center mb-2">
+                    <div class="col-7 form-group mb-0">
+                        <label for="editResultTemplate" class="small font-weight-bold text-dark mb-1">
+                            <i class="fas fa-palette text-primary mr-1"></i> Format Watermark:
+                        </label>
+                        <select class="form-control form-control-sm" id="editResultTemplate">
+                            <option value="marki">Marki Minimalis</option>
+                            <option value="timemark">Timemark Kamera</option>
+                            <option value="classic">Klasik PU</option>
+                        </select>
+                    </div>
+                    <div class="col-5 pt-3">
+                        <div class="custom-control custom-switch">
+                            <input type="checkbox" class="custom-control-input" id="editResultMiniMap" value="1">
+                            <label class="custom-control-label small font-weight-bold text-success" for="editResultMiniMap" style="cursor: pointer;">
+                                Mini Peta GPS
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group mb-2">
+                    <label for="editResultLocation" class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-map-marker-alt text-danger mr-1"></i> Lokasi / Alamat:
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editResultLocation" placeholder="Kosongkan untuk mengikuti lokasi EXIF asli">
+                </div>
+
+                <div class="form-row">
+                    <div class="col-6 form-group mb-2">
+                        <label for="editResultCoords" class="small font-weight-bold text-dark mb-1">Koordinat GPS:</label>
+                        <input type="text" class="form-control form-control-sm" id="editResultCoords" placeholder="0.5071, 101.4478">
+                    </div>
+                    <div class="col-6 form-group mb-2">
+                        <label for="editResultNotes" class="small font-weight-bold text-dark mb-1">Catatan:</label>
+                        <input type="text" class="form-control form-control-sm" id="editResultNotes" placeholder="Opsional...">
+                    </div>
+                </div>
+
+                <small class="text-muted d-block mt-1" style="font-size: 11px;">
+                    <i class="fas fa-info-circle text-info mr-1"></i> Foto akan dirender ulang langsung dari berkas asli tanpa menurunkan kualitas, dan otomatis memperbarui file unduhan ZIP.
+                </small>
+            </div>
+            <div class="modal-footer py-2 bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-warning btn-sm font-weight-bold px-3" id="btnApplyEditResultPhoto">
+                    <i class="fas fa-magic mr-1"></i> Terapkan &amp; Render Ulang
+                </button>
             </div>
         </div>
     </div>
@@ -1504,6 +1610,25 @@
     background: rgba(10, 102, 194, 0.95);
     color: #ffffff;
 }
+.result-card-edit-btn {
+    position: absolute;
+    top: 6px;
+    right: 32px;
+    z-index: 4;
+    background: rgba(245, 158, 11, 0.92);
+    color: #0f172a;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.result-card-edit-btn:hover {
+    background: #d97706;
+    color: #ffffff;
+}
 .modal-nav-btn {
     position: absolute;
     top: 50%;
@@ -1597,6 +1722,7 @@ $(function() {
     var selectedFiles = [];
     var singleGeneratedUri = null;
     var singleProcessedFileName = null;
+    var singleResultItem = null;
     var currentZipDownloadUrl = null;
     var currentBatchToken = null;
     var currentBatchImages = [];
@@ -1605,6 +1731,8 @@ $(function() {
     var modalPreviewMode = 'result'; // 'input' | 'result'
     var inputPreviewVisibleCount = 24;
     var isDownloadingSelectedZip = false;
+    var editTargetItems = [];
+    var isReprocessingEdit = false;
     var isProcessing = false;
     var currentStep = 1;
 
@@ -2220,6 +2348,7 @@ $(function() {
 
         $('#modalResultSelectWrap').addClass('d-none');
         $('#modalZoomDownload').addClass('d-none');
+        $('#btnModalEditResultPhoto').addClass('d-none');
         $('#modalInputFooterActions').removeClass('d-none');
 
         $('#modalZoomCounterBadge').text((idx + 1) + ' / ' + selectedFiles.length).removeClass('d-none');
@@ -3806,8 +3935,10 @@ $(function() {
 
                     if (resp.mode === 'single' && resp.image_data) {
                         singleGeneratedUri = resp.image_data;
-                        if (resp.images && resp.images[0] && resp.images[0].file_name) {
-                            singleProcessedFileName = resp.images[0].file_name;
+                        currentBatchToken = resp.batch_token || null;
+                        singleResultItem = (resp.images && resp.images[0]) ? resp.images[0] : null;
+                        if (singleResultItem && singleResultItem.file_name) {
+                            singleProcessedFileName = singleResultItem.file_name;
                         } else if (selectedFiles && selectedFiles[0]) {
                             singleProcessedFileName = selectedFiles[0].name.replace(/\.(heic|heif)$/i, '.jpg');
                         }
@@ -4194,6 +4325,7 @@ $(function() {
         $('#modalInputFooterActions').addClass('d-none');
         $('#modalResultSelectWrap').removeClass('d-none');
         $('#modalZoomDownload').removeClass('d-none');
+        $('#btnModalEditResultPhoto').removeClass('d-none');
         $('#modalZoomImg').attr('src', thumbSrc).show();
         $('#modalZoomTitle').text(cleanTitle);
         $('#modalZoomCounterBadge').text((idx + 1) + ' / ' + currentBatchImages.length).removeClass('d-none');
@@ -4268,15 +4400,19 @@ $(function() {
         if (selectedCount === 0) {
             $btnDl.prop('disabled', true).removeClass('btn-success').addClass('btn-secondary');
             $btnTxt.text('Centang Minimal 1 Foto untuk Diunduh');
+            $('#btnEditSelectedResults').prop('disabled', true).html('<i class="fas fa-edit mr-1"></i> Edit Terpilih');
         } else if (selectedCount === 1) {
             $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
             $btnTxt.text('Download 1 Foto Terpilih');
+            $('#btnEditSelectedResults').prop('disabled', false).html('<i class="fas fa-edit mr-1"></i> Edit 1 Foto');
         } else if (selectedCount === total) {
             $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
             $btnTxt.text('Download Semua Foto Terpilih (' + total + ' Foto - ZIP)');
+            $('#btnEditSelectedResults').prop('disabled', false).html('<i class="fas fa-edit mr-1"></i> Edit (' + selectedCount + ')');
         } else {
             $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
             $btnTxt.text('Download ' + selectedCount + ' Foto Terpilih (File ZIP)');
+            $('#btnEditSelectedResults').prop('disabled', false).html('<i class="fas fa-edit mr-1"></i> Edit (' + selectedCount + ')');
         }
 
         if (activeModalPhotoIndex >= 0 && activeModalPhotoIndex < total) {
@@ -4344,6 +4480,18 @@ $(function() {
             checkWrap.append(checkInput);
             mediaWrap.append(checkWrap);
 
+            // Tombol edit manual foto ini
+            var editBtn = $('<button>')
+                .attr('type', 'button')
+                .addClass('result-card-edit-btn')
+                .attr('title', 'Edit jam, tanggal, atau lokasi foto ini')
+                .html('<i class="fas fa-edit"></i>')
+                .on('click', function(e) {
+                    e.stopPropagation();
+                    openEditResultModal([currentBatchImages[idx]]);
+                });
+            mediaWrap.append(editBtn);
+
             // Tombol preview zoom pojok kanan atas
             var zoomBtn = $('<button>')
                 .attr('type', 'button')
@@ -4395,9 +4543,12 @@ $(function() {
             card.append(caption);
 
             var timeText = (img.date && img.time) ? (img.date + ' ' + img.time) : '';
-            if (timeText) {
-                card.append($('<small>').addClass('text-muted d-block').css('font-size', '10px').text(timeText));
-            }
+            card.append(
+                $('<small>')
+                    .addClass('text-muted d-block result-card-time')
+                    .css('font-size', '10px')
+                    .text(timeText)
+            );
 
             col.append(card);
             container.append(col);
@@ -4713,6 +4864,7 @@ $(function() {
         $('#modalInputFooterActions').addClass('d-none');
         $('#modalResultSelectWrap').removeClass('d-none');
         $('#modalZoomDownload').removeClass('d-none');
+        $('#btnModalEditResultPhoto').removeClass('d-none');
         $('#modalZoomCounterBadge').addClass('d-none');
         $('#btnModalPrevPhoto, #btnModalNextPhoto').addClass('d-none');
         $('#modalZoomImg').attr('src', singleGeneratedUri).show();
@@ -4733,12 +4885,180 @@ $(function() {
         activeModalInputIndex = -1;
     });
 
+    function openEditResultModal(items) {
+        if (!currentBatchToken) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Tidak Dapat Diedit',
+                text: 'Sesi arsip sumber tidak tersedia. Silakan proses ulang foto.'
+            });
+            return;
+        }
+        var valid = (items || []).filter(function(it) { return it && (it.relative_path || it.file_name); });
+        if (valid.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Belum Ada Foto Dipilih',
+                text: 'Silakan centang minimal 1 foto terlebih dahulu.'
+            });
+            return;
+        }
+
+        editTargetItems = valid;
+        var first = valid[0];
+        var label = valid.length === 1
+            ? (first.orig_name || first.file_name || '1 Foto')
+            : (valid.length + ' Foto Terpilih');
+        $('#editResultTargetLabel').text(label);
+
+        $('#editResultTime').val(first.time || '');
+        $('#editResultDate').val(first.raw_ymd || '');
+        $('#editResultTemplate').val(first.template || ($('input[name="template"]:checked').val() || 'marki'));
+        $('#editResultMiniMap').prop('checked', !!first.show_minimap);
+        $('#editResultLocation').val(first.location || '');
+        $('#editResultCoords').val(first.coordinates || '');
+        $('#editResultNotes').val(first.notes !== undefined ? first.notes : ($('#catatan').val() || ''));
+
+        if (valid.length > 1) {
+            $('#editResultTimeSeqGroup').removeClass('d-none');
+            $('#editResultTimeSeqMode').val('same');
+        } else {
+            $('#editResultTimeSeqGroup').addClass('d-none');
+        }
+
+        $('#modalEditResultPhoto').modal('show');
+    }
+
+    $('#btnEditSelectedResults').on('click', function() {
+        var selected = currentBatchImages.filter(function(im) { return im._selected !== false; });
+        openEditResultModal(selected);
+    });
+
+    $('#btnEditSingleResult').on('click', function() {
+        if (singleResultItem) {
+            openEditResultModal([singleResultItem]);
+        }
+    });
+
+    $('#btnModalEditResultPhoto').on('click', function() {
+        if (modalPreviewMode !== 'result') return;
+        if (activeModalPhotoIndex >= 0 && activeModalPhotoIndex < currentBatchImages.length) {
+            var item = currentBatchImages[activeModalPhotoIndex];
+            $('#modalZoomPhoto').modal('hide');
+            openEditResultModal([item]);
+        } else if (singleResultItem) {
+            $('#modalZoomPhoto').modal('hide');
+            openEditResultModal([singleResultItem]);
+        }
+    });
+
+    $('#btnApplyEditResultPhoto').on('click', function() {
+        if (isReprocessingEdit || !currentBatchToken || editTargetItems.length === 0) return;
+
+        isReprocessingEdit = true;
+        var $btn = $(this);
+        var origHtml = $btn.html();
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Merender Ulang...');
+
+        var fd = new FormData();
+        editTargetItems.forEach(function(it) {
+            fd.append('entries[]', it.relative_path || it.file_name);
+        });
+        fd.append('manual_time', $('#editResultTime').val() || '');
+        fd.append('manual_date', $('#editResultDate').val() || '');
+        fd.append('time_sequence_mode', $('#editResultTimeSeqMode').val() || 'same');
+        fd.append('template', $('#editResultTemplate').val() || 'marki');
+        fd.append('show_minimap', $('#editResultMiniMap').is(':checked') ? '1' : '0');
+        fd.append('lokasi', $('#editResultLocation').val() || '');
+        fd.append('koordinat', $('#editResultCoords').val() || '');
+        fd.append('catatan', $('#editResultNotes').val() || '');
+        fd.append('update_exif', $('#updateExif').is(':checked') ? '1' : '0');
+        fd.append('need_full_uri', singleResultItem && currentBatchImages.length === 0 ? '1' : '0');
+        fd.append('<?= csrf_token() ?>', $('input[name="<?= csrf_token() ?>"]').val());
+
+        $.ajax({
+            url: '<?= site_url('/admin/dokumentasi/watermark-foto/reprocess-selected') ?>/' + encodeURIComponent(currentBatchToken),
+            type: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            success: function(resp) {
+                isReprocessingEdit = false;
+                $btn.prop('disabled', false).html(origHtml);
+
+                if (resp && resp.csrf_hash) {
+                    $('input[name="<?= csrf_token() ?>"]').val(resp.csrf_hash);
+                }
+
+                if (!resp || resp.status !== 'ok' || !Array.isArray(resp.updated_items)) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Render Ulang',
+                        text: (resp && resp.message) ? resp.message : 'Tidak dapat merender ulang foto.'
+                    });
+                    return;
+                }
+
+                // Update state & tampilan untuk setiap foto yang diperbarui
+                resp.updated_items.forEach(function(up) {
+                    if (singleResultItem && (singleResultItem.relative_path === up.relative_path || currentBatchImages.length === 0)) {
+                        $.extend(singleResultItem, up);
+                        if (up.full_uri) {
+                            singleGeneratedUri = up.full_uri;
+                            $('#singlePreviewImage').attr('src', up.full_uri);
+                        } else if (up.view_url) {
+                            singleGeneratedUri = up.view_url;
+                            $('#singlePreviewImage').attr('src', up.view_url);
+                        }
+                    }
+
+                    currentBatchImages.forEach(function(im, idx) {
+                        if (im.relative_path === up.relative_path) {
+                            $.extend(im, up);
+                            var $card = $('#batchGalleryGrid').find('.result-photo-card[data-idx="' + idx + '"]');
+                            if (up.data_uri) {
+                                $card.find('img').attr('src', up.data_uri);
+                            }
+                            $card.find('.result-card-time').text((up.date && up.time) ? (up.date + ' ' + up.time) : '');
+                        }
+                    });
+                });
+
+                $('#modalEditResultPhoto').modal('hide');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil Diperbarui!',
+                    text: resp.message || 'Watermark foto berhasil diperbarui.',
+                    timer: 2200,
+                    showConfirmButton: false
+                });
+            },
+            error: function(xhr) {
+                isReprocessingEdit = false;
+                $btn.prop('disabled', false).html(origHtml);
+                if (xhr.responseJSON && xhr.responseJSON.csrf_hash) {
+                    $('input[name="<?= csrf_token() ?>"]').val(xhr.responseJSON.csrf_hash);
+                }
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Render Ulang',
+                    text: (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Terjadi kendala saat merender ulang foto.'
+                });
+            }
+        });
+    });
+
     $('#btnResetAll, #btnResetSingle').on('click', function() {
         selectedFiles.forEach(revokeFilePreviewUrl);
         selectedFiles = [];
         inputPreviewVisibleCount = 24;
         singleGeneratedUri = null;
         singleProcessedFileName = null;
+        singleResultItem = null;
+        editTargetItems = [];
         currentZipDownloadUrl = null;
         currentBatchToken = null;
         currentBatchImages = [];
