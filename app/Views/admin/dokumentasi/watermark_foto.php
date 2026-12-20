@@ -191,7 +191,7 @@
                             <input type="file" id="folderInput" webkitdirectory directory multiple class="d-none">
                         </div>
 
-                        <div id="fileSelectedList" class="alert alert-light border py-2 px-3 small text-muted mb-2" style="display: none;"></div>
+                        <div id="fileSelectedList" class="card bg-white border p-2 mb-2 shadow-xs" style="display: none;"></div>
                         <div id="largeFileAlert" class="alert alert-warning py-2 px-3 small text-dark mb-3 shadow-xs" style="display: none;"></div>
 
                         <!-- Navigasi Langkah 1 -->
@@ -850,40 +850,70 @@
 
                         <!-- HASIL BATCH / ZIP CONTAINER -->
                         <div id="batchResultContainer" style="display: none;">
-                            <div class="alert alert-success d-flex align-items-center justify-content-between p-3 mb-3">
+                            <div class="alert alert-success d-flex align-items-center justify-content-between p-2 px-3 mb-2">
                                 <div>
-                                    <h6 class="font-weight-bold mb-0">
+                                    <h6 class="font-weight-bold mb-0 small">
                                         <i class="fas fa-check-circle mr-1"></i> <span id="batchCountText">0</span> Foto Berhasil Diproses!
-                                        <span id="batchClusterInfoBadge" class="badge badge-primary ml-1 d-none font-weight-normal" style="font-size: 11px;"></span>
+                                        <span id="batchClusterInfoBadge" class="badge badge-primary ml-1 d-none font-weight-normal" style="font-size: 10.5px;"></span>
                                     </h6>
+                                    <small class="text-dark d-block mt-1" style="font-size: 11px;">
+                                        Klik gambar untuk <strong>Preview penuh</strong>, lalu <strong>centang</strong> foto yang ingin diunduh.
+                                    </small>
                                 </div>
                             </div>
 
-                            <!-- TOMBOL DOWNLOAD BATCH ZIP -->
-                            <div class="mb-3" id="batchZipDownloadAction" style="display: none;">
-                                <a href="#" id="linkDownloadBatchZip" class="btn btn-success btn-block btn-lg font-weight-bold shadow-sm">
-                                    <i class="fas fa-file-archive mr-2"></i> Download Semua Foto (File ZIP)
-                                </a>
+                            <!-- TOOLBAR PILIH / CENTANG FOTO SEBELUM DOWNLOAD -->
+                            <div class="bg-light border rounded p-2 mb-2 d-flex flex-wrap justify-content-between align-items-center shadow-xs">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-primary font-weight-bold py-1 px-2" id="btnSelectAllResults">
+                                        <i class="fas fa-check-double mr-1"></i> Pilih Semua
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary py-1 px-2" id="btnUnselectAllResults">
+                                        <i class="far fa-square mr-1"></i> Batal Semua
+                                    </button>
+                                </div>
+                                <span class="badge badge-success px-2 py-1 font-weight-bold mt-1 mt-sm-0" id="selectedResultCountBadge" style="font-size: 11px;">
+                                    0 / 0 Foto Dipilih
+                                </span>
                             </div>
 
-                            <!-- GALLERY GRID MINI PREVIEWS -->
+                            <!-- TOMBOL DOWNLOAD SELEKTIF / BATCH ZIP -->
+                            <div class="mb-3" id="batchZipDownloadAction" style="display: none;">
+                                <button type="button" id="btnDownloadSelectedResults" class="btn btn-success btn-block btn-lg font-weight-bold shadow-sm">
+                                    <i class="fas fa-download mr-2"></i> <span id="btnDownloadSelectedText">Download Foto Terpilih</span>
+                                </button>
+                            </div>
+
+                            <!-- GALLERY GRID MINI PREVIEWS + CHECKBOX -->
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="font-weight-bold small text-dark mb-0">Galeri Foto Hasil:</label>
-                                <span class="badge badge-light border text-muted">Klik foto untuk perbesar</span>
+                                <label class="font-weight-bold small text-dark mb-0">Galeri Preview &amp; Pilihan Foto:</label>
+                                <span class="badge badge-light border text-muted"><i class="fas fa-search-plus mr-1"></i>Klik foto = Preview | Kotak kiri = Centang</span>
                             </div>
                             <div class="row" id="batchGalleryGrid" style="max-height: 480px; overflow-y: auto;"></div>
                         </div>
 
                         <!-- HASIL SINGLE CONTAINER -->
                         <div id="singleResultContainer" style="display: none;">
-                            <div class="text-center mb-3">
-                                <img id="singlePreviewImage" src="" alt="Watermark Preview" class="img-fluid rounded shadow border cursor-pointer" style="max-height: 400px; object-fit: contain;" title="Klik untuk perbesar">
+                            <div class="position-relative text-center mb-2">
+                                <img id="singlePreviewImage" src="" alt="Watermark Preview" class="img-fluid rounded shadow border cursor-pointer" style="max-height: 380px; object-fit: contain;" title="Klik untuk preview ukuran penuh">
+                                <button type="button" class="btn btn-dark btn-xs position-absolute shadow-sm" id="btnPreviewSingleZoom" style="top: 8px; right: 8px; opacity: 0.88;">
+                                    <i class="fas fa-search-plus mr-1"></i> Preview Penuh
+                                </button>
                             </div>
 
+                            <div class="bg-light border rounded p-2 px-3 mb-3 d-flex justify-content-between align-items-center shadow-xs">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" id="chkSingleSelectDownload" checked>
+                                    <label class="custom-control-label small font-weight-bold text-dark" for="chkSingleSelectDownload" style="cursor: pointer;">
+                                        Centang foto ini untuk diunduh
+                                    </label>
+                                </div>
+                                <span class="badge badge-light border text-muted text-truncate ml-2" id="singleResultFileNameBadge" style="max-width: 170px;">foto.jpg</span>
+                            </div>
 
                             <div class="d-flex justify-content-between">
                                 <button type="button" class="btn btn-success font-weight-bold flex-fill mr-2 py-2" id="btnDownloadSingle">
-                                    <i class="fas fa-download mr-1"></i> Download Foto
+                                    <i class="fas fa-download mr-1"></i> <span id="btnDownloadSingleText">Download Foto Terpilih</span>
                                 </button>
                                 <button type="button" class="btn btn-outline-secondary py-2" id="btnResetSingle">
                                     <i class="fas fa-redo mr-1"></i> Reset
@@ -897,24 +927,51 @@
     </div>
 </form>
 
-<!-- MODAL IMAGE ZOOM VIEWER -->
+<!-- MODAL IMAGE ZOOM VIEWER (DENGAN NAVIGASI PREV/NEXT & CENTANG LANGSUNG) -->
 <div class="modal fade" id="modalZoomPhoto" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
         <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header py-2 bg-dark text-white">
-                <h6 class="modal-title font-weight-bold" id="modalZoomTitle">Detail Foto Watermark</h6>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <div class="modal-header py-2 bg-dark text-white align-items-center">
+                <div class="d-flex align-items-center text-truncate pr-2">
+                    <span class="badge badge-primary mr-2 d-none" id="modalZoomCounterBadge">1 / 1</span>
+                    <h6 class="modal-title font-weight-bold text-truncate mb-0" id="modalZoomTitle">Detail Foto Watermark</h6>
+                </div>
+                <button type="button" class="close text-white ml-auto" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body text-center p-2 bg-dark">
-                <img id="modalZoomImg" src="" alt="Zoom" class="img-fluid rounded" style="max-height: 80vh;">
+            <div class="modal-body text-center p-2 bg-dark position-relative">
+                <button type="button" class="btn btn-light btn-sm modal-nav-btn modal-nav-prev d-none" id="btnModalPrevPhoto" title="Foto Sebelumnya (&larr;)">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <img id="modalZoomImg" src="" alt="Zoom" class="img-fluid rounded" style="max-height: 76vh;">
+                <button type="button" class="btn btn-light btn-sm modal-nav-btn modal-nav-next d-none" id="btnModalNextPhoto" title="Foto Berikutnya (&rarr;)">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
             </div>
-            <div class="modal-footer py-2 bg-dark text-white d-flex justify-content-between border-top border-secondary">
-                <span class="small text-muted" id="modalZoomMeta"></span>
-                <a href="#" id="modalZoomDownload" class="btn btn-success btn-sm font-weight-bold" download>
-                    <i class="fas fa-download mr-1"></i> Download File Ini
-                </a>
+            <div class="modal-footer py-2 bg-dark text-white d-flex flex-wrap justify-content-between align-items-center border-top border-secondary">
+                <div class="d-flex flex-column text-left mr-2 mb-1 mb-sm-0">
+                    <div class="custom-control custom-checkbox" id="modalResultSelectWrap">
+                        <input type="checkbox" class="custom-control-input" id="modalZoomSelectCheckbox" checked>
+                        <label class="custom-control-label small font-weight-bold text-warning" for="modalZoomSelectCheckbox" style="cursor: pointer;">
+                            Centang foto ini untuk ikut diunduh
+                        </label>
+                    </div>
+                    <span class="small text-muted mt-1" id="modalZoomMeta" style="font-size: 11px;"></span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <a href="#" id="modalZoomDownload" class="btn btn-outline-light btn-sm font-weight-bold" download>
+                        <i class="fas fa-download mr-1"></i> Unduh Satuan Ini
+                    </a>
+                    <div id="modalInputFooterActions" class="d-none">
+                        <button type="button" class="btn btn-outline-info btn-sm font-weight-bold mr-1" id="btnModalUseInSimulator">
+                            <i class="fas fa-eye mr-1"></i> Pakai di Simulasi
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm font-weight-bold" id="btnModalRemoveInputPhoto">
+                            <i class="fas fa-times-circle mr-1"></i> Batalkan Foto Ini
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1353,6 +1410,141 @@
 .shadow-xs {
     box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
+
+/* Galeri Hasil Preview & Checkbox */
+.result-photo-card {
+    transition: all 0.18s ease;
+    border: 2px solid #cbd5e1 !important;
+    background: #f8fafc;
+}
+.result-photo-card.is-selected {
+    border-color: #16a34a !important;
+    background: #f0fdf4;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.16);
+}
+.result-photo-card.is-unselected {
+    opacity: 0.60;
+    background: #f1f5f9;
+}
+.result-photo-card.is-unselected:hover {
+    opacity: 0.88;
+}
+.result-card-check-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 4;
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 5px;
+    padding: 2px 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.32);
+    cursor: pointer;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+}
+.result-card-check-badge input[type="checkbox"] {
+    cursor: pointer;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: #16a34a;
+}
+.result-card-zoom-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 4;
+    background: rgba(15, 23, 42, 0.78);
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.result-card-zoom-btn:hover {
+    background: rgba(10, 102, 194, 0.95);
+    color: #ffffff;
+}
+.modal-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    opacity: 0.82;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.modal-nav-btn:hover {
+    opacity: 1;
+}
+.modal-nav-prev { left: 12px; }
+.modal-nav-next { right: 12px; }
+
+/* Galeri Preview Foto Terpilih (Langkah 1 Sebelum Proses) */
+.input-photo-card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    transition: all 0.16s ease;
+}
+.input-photo-card:hover {
+    border-color: var(--app-primary, #0A66C2);
+    background: #f0f7ff;
+}
+.input-card-remove-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 4;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(220, 38, 38, 0.90);
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.input-card-remove-btn:hover {
+    background: #b91c1c;
+    transform: scale(1.08);
+}
+.input-card-zoom-btn {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    z-index: 4;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(15, 23, 42, 0.75);
+    color: #ffffff;
+    font-size: 10px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.input-card-zoom-btn:hover {
+    background: rgba(10, 102, 194, 0.95);
+}
 </style>
 <?= $this->endSection(); ?>
 
@@ -1371,6 +1563,13 @@ $(function() {
     var singleGeneratedUri = null;
     var singleProcessedFileName = null;
     var currentZipDownloadUrl = null;
+    var currentBatchToken = null;
+    var currentBatchImages = [];
+    var activeModalPhotoIndex = -1;
+    var activeModalInputIndex = -1;
+    var modalPreviewMode = 'result'; // 'input' | 'result'
+    var inputPreviewVisibleCount = 24;
+    var isDownloadingSelectedZip = false;
     var isProcessing = false;
     var currentStep = 1;
 
@@ -1627,13 +1826,16 @@ $(function() {
 
     $fileInput.on('change', function() {
         if (this.files && this.files.length > 0) {
-            handleSelectedFiles(this.files, null);
+            var picked = Array.from(this.files);
+            $(this).val('');
+            handleSelectedFiles(picked, null, true);
         }
     });
 
     $folderInput.on('change', function() {
         if (this.files && this.files.length > 0) {
             var rawList = Array.from(this.files);
+            $(this).val('');
             var validFiles = rawList.filter(isSupportedImage);
             if (validFiles.length === 0) {
                 Swal.fire({
@@ -1647,7 +1849,7 @@ $(function() {
             if (validFiles[0].webkitRelativePath) {
                 rootFolder = validFiles[0].webkitRelativePath.split('/')[0];
             }
-            handleSelectedFiles(validFiles, rootFolder);
+            handleSelectedFiles(validFiles, rootFolder, false);
         }
     });
 
@@ -1758,11 +1960,40 @@ $(function() {
         });
     }
 
-    function handleSelectedFiles(filesList, folderName) {
-        var rawFiles = Array.from(filesList);
+    function revokeFilePreviewUrl(f) {
+        if (f && f.__previewUrl) {
+            try { URL.revokeObjectURL(f.__previewUrl); } catch (e) {}
+            f.__previewUrl = null;
+        }
+    }
+
+    function getOrCreateFilePreviewUrl(f) {
+        if (!f) return '';
+        if (f.__previewUrl) return f.__previewUrl;
+        var lower = (f.name || '').toLowerCase();
+        if (lower.endsWith('.zip') || isHeic(f)) return '';
+        if ((f.type && f.type.indexOf('image/') === 0) || /\.(jpe?g|png|webp)$/i.test(lower)) {
+            f.__previewUrl = URL.createObjectURL(f);
+            return f.__previewUrl;
+        }
+        return '';
+    }
+
+    function handleSelectedFiles(filesList, folderName, allowAppend) {
+        var incomingRaw = Array.from(filesList);
+        var incomingHasZip = incomingRaw.some(function(f) { return f.name && f.name.toLowerCase().endsWith('.zip'); });
+        var existingHasZip = selectedFiles.some(function(f) { return f.name && f.name.toLowerCase().endsWith('.zip'); });
+        var shouldAppend = !!allowAppend && !folderName && selectedFiles.length > 0 && !incomingHasZip && !existingHasZip;
+
+        if (!shouldAppend) {
+            selectedFiles.forEach(revokeFilePreviewUrl);
+            inputPreviewVisibleCount = 24;
+        }
+
+        var rawFiles = incomingRaw;
         var heicFiles = rawFiles.filter(isHeic);
 
-        if (folderName !== undefined) {
+        if (!shouldAppend && folderName !== undefined) {
             selectedFolderName = folderName;
         }
 
@@ -1859,12 +2090,280 @@ $(function() {
             });
 
             Promise.all(convertPromises).then(function(processedList) {
-                applyFilesList(processedList, folderName);
+                var merged = shouldAppend ? selectedFiles.concat(processedList) : processedList;
+                applyFilesList(merged, shouldAppend ? selectedFolderName : folderName);
             });
             return;
         }
 
-        applyFilesList(rawFiles, folderName);
+        var finalList = shouldAppend ? selectedFiles.concat(rawFiles) : rawFiles;
+        applyFilesList(finalList, shouldAppend ? selectedFolderName : folderName);
+    }
+
+    function syncSimulatorWithFirstSelectedPhoto() {
+        if (selectedFiles.length === 0) {
+            $('#simulatorCanvasBg').css('background-image', "url('https://images.unsplash.com/photo-1541888946425-d0fbb186156f?q=80&w=1200&auto=format&fit=crop')");
+            $('#simBackgroundInfo').text('Foto Sampel');
+            return;
+        }
+        var firstImg = selectedFiles[0];
+        if (firstImg.name && firstImg.name.toLowerCase().endsWith('.zip')) {
+            return;
+        }
+        var pUrl = getOrCreateFilePreviewUrl(firstImg);
+        if (pUrl) {
+            $('#simulatorCanvasBg').css('background-image', 'url(' + pUrl + ')');
+            $('#simBackgroundInfo').text('Foto Anda (' + firstImg.name + ')');
+        } else if (isHeic(firstImg)) {
+            $('#simBackgroundInfo').text('Foto iPhone HEIC (' + firstImg.name + ')');
+        }
+    }
+
+    function removeSelectedInputFile(idx) {
+        if (idx < 0 || idx >= selectedFiles.length) return;
+        var removed = selectedFiles.splice(idx, 1)[0];
+        var wasFirst = (idx === 0);
+        revokeFilePreviewUrl(removed);
+
+        if (selectedFiles.length === 0) {
+            selectedFolderName = null;
+            rawOriginalFirstFile = null;
+            resetBatchTimeReference();
+            $('#fileCountBadge').removeClass('badge-primary badge-success badge-warning badge-info').addClass('badge-secondary').text('Belum ada file');
+            $('#summaryFiles').text('0 Berkas');
+            $('#fileSelectedList').empty().hide();
+            $('#largeFileAlert').hide();
+            syncSimulatorWithFirstSelectedPhoto();
+            updateSummaryCard();
+            if (modalPreviewMode === 'input' && $('#modalZoomPhoto').hasClass('show')) {
+                $('#modalZoomPhoto').modal('hide');
+            }
+            return;
+        }
+
+        if (wasFirst) {
+            rawOriginalFirstFile = selectedFiles.find(function(f) { return !f.name.toLowerCase().endsWith('.zip'); }) || null;
+            if (rawOriginalFirstFile) {
+                extractExifClientSide(rawOriginalFirstFile);
+            }
+        }
+
+        applyFilesList(selectedFiles, selectedFolderName);
+
+        if (modalPreviewMode === 'input' && $('#modalZoomPhoto').hasClass('show')) {
+            var nextIdx = Math.min(idx, selectedFiles.length - 1);
+            openInputPhotoPreviewModal(nextIdx);
+        }
+    }
+
+    function clearAllSelectedInputFiles() {
+        selectedFiles.forEach(revokeFilePreviewUrl);
+        selectedFiles = [];
+        selectedFolderName = null;
+        rawOriginalFirstFile = null;
+        inputPreviewVisibleCount = 24;
+        resetBatchTimeReference();
+        $('#fileInput').val('');
+        $('#folderInput').val('');
+        $('#fileCountBadge').removeClass('badge-primary badge-success badge-warning badge-info').addClass('badge-secondary').text('Belum ada file');
+        $('#summaryFiles').text('0 Berkas');
+        $('#fileSelectedList').empty().hide();
+        $('#largeFileAlert').hide();
+        syncSimulatorWithFirstSelectedPhoto();
+        updateSummaryCard();
+    }
+
+    function openInputPhotoPreviewModal(idx) {
+        if (!selectedFiles || idx < 0 || idx >= selectedFiles.length) return;
+        modalPreviewMode = 'input';
+        activeModalInputIndex = idx;
+        activeModalPhotoIndex = -1;
+
+        var f = selectedFiles[idx];
+        var pUrl = getOrCreateFilePreviewUrl(f);
+        var relPath = f.customRelativePath || f.webkitRelativePath || f.name;
+
+        $('#modalResultSelectWrap').addClass('d-none');
+        $('#modalZoomDownload').addClass('d-none');
+        $('#modalInputFooterActions').removeClass('d-none');
+
+        $('#modalZoomCounterBadge').text((idx + 1) + ' / ' + selectedFiles.length).removeClass('d-none');
+        if (selectedFiles.length > 1) {
+            $('#btnModalPrevPhoto').removeClass('d-none').prop('disabled', idx === 0);
+            $('#btnModalNextPhoto').removeClass('d-none').prop('disabled', idx === selectedFiles.length - 1);
+        } else {
+            $('#btnModalPrevPhoto, #btnModalNextPhoto').addClass('d-none');
+        }
+
+        $('#modalZoomTitle').text(f.name);
+        var metaStr = 'Ukuran: ' + formatFileSize(f.size || 0);
+        if (relPath && relPath !== f.name) {
+            metaStr += ' | Lokasi Berkas: ' + relPath;
+        }
+        $('#modalZoomMeta').text(metaStr);
+
+        if (pUrl) {
+            $('#modalZoomImg').attr('src', pUrl).show();
+            $('#btnModalUseInSimulator').removeClass('d-none');
+        } else {
+            $('#modalZoomImg').attr('src', '').hide();
+            $('#btnModalUseInSimulator').addClass('d-none');
+        }
+
+        if (!$('#modalZoomPhoto').hasClass('show')) {
+            $('#modalZoomPhoto').modal('show');
+        }
+    }
+
+    function renderSelectedInputGrid(wmDupsSkipped, sizeFormatted) {
+        var $box = $('#fileSelectedList');
+        $box.empty();
+
+        var total = selectedFiles.length;
+        if (total === 0) {
+            $box.hide();
+            return;
+        }
+
+        var headerBar = $('<div>').addClass('d-flex flex-wrap justify-content-between align-items-center pb-2 mb-2 border-bottom');
+        var leftInfo = $('<div>').addClass('small');
+        var folderHtml = selectedFolderName
+            ? '<span class="badge badge-info mr-1"><i class="fas fa-folder-open mr-1"></i>' + escapeHtml(selectedFolderName) + '</span>'
+            : '';
+        var dupHtml = wmDupsSkipped > 0
+            ? ' <span class="badge badge-light border text-info ml-1">' + wmDupsSkipped + ' duplikat dilewati</span>'
+            : '';
+        leftInfo.html(
+            '<i class="fas fa-check-circle text-success mr-1"></i> ' +
+            folderHtml +
+            '<strong class="text-dark">' + total + ' Berkas Siap Diproses</strong> ' +
+            '<span class="badge badge-secondary ml-1">' + sizeFormatted + '</span>' +
+            dupHtml
+        );
+
+        var clearBtn = $('<button>')
+            .attr('type', 'button')
+            .addClass('btn btn-outline-danger btn-xs font-weight-bold')
+            .html('<i class="fas fa-trash-alt mr-1"></i> Batal Semua')
+            .on('click', function() {
+                clearAllSelectedInputFiles();
+            });
+        headerBar.append(leftInfo).append(clearBtn);
+        $box.append(headerBar);
+
+        var gridWrap = $('<div>').addClass('row no-gutters mx-n1').css({ 'max-height': '290px', 'overflow-y': 'auto' });
+        var limit = Math.min(total, inputPreviewVisibleCount);
+
+        for (var i = 0; i < limit; i++) {
+            (function(idx) {
+                var f = selectedFiles[idx];
+                var lower = (f.name || '').toLowerCase();
+                var isZipItem = lower.endsWith('.zip');
+                var pUrl = getOrCreateFilePreviewUrl(f);
+                var relPath = f.customRelativePath || f.webkitRelativePath || '';
+                var subFolder = '';
+                if (relPath && relPath.indexOf('/') !== -1) {
+                    subFolder = relPath.substring(0, relPath.lastIndexOf('/'));
+                }
+
+                var col = $('<div>').addClass('col-4 col-sm-3 px-1 mb-2');
+                var card = $('<div>').addClass('input-photo-card p-1 text-center position-relative h-100');
+                var mediaBox = $('<div>').addClass('position-relative');
+
+                // Tombol batalkan foto tertentu (X)
+                var btnRemove = $('<button>')
+                    .attr('type', 'button')
+                    .addClass('input-card-remove-btn')
+                    .attr('title', 'Batalkan / hapus berkas ini')
+                    .html('<i class="fas fa-times"></i>')
+                    .on('click', function(e) {
+                        e.stopPropagation();
+                        removeSelectedInputFile(idx);
+                    });
+                mediaBox.append(btnRemove);
+
+                if (pUrl) {
+                    var btnZoom = $('<button>')
+                        .attr('type', 'button')
+                        .addClass('input-card-zoom-btn')
+                        .attr('title', 'Preview foto ini')
+                        .html('<i class="fas fa-search-plus"></i>')
+                        .on('click', function(e) {
+                            e.stopPropagation();
+                            openInputPhotoPreviewModal(idx);
+                        });
+                    mediaBox.append(btnZoom);
+
+                    var imgThumb = $('<img>')
+                        .attr('src', pUrl)
+                        .attr('alt', f.name)
+                        .addClass('img-fluid rounded cursor-pointer')
+                        .css({ 'height': '82px', 'width': '100%', 'object-fit': 'cover', 'display': 'block' })
+                        .on('click', function() {
+                            openInputPhotoPreviewModal(idx);
+                        });
+                    mediaBox.append(imgThumb);
+                } else {
+                    var iconCls = isZipItem ? 'fa-file-archive text-warning' : 'fa-file-image text-info';
+                    var placeholder = $('<div>')
+                        .addClass('d-flex flex-column align-items-center justify-content-center bg-white rounded border cursor-pointer')
+                        .css('height', '82px')
+                        .html('<i class="fas ' + iconCls + ' fa-2x"></i><small class="text-muted mt-1" style="font-size:9px;">' + (isZipItem ? 'Arsip ZIP' : 'HEIC') + '</small>')
+                        .on('click', function() {
+                            if (!isZipItem) openInputPhotoPreviewModal(idx);
+                        });
+                    mediaBox.append(placeholder);
+                }
+
+                card.append(mediaBox);
+
+                if (subFolder) {
+                    card.append(
+                        $('<div>')
+                            .addClass('badge badge-light border text-truncate text-secondary w-100 mt-1')
+                            .css({ 'font-size': '8.5px', 'padding': '1px 3px' })
+                            .attr('title', subFolder)
+                            .html('<i class="fas fa-folder text-warning mr-1"></i>' + escapeHtml(subFolder))
+                    );
+                }
+
+                card.append(
+                    $('<div>')
+                        .addClass('text-truncate font-weight-bold text-dark mt-1')
+                        .css('font-size', '10.5px')
+                        .attr('title', f.name)
+                        .text(f.name)
+                );
+                card.append(
+                    $('<small>')
+                        .addClass('text-muted d-block')
+                        .css('font-size', '9.5px')
+                        .text(formatFileSize(f.size || 0))
+                );
+
+                col.append(card);
+                gridWrap.append(col);
+            })(i);
+        }
+
+        $box.append(gridWrap);
+
+        if (total > limit) {
+            var remaining = total - limit;
+            var moreWrap = $('<div>').addClass('text-center pt-1 mt-1 border-top');
+            var btnMore = $('<button>')
+                .attr('type', 'button')
+                .addClass('btn btn-link btn-xs font-weight-bold p-0')
+                .html('<i class="fas fa-chevron-down mr-1"></i> Tampilkan +' + Math.min(24, remaining) + ' Foto Berikutnya (' + remaining + ' lainnya)')
+                .on('click', function() {
+                    inputPreviewVisibleCount += 24;
+                    renderSelectedInputGrid(wmDupsSkipped, sizeFormatted);
+                });
+            moreWrap.append(btnMore);
+            $box.append(moreWrap);
+        }
+
+        $box.fadeIn(120);
     }
 
     function applyFilesList(files, folderName) {
@@ -1925,16 +2424,7 @@ $(function() {
             $('#summaryFiles').text(total + ' Foto (' + sizeFormatted + ')');
         }
 
-        var previewText = fileNames.slice(0, 3).join(', ');
-        if (total > 3) {
-            previewText += ' dan ' + (total - 3) + ' file lainnya';
-        }
-        previewText += ' <span class="badge badge-secondary ml-1">' + sizeFormatted + '</span>';
-        if (wmDupsSkipped > 0) {
-            previewText += '<br><small class="text-info font-weight-bold"><i class="fas fa-filter mr-1"></i> ' + wmDupsSkipped + ' foto duplikat identik otomatis dilewati</small>';
-        }
-        var folderNotice = selectedFolderName ? '<div class="text-primary font-weight-bold mb-1"><i class="fas fa-folder-open mr-1"></i> Folder Terpilih: ' + escapeHtml(selectedFolderName) + ' (' + total + ' Foto Ditemukan)</div>' : '';
-        $('#fileSelectedList').html(folderNotice + '<strong><i class="fas fa-check-circle text-success mr-1"></i> File Siap:</strong> ' + previewText).fadeIn();
+        renderSelectedInputGrid(wmDupsSkipped, sizeFormatted);
 
         // Peringatan jika total ukuran berkas di atas 100 MB
         if (totalSizeBytes > 100 * 1024 * 1024) {
@@ -1953,19 +2443,9 @@ $(function() {
             $('#largeFileAlert').hide();
         }
 
-        // Update background of Live Simulator jika single image standar (bukan HEIC)
+        // Update background of Live Simulator
         if (total >= 1 && !hasZip) {
-            var firstImg = selectedFiles[0];
-            if (!isHeic(firstImg) && firstImg.type && firstImg.type.startsWith('image/')) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    $('#simulatorCanvasBg').css('background-image', 'url(' + e.target.result + ')');
-                    $('#simBackgroundInfo').text('Foto Anda (' + firstImg.name + ')');
-                };
-                reader.readAsDataURL(firstImg);
-            } else if (isHeic(firstImg)) {
-                $('#simBackgroundInfo').text('Foto iPhone HEIC (' + firstImg.name + ')');
-            }
+            syncSimulatorWithFirstSelectedPhoto();
         }
 
         // Jika EXIF belum terbaca dan ada file mentah asli, panggil fallback server
@@ -3276,6 +3756,8 @@ $(function() {
                             singleProcessedFileName = singleProcessedFileName.replace(/^watermark[_\-\s]*/i, '');
                         }
                         $('#singlePreviewImage').attr('src', resp.image_data);
+                        $('#singleResultFileNameBadge').text(singleProcessedFileName || 'foto.jpg').attr('title', singleProcessedFileName || 'foto.jpg');
+                        $('#chkSingleSelectDownload').prop('checked', true).trigger('change');
                         $('#singleResultContainer').fadeIn();
 
                         // Notifikasi Tunggal (Rule #1: tidak double)
@@ -3637,17 +4119,134 @@ $(function() {
     }
 
     /**
+     * Buka modal preview resolusi penuh untuk item batch (mendukung navigasi Prev/Next & centang langsung).
+     */
+    function openBatchPhotoPreviewModal(idx) {
+        if (!currentBatchImages || idx < 0 || idx >= currentBatchImages.length) return;
+        modalPreviewMode = 'result';
+        activeModalInputIndex = -1;
+        activeModalPhotoIndex = idx;
+        var img = currentBatchImages[idx];
+        var thumbSrc = img.data_uri || '';
+        var cleanTitle = (img.orig_name || img.file_name || 'foto.jpg').replace(/^watermark[_\-\s]*/i, '');
+
+        $('#modalInputFooterActions').addClass('d-none');
+        $('#modalResultSelectWrap').removeClass('d-none');
+        $('#modalZoomDownload').removeClass('d-none');
+        $('#modalZoomImg').attr('src', thumbSrc).show();
+        $('#modalZoomTitle').text(cleanTitle);
+        $('#modalZoomCounterBadge').text((idx + 1) + ' / ' + currentBatchImages.length).removeClass('d-none');
+
+        if (currentBatchImages.length > 1) {
+            $('#btnModalPrevPhoto').removeClass('d-none').prop('disabled', idx === 0);
+            $('#btnModalNextPhoto').removeClass('d-none').prop('disabled', idx === currentBatchImages.length - 1);
+        } else {
+            $('#btnModalPrevPhoto, #btnModalNextPhoto').addClass('d-none');
+        }
+
+        var metaText = 'Waktu: ' + (img.day || '') + ' ' + (img.date || '') + ' ' + (img.time || '');
+        if (img.sub_dir) {
+            metaText += ' | Folder: ' + img.sub_dir;
+        }
+        if (img.cluster_name) {
+            metaText += ' | ' + img.cluster_name;
+        }
+        $('#modalZoomMeta').text(metaText);
+        $('#modalZoomSelectCheckbox').prop('checked', img._selected !== false);
+
+        var downloadUrl = img.download_url || thumbSrc;
+        $('#modalZoomDownload').attr('href', downloadUrl).attr('download', cleanTitle);
+
+        if (img.view_url) {
+            var targetIdx = idx;
+            var hiRes = new Image();
+            hiRes.onload = function() {
+                if (activeModalPhotoIndex === targetIdx) {
+                    $('#modalZoomImg').attr('src', hiRes.src);
+                }
+            };
+            hiRes.src = img.view_url;
+        }
+
+        if (!$('#modalZoomPhoto').hasClass('show')) {
+            $('#modalZoomPhoto').modal('show');
+        }
+    }
+
+    /**
+     * Sinkronkan tampilan kartu, counter centang, checkbox per folder, dan tombol download selektif.
+     */
+    function syncBatchSelectionState() {
+        var total = currentBatchImages.length;
+        var selectedCount = 0;
+
+        currentBatchImages.forEach(function(img, idx) {
+            var isSel = (img._selected !== false);
+            if (isSel) selectedCount++;
+            var $card = $('#batchGalleryGrid').find('.result-photo-card[data-idx="' + idx + '"]');
+            $card.toggleClass('is-selected', isSel).toggleClass('is-unselected', !isSel);
+            $card.find('.result-photo-checkbox').prop('checked', isSel);
+        });
+
+        // Sinkronkan checkbox header folder lokasi (jika dikelompokkan)
+        $('#batchGalleryGrid').find('.cluster-select-checkbox').each(function() {
+            var cid = String($(this).data('cluster-id'));
+            var groupItems = currentBatchImages.filter(function(im) { return String(im.cluster_id) === cid; });
+            var groupSel = groupItems.filter(function(im) { return im._selected !== false; }).length;
+            $(this).prop('checked', groupItems.length > 0 && groupSel === groupItems.length);
+            this.indeterminate = (groupSel > 0 && groupSel < groupItems.length);
+        });
+
+        $('#selectedResultCountBadge')
+            .text(selectedCount + ' / ' + total + ' Foto Dipilih')
+            .toggleClass('badge-success', selectedCount > 0)
+            .toggleClass('badge-secondary', selectedCount === 0);
+
+        var $btnDl = $('#btnDownloadSelectedResults');
+        var $btnTxt = $('#btnDownloadSelectedText');
+        if (selectedCount === 0) {
+            $btnDl.prop('disabled', true).removeClass('btn-success').addClass('btn-secondary');
+            $btnTxt.text('Centang Minimal 1 Foto untuk Diunduh');
+        } else if (selectedCount === 1) {
+            $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
+            $btnTxt.text('Download 1 Foto Terpilih');
+        } else if (selectedCount === total) {
+            $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
+            $btnTxt.text('Download Semua Foto Terpilih (' + total + ' Foto - ZIP)');
+        } else {
+            $btnDl.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
+            $btnTxt.text('Download ' + selectedCount + ' Foto Terpilih (File ZIP)');
+        }
+
+        if (activeModalPhotoIndex >= 0 && activeModalPhotoIndex < total) {
+            $('#modalZoomSelectCheckbox').prop('checked', currentBatchImages[activeModalPhotoIndex]._selected !== false);
+        }
+    }
+
+    /**
      * Render galeri hasil batch foto dan pengelompokan subfolder lokasi.
      */
     function renderBatchResults(resp) {
         $('#btnResetAll').show();
-        var countTotal = resp.total_processed || (resp.images ? resp.images.length : 1);
+        currentBatchImages = Array.isArray(resp.images) ? resp.images.map(function(im, i) {
+            var copy = $.extend({}, im);
+            copy._idx = i;
+            copy._selected = true;
+            return copy;
+        }) : [];
+
+        var countTotal = currentBatchImages.length || resp.total_processed || 1;
         $('#resultCountBadge').text(countTotal).removeClass('d-none');
         $('#batchCountText').text(countTotal);
 
-        if (resp.download_zip_url) {
-            currentZipDownloadUrl = resp.download_zip_url;
-            $('#linkDownloadBatchZip').attr('href', resp.download_zip_url);
+        currentBatchToken = resp.batch_token || null;
+        if (!currentBatchToken && resp.download_zip_url) {
+            var mTok = String(resp.download_zip_url).match(/download-batch-zip\/([a-zA-Z0-9_]+)/);
+            if (mTok) currentBatchToken = mTok[1];
+        }
+
+        if (resp.download_zip_url || currentBatchImages.length > 0) {
+            currentZipDownloadUrl = resp.download_zip_url || null;
             $('#batchZipDownloadAction').show();
         } else {
             $('#batchZipDownloadAction').hide();
@@ -3657,43 +4256,63 @@ $(function() {
         $grid.empty();
 
         function renderPhotoCard(img, container) {
+            var idx = img._idx;
             var thumbSrc = img.data_uri || '';
-            var col = $('<div>').addClass('col-4 col-sm-3 mb-3');
-            var card = $('<div>').addClass('border rounded overflow-hidden shadow-sm bg-light text-center p-1 position-relative');
+            var col = $('<div>').addClass('col-6 col-sm-4 col-md-3 mb-3');
+            var card = $('<div>')
+                .addClass('result-photo-card is-selected rounded overflow-hidden shadow-xs text-center p-1 position-relative h-100')
+                .attr('data-idx', idx);
+
+            var mediaWrap = $('<div>').addClass('position-relative');
+
+            // Checkbox centang pojok kiri atas
+            var checkWrap = $('<label>')
+                .addClass('result-card-check-badge mb-0')
+                .attr('title', 'Centang / batalkan foto ini untuk diunduh')
+                .on('click', function(e) {
+                    e.stopPropagation();
+                });
+            var checkInput = $('<input>')
+                .attr('type', 'checkbox')
+                .addClass('result-photo-checkbox')
+                .prop('checked', true)
+                .on('change', function() {
+                    currentBatchImages[idx]._selected = $(this).is(':checked');
+                    syncBatchSelectionState();
+                });
+            checkWrap.append(checkInput);
+            mediaWrap.append(checkWrap);
+
+            // Tombol preview zoom pojok kanan atas
+            var zoomBtn = $('<button>')
+                .attr('type', 'button')
+                .addClass('result-card-zoom-btn')
+                .attr('title', 'Preview foto ukuran penuh')
+                .html('<i class="fas fa-search-plus"></i>')
+                .on('click', function(e) {
+                    e.stopPropagation();
+                    openBatchPhotoPreviewModal(idx);
+                });
+            mediaWrap.append(zoomBtn);
 
             if (thumbSrc) {
                 var imageEl = $('<img>').attr('src', thumbSrc)
                     .attr('alt', img.orig_name || img.file_name)
                     .attr('loading', 'lazy')
                     .addClass('img-fluid rounded cursor-pointer')
-                    .css({ 'height': '110px', 'width': '100%', 'object-fit': 'cover', 'display': 'block' })
+                    .css({ 'height': '112px', 'width': '100%', 'object-fit': 'cover', 'display': 'block' })
                     .on('click', function() {
-                        var cleanTitle = (img.orig_name || img.file_name).replace(/^watermark[_\-\s]*/i, '');
-                        $('#modalZoomImg').attr('src', thumbSrc);
-                        $('#modalZoomTitle').text(cleanTitle);
-                        var metaText = 'Waktu: ' + (img.day || '') + ' ' + (img.date || '') + ' ' + (img.time || '');
-                        if (img.sub_dir) {
-                            metaText += ' | Folder: ' + img.sub_dir;
-                        }
-                        if (img.cluster_name) {
-                            metaText += ' | ' + img.cluster_name;
-                        }
-                        $('#modalZoomMeta').text(metaText);
-                        var downloadUrl = img.download_url || thumbSrc;
-                        $('#modalZoomDownload').attr('href', downloadUrl).attr('download', cleanTitle);
-                        if (img.view_url) {
-                            var hiRes = new Image();
-                            hiRes.onload = function() {
-                                $('#modalZoomImg').attr('src', hiRes.src);
-                            };
-                            hiRes.src = img.view_url;
-                        }
-                        $('#modalZoomPhoto').modal('show');
+                        openBatchPhotoPreviewModal(idx);
                     });
-                card.append(imageEl);
+                mediaWrap.append(imageEl);
             } else {
-                card.append('<div class="py-4 text-muted"><i class="fas fa-file-image fa-2x"></i></div>');
+                mediaWrap.append(
+                    $('<div class="py-4 text-muted cursor-pointer"><i class="fas fa-file-image fa-2x"></i></div>').on('click', function() {
+                        openBatchPhotoPreviewModal(idx);
+                    })
+                );
             }
+            card.append(mediaWrap);
 
             if (img.sub_dir) {
                 var folderBadge = $('<div>').addClass('badge badge-light border text-truncate text-secondary w-100 mt-1')
@@ -3704,10 +4323,14 @@ $(function() {
             }
 
             var cleanDisplayName = (img.orig_name || img.file_name).replace(/^watermark[_\-\s]*/i, '');
-            var caption = $('<div>').addClass('text-truncate font-weight-bold mt-1 text-dark')
+            var caption = $('<div>').addClass('text-truncate font-weight-bold mt-1 text-dark cursor-pointer')
                 .css('font-size', '11px')
-                .attr('title', cleanDisplayName)
-                .text(cleanDisplayName);
+                .attr('title', 'Klik untuk centang/batal: ' + cleanDisplayName)
+                .text(cleanDisplayName)
+                .on('click', function() {
+                    currentBatchImages[idx]._selected = !(currentBatchImages[idx]._selected !== false);
+                    syncBatchSelectionState();
+                });
             card.append(caption);
 
             var timeText = (img.date && img.time) ? (img.date + ' ' + img.time) : '';
@@ -3723,7 +4346,7 @@ $(function() {
             $('#batchClusterInfoBadge').removeClass('d-none').html('<i class="fas fa-layer-group mr-1"></i> ' + resp.clusters.length + ' Folder Lokasi');
 
             resp.clusters.forEach(function(cluster) {
-                var clusterImgs = resp.images.filter(function(im) {
+                var clusterImgs = currentBatchImages.filter(function(im) {
                     return String(im.cluster_id) === String(cluster.id);
                 });
                 if (clusterImgs.length === 0) return;
@@ -3764,6 +4387,27 @@ $(function() {
                 leftBox.append(metaDiv);
 
                 var rightBox = $('<div>').addClass('d-flex align-items-center');
+                var folderChkId = 'chkCluster_' + String(cluster.id).replace(/[^a-zA-Z0-9_]/g, '_');
+                var folderChkWrap = $('<div>').addClass('custom-control custom-checkbox mr-3');
+                var folderChkInput = $('<input>')
+                    .attr({ type: 'checkbox', id: folderChkId })
+                    .addClass('custom-control-input cluster-select-checkbox')
+                    .attr('data-cluster-id', cluster.id)
+                    .prop('checked', true)
+                    .on('change', function() {
+                        var checked = $(this).is(':checked');
+                        clusterImgs.forEach(function(ci) {
+                            ci._selected = checked;
+                        });
+                        syncBatchSelectionState();
+                    });
+                var folderChkLabel = $('<label>')
+                    .addClass('custom-control-label small font-weight-bold text-dark')
+                    .attr('for', folderChkId)
+                    .css('cursor', 'pointer')
+                    .text('Pilih Folder');
+                folderChkWrap.append(folderChkInput).append(folderChkLabel);
+                rightBox.append(folderChkWrap);
                 rightBox.append($('<span>').addClass('badge badge-primary badge-pill px-3 py-1 font-weight-bold').text(clusterImgs.length + ' Foto'));
 
                 headerCard.append(leftBox).append(rightBox);
@@ -3776,11 +4420,12 @@ $(function() {
             });
         } else {
             $('#batchClusterInfoBadge').addClass('d-none');
-            resp.images.forEach(function(img) {
+            currentBatchImages.forEach(function(img) {
                 renderPhotoCard(img, $grid);
             });
         }
 
+        syncBatchSelectionState();
         $('#batchResultContainer').fadeIn();
 
         // Notifikasi Tunggal (Rule #1: tidak double)
@@ -3794,10 +4439,199 @@ $(function() {
     }
 
     // -------------------------------------------------------------------------
-    // 7. DOWNLOAD SINGLE & RESET
+    // 7. PREVIEW, PILIH / CENTANG & DOWNLOAD (SINGLE MAUPUN SELEKTIF BATCH)
     // -------------------------------------------------------------------------
+    $('#btnSelectAllResults').on('click', function() {
+        currentBatchImages.forEach(function(im) { im._selected = true; });
+        syncBatchSelectionState();
+    });
+
+    $('#btnUnselectAllResults').on('click', function() {
+        currentBatchImages.forEach(function(im) { im._selected = false; });
+        syncBatchSelectionState();
+    });
+
+    $('#btnDownloadSelectedResults').on('click', function() {
+        if (isDownloadingSelectedZip) return;
+        var selectedItems = currentBatchImages.filter(function(im) { return im._selected !== false; });
+        if (selectedItems.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Belum Ada Foto Dicentang',
+                text: 'Silakan centang minimal 1 foto pada galeri sebelum mengunduh.'
+            });
+            return;
+        }
+
+        // Jika hanya 1 foto dicentang, unduh langsung berkas satuan tersebut tanpa perlu membuka ZIP
+        if (selectedItems.length === 1) {
+            var one = selectedItems[0];
+            var oneName = (one.orig_name || one.file_name || 'foto.jpg').replace(/^watermark[_\-\s]*/i, '');
+            var aOne = document.createElement('a');
+            aOne.href = one.download_url || one.view_url || one.data_uri;
+            aOne.download = oneName;
+            document.body.appendChild(aOne);
+            aOne.click();
+            document.body.removeChild(aOne);
+            return;
+        }
+
+        // Jika seluruh foto dicentang dan ZIP lengkap tersedia, langsung unduh
+        if (selectedItems.length === currentBatchImages.length && currentZipDownloadUrl) {
+            window.location.href = currentZipDownloadUrl;
+            return;
+        }
+
+        // Subset 2..N-1 foto dicentang -> minta server mengemas ZIP selektif
+        if (!currentBatchToken) {
+            if (currentZipDownloadUrl) window.location.href = currentZipDownloadUrl;
+            return;
+        }
+
+        isDownloadingSelectedZip = true;
+        var $btn = $(this);
+        var origHtml = $btn.html();
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i> Menyiapkan ZIP (' + selectedItems.length + ' Foto Terpilih)...');
+
+        var selData = new FormData();
+        selectedItems.forEach(function(im) {
+            selData.append('entries[]', im.relative_path || im.file_name);
+        });
+        selData.append('<?= csrf_token() ?>', $('input[name="<?= csrf_token() ?>"]').val());
+
+        $.ajax({
+            url: '<?= site_url('/admin/dokumentasi/watermark-foto/prepare-selected-zip') ?>/' + encodeURIComponent(currentBatchToken),
+            type: 'POST',
+            data: selData,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            success: function(resp) {
+                isDownloadingSelectedZip = false;
+                $btn.prop('disabled', false).html(origHtml);
+                syncBatchSelectionState();
+
+                if (resp && resp.csrf_hash) {
+                    $('input[name="<?= csrf_token() ?>"]').val(resp.csrf_hash);
+                }
+
+                if (resp && resp.status === 'ok' && resp.download_url) {
+                    window.location.href = resp.download_url;
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyiapkan Unduhan',
+                        text: (resp && resp.message) ? resp.message : 'Tidak dapat menyiapkan arsip foto terpilih.'
+                    });
+                }
+            },
+            error: function(xhr) {
+                isDownloadingSelectedZip = false;
+                $btn.prop('disabled', false).html(origHtml);
+                syncBatchSelectionState();
+                if (xhr.responseJSON && xhr.responseJSON.csrf_hash) {
+                    $('input[name="<?= csrf_token() ?>"]').val(xhr.responseJSON.csrf_hash);
+                }
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Mengunduh Foto Terpilih',
+                    text: (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Terjadi kendala saat menyiapkan file ZIP terpilih.'
+                });
+            }
+        });
+    });
+
+    // Navigasi Prev / Next & Aksi di dalam Modal Preview (Mendukung Mode Input Sebelum Proses & Mode Hasil)
+    $('#btnModalPrevPhoto').on('click', function() {
+        if (modalPreviewMode === 'input') {
+            if (activeModalInputIndex > 0) {
+                openInputPhotoPreviewModal(activeModalInputIndex - 1);
+            }
+        } else if (activeModalPhotoIndex > 0) {
+            openBatchPhotoPreviewModal(activeModalPhotoIndex - 1);
+        }
+    });
+
+    $('#btnModalNextPhoto').on('click', function() {
+        if (modalPreviewMode === 'input') {
+            if (activeModalInputIndex >= 0 && activeModalInputIndex < selectedFiles.length - 1) {
+                openInputPhotoPreviewModal(activeModalInputIndex + 1);
+            }
+        } else if (activeModalPhotoIndex >= 0 && activeModalPhotoIndex < currentBatchImages.length - 1) {
+            openBatchPhotoPreviewModal(activeModalPhotoIndex + 1);
+        }
+    });
+
+    $(document).on('keydown', function(e) {
+        if (!$('#modalZoomPhoto').hasClass('show')) return;
+        if (modalPreviewMode === 'input' && activeModalInputIndex >= 0) {
+            if (e.key === 'ArrowLeft' && activeModalInputIndex > 0) {
+                openInputPhotoPreviewModal(activeModalInputIndex - 1);
+            } else if (e.key === 'ArrowRight' && activeModalInputIndex < selectedFiles.length - 1) {
+                openInputPhotoPreviewModal(activeModalInputIndex + 1);
+            }
+        } else if (modalPreviewMode === 'result' && activeModalPhotoIndex >= 0) {
+            if (e.key === 'ArrowLeft' && activeModalPhotoIndex > 0) {
+                openBatchPhotoPreviewModal(activeModalPhotoIndex - 1);
+            } else if (e.key === 'ArrowRight' && activeModalPhotoIndex < currentBatchImages.length - 1) {
+                openBatchPhotoPreviewModal(activeModalPhotoIndex + 1);
+            }
+        }
+    });
+
+    $('#btnModalRemoveInputPhoto').on('click', function() {
+        if (modalPreviewMode === 'input' && activeModalInputIndex >= 0) {
+            removeSelectedInputFile(activeModalInputIndex);
+        }
+    });
+
+    $('#btnModalUseInSimulator').on('click', function() {
+        if (modalPreviewMode === 'input' && activeModalInputIndex >= 0 && activeModalInputIndex < selectedFiles.length) {
+            var chosen = selectedFiles[activeModalInputIndex];
+            var pUrl = getOrCreateFilePreviewUrl(chosen);
+            if (pUrl) {
+                $('#simulatorCanvasBg').css('background-image', 'url(' + pUrl + ')');
+                $('#simBackgroundInfo').text('Foto Anda (' + chosen.name + ')');
+            }
+            extractExifClientSide(chosen);
+            $('#modalZoomPhoto').modal('hide');
+        }
+    });
+
+    $('#modalZoomSelectCheckbox').on('change', function() {
+        var isChecked = $(this).is(':checked');
+        if (activeModalPhotoIndex >= 0 && activeModalPhotoIndex < currentBatchImages.length) {
+            currentBatchImages[activeModalPhotoIndex]._selected = isChecked;
+            syncBatchSelectionState();
+        } else if (singleGeneratedUri) {
+            $('#chkSingleSelectDownload').prop('checked', isChecked).trigger('change');
+        }
+    });
+
+    $('#chkSingleSelectDownload').on('change', function() {
+        var isChecked = $(this).is(':checked');
+        var $btn = $('#btnDownloadSingle');
+        var $txt = $('#btnDownloadSingleText');
+        if (isChecked) {
+            $btn.prop('disabled', false).removeClass('btn-secondary').addClass('btn-success');
+            $txt.text('Download Foto Terpilih');
+        } else {
+            $btn.prop('disabled', true).removeClass('btn-success').addClass('btn-secondary');
+            $txt.text('Centang Foto Terlebih Dahulu');
+        }
+    });
+
     $('#btnDownloadSingle').on('click', function() {
         if (!singleGeneratedUri) return;
+        if (!$('#chkSingleSelectDownload').is(':checked')) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Foto Belum Dicentang',
+                text: 'Silakan centang foto terlebih dahulu sebelum mengunduh.'
+            });
+            return;
+        }
         var a = document.createElement('a');
         a.href = singleGeneratedUri;
         var downloadName = singleProcessedFileName || ((selectedFiles && selectedFiles.length === 1) ? selectedFiles[0].name.replace(/\.(heic|heif)$/i, '.jpg') : ('foto_' + new Date().getTime() + '.jpg'));
@@ -3808,26 +4642,47 @@ $(function() {
         document.body.removeChild(a);
     });
 
-    $('#singlePreviewImage').on('click', function() {
+    function openSinglePhotoPreviewModal() {
         if (!singleGeneratedUri) return;
+        modalPreviewMode = 'result';
+        activeModalInputIndex = -1;
+        activeModalPhotoIndex = -1;
         var downloadName = singleProcessedFileName || ((selectedFiles && selectedFiles.length === 1) ? selectedFiles[0].name.replace(/\.(heic|heif)$/i, '.jpg') : 'foto.jpg');
         downloadName = downloadName.replace(/^watermark[_\-\s]*/i, '');
-        $('#modalZoomImg').attr('src', singleGeneratedUri);
+        $('#modalInputFooterActions').addClass('d-none');
+        $('#modalResultSelectWrap').removeClass('d-none');
+        $('#modalZoomDownload').removeClass('d-none');
+        $('#modalZoomCounterBadge').addClass('d-none');
+        $('#btnModalPrevPhoto, #btnModalNextPhoto').addClass('d-none');
+        $('#modalZoomImg').attr('src', singleGeneratedUri).show();
         $('#modalZoomTitle').text(downloadName);
         $('#modalZoomMeta').text('Resolusi kamera penuh');
+        $('#modalZoomSelectCheckbox').prop('checked', $('#chkSingleSelectDownload').is(':checked'));
         $('#modalZoomDownload').attr('href', singleGeneratedUri).attr('download', downloadName);
         $('#modalZoomPhoto').modal('show');
+    }
+
+    $('#singlePreviewImage, #btnPreviewSingleZoom').on('click', function() {
+        openSinglePhotoPreviewModal();
     });
 
     $('#modalZoomPhoto').on('hidden.bs.modal', function () {
         $('#modalZoomImg').attr('src', '');
+        activeModalPhotoIndex = -1;
+        activeModalInputIndex = -1;
     });
 
     $('#btnResetAll, #btnResetSingle').on('click', function() {
+        selectedFiles.forEach(revokeFilePreviewUrl);
         selectedFiles = [];
+        inputPreviewVisibleCount = 24;
         singleGeneratedUri = null;
         singleProcessedFileName = null;
         currentZipDownloadUrl = null;
+        currentBatchToken = null;
+        currentBatchImages = [];
+        activeModalPhotoIndex = -1;
+        activeModalInputIndex = -1;
         $('#useExifDate').prop('checked', true);
         $('#useExifTime').prop('checked', true);
         $('#seqModeRelative').prop('checked', true);

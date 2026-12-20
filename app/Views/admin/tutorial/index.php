@@ -1106,7 +1106,8 @@ graph TD
     G -->|Tarik &amp; Lepas Folder| G3["Drag-and-Drop Folder (Rekursif File System API)"]
     G -->|Arsip ZIP| G4["Unggah File Arsip .ZIP"]
 
-    G1 --> SIZE_CHK{"Pemeriksaan Ukuran Berkas"}
+    G1 --> PRE_SEL["Galeri Preview Foto Terpilih: Klik untuk Preview Penuh (Prev/Next), Tombol X untuk Membatalkan Foto Tertentu, Batal Semua, atau Tambah Foto Lagi"]
+    PRE_SEL --> SIZE_CHK{"Pemeriksaan Ukuran Berkas"}
     G2 --> SIZE_CHK
     G3 --> SIZE_CHK
     G4 --> SIZE_CHK
@@ -1180,9 +1181,11 @@ graph TD
     PROG --> V["Sistem Merender Watermark: Spatial Engine Offline Riau (0.01 ms), Format Terstruktur Kabupaten &amp; Kecamatan, Koordinat GPS, Sanitasi Anti-Mojibake &amp; Tag EXIF Biner (PEL)"]
     PROG_CHUNK --> V
     V --> VIEW["Dual-View: Otomatis Beralih ke Tab 'Hasil Akhir'"]
-    VIEW --> W{"Hasil Pemrosesan"}
-    W -->|Foto Tunggal| X["Pratinjau Resolusi Penuh &amp; Unduh Foto (Nama Berkas Asli Bersih Tanpa Awalan 'watermark_')"]
-    W -->|Banyak Foto / ZIP / Folder| Y["Kemasan ZIP Terkelompok: Hierarki Subfolder Kabupaten_{Nama}/Kecamatan_{Nama}/ &amp; Galeri Grid Berkelompok"]
+    VIEW --> W{"Preview &amp; Centang Foto Sebelum Download"}
+    W -->|Foto Tunggal| X["Preview Resolusi Penuh + Centang Foto &amp; Unduh Berkas Bersih Tanpa Awalan 'watermark_'"]
+    W -->|Banyak Foto / ZIP / Folder| Y["Galeri Preview + Navigasi Prev/Next + Centang per Foto/Folder (Pilih Semua / Batal Semua)"]
+    Y -->|1 Foto Dicentang| Y1["Unduh Langsung 1 Berkas Foto Terpilih"]
+    Y -->|2+ atau Semua Foto Dicentang| Y2["Unduh File ZIP Selektif / Lengkap Sesuai Foto yang Dicentang (Subfolder Lokasi Tetap Utuh)"]
                 </pre>
             </div>
         </div>
@@ -2556,6 +2559,7 @@ graph TD
                         <ol class="pl-3 small mb-0 text-secondary">
                             <li><strong>Antarmuka Studio Modern Berbasis Tab Langkah (Step Wizard):</strong>
                                 <ul>
+                                    <li><strong>Preview &amp; Batalkan Foto Sebelum Diproses:</strong> Setelah memilih foto/folder, seluruh berkas tampil sebagai galeri thumbnail. Klik foto untuk preview ukuran penuh (navigasi Sebelumnya/Berikutnya &amp; panah keyboard), gunakan tombol <strong>X</strong> pada kartu atau tombol <strong>Batalkan Foto Ini</strong> di modal untuk mengeluarkan foto tertentu, <strong>Batal Semua</strong> untuk mengosongkan pilihan, serta <strong>Pakai di Simulasi</strong> untuk menjadikan foto tersebut latar simulator. Memilih berkas lagi via tombol <em>Pilih Berkas Foto</em> akan menambahkan foto ke daftar (duplikat otomatis dilewati).</li>
                                     <li><strong>Langkah 1 (Foto, Format &amp; Mini Peta):</strong> Memilih salah satu dari 3 gaya template watermark (<strong>Marki</strong> sebagai default, <strong>Timemark</strong>, atau <strong>Klasik PU</strong>), mengaktifkan/menonaktifkan saklar <strong>Tampilkan Mini Peta Lokasi GPS</strong> di pojok kanan bawah, dan memilih/tarik-lepas file foto (JPG, PNG, WebP, iPhone HEIC, arsip ZIP, atau <strong>pilih satu folder langsung</strong>) tanpa perlu lagi memilih ukuran watermark secara manual.</li>
                                     <li><strong>Langkah 2 (Waktu, Lokasi &amp; Pengelompokan):</strong> Deteksi EXIF &amp; <strong>Acuan Rentang Waktu Foto (Awal–Akhir)</strong> beserta estimasi hasil real-time, <strong>Mode Urutan Jam Manual Berurutan</strong> (Geser Relatif EXIF / Interval Tetap &amp; Acak), tombol cepat offset jam (-3j, -2j, -1j, +0j, +1j, +2j, +3j, +5j, kustom), penentuan titik lokasi &amp; koordinat GPS via popup peta interaktif Leaflet, serta opsi <strong>GPS Clustering</strong>.</li>
                                     <li><strong>Langkah 3 (Logo &amp; Proses):</strong> Opsi unggah logo instansi kustom opsional (pada Marki &amp; Timemark tampilan default bersih tanpa logo dan hanya muncul jika logo kustom diunggah; pada Klasik PU otomatis memakai logo resmi Kementerian PU jika dikosongkan), tinjauan ringkasan konfigurasi sebelum memproses, serta tombol eksekusi pemrosesan watermark.</li>
@@ -2682,14 +2686,19 @@ graph TD
                                     </li>
                                 </ul>
                             </li>
-                            <li><strong>Unduh Hasil Langsung &amp; Unduh Massal (ZIP) Tanpa Awalan "watermark_":</strong>
+                            <li><strong>Preview Interaktif, Centang Selektif &amp; Unduh Hasil Tanpa Awalan "watermark_":</strong>
                                 <ul>
+                                    <li><strong>Preview Penuh &amp; Navigasi Antar-Foto Sebelum Download:</strong> Pengguna dapat mengeklik foto atau tombol kaca pembesar (<i class="fas fa-search-plus"></i>) pada galeri hasil untuk membuka <strong>Modal Preview Resolusi Penuh</strong> lengkap dengan tombol navigasi Sebelumnya/Berikutnya (serta panah keyboard <code>&larr;</code> / <code>&rarr;</code>) dan kotak centang langsung di dalam modal preview.</li>
+                                    <li><strong>Centang / Seleksi Foto Terlebih Dahulu:</strong> Setiap kartu foto (maupun header kelompok folder lokasi GPS) dilengkapi kotak centang serta toolbar <strong>Pilih Semua</strong> dan <strong>Batal Semua</strong>. Jika pengguna hanya mencentang sebagian foto:
+                                        <ul class="mt-1">
+                                            <li><strong>1 Foto Dicentang:</strong> Langsung mengunduh 1 berkas foto tersebut tanpa perlu mengekstrak ZIP.</li>
+                                            <li><strong>2+ Foto Dicentang:</strong> Server otomatis mengemas file <strong>ZIP Selektif</strong> yang hanya berisi foto-foto yang dicentang dengan struktur subfolder tetap utuh.</li>
+                                            <li><strong>Semua Foto Dicentang:</strong> Langsung mengunduh arsip ZIP lengkap secara instan.</li>
+                                        </ul>
+                                    </li>
                                     <li><strong>Nama Berkas Asli Dipertahankan (Clean Filename):</strong> Seluruh berkas yang diekspor atau diunduh (baik foto tunggal maupun di dalam arsip ZIP) tetap menggunakan nama berkas aslinya tanpa tambahan awalan teks <code>watermark_</code>, sehingga penamaan file dokumentasi tetap rapi dan konsisten dengan penamaan kamera awal.</li>
-                                    <li><strong>Struktur Folder &amp; Sub-Folder Utuh / Pengelompokan Lokasi (Full Directory Tree Preserved):</strong> Jika diunggah dengan struktur subfolder atau menggunakan fitur pengelompokan koordinat GPS, saat berkas ZIP hasil diunduh dan diekstrak, seluruh susunan folder tersebut (misal per kelompok lokasi atau folder kegiatan asli) tetap tertata rapi persis seperti semula.</li>
-                                    <li><strong>Galeri Foto Visual Responsif Berkelompok (Semua Foto 100% Terlihat):</strong> Seluruh foto hasil pemrosesan (termasuk batch massal hingga ratusan foto sekaligus) selalu menampilkan visual foto ber-watermark secara instan di Galeri Foto Hasil menggunakan thumbnail terkompresi super ringan (~8 KB) lengkap dengan badge nama folder asal dan header kelompok lokasi GPS jika diaktifkan. Tidak ada lagi kartu placeholder kosong.</li>
-                                    <li><strong>Unduh Foto Tunggal:</strong> Menampilkan pratinjau foto resolusi asli yang telah dibubuhi watermark TimeMark dan disematkan metadata EXIF lengkap, siap diunduh sekali klik ke perangkat dengan nama berkas asli yang bersih.</li>
-                                    <li><strong>Pratinjau Zoom &amp; Unduh Satuan dari Batch:</strong> Pengguna dapat mengeklik foto mana saja di galeri hasil untuk melihat pratinjau resolusi tinggi dalam modal zoom, serta mengunduh foto satuan tersebut secara terpisah langsung dari arsip ZIP tanpa perlu mengekstrak seluruh arsip.</li>
-                                    <li><strong>Unduh ZIP Otomatis:</strong> Untuk pemrosesan banyak foto atau berkas arsip ZIP, sistem otomatis mengemas seluruh foto hasil watermark ke dalam 1 file ZIP yang siap diunduh langsung. Setiap foto di dalam ZIP telah memuat tag EXIF yang diperbarui, penamaan berkas asli yang bersih tanpa awalan <code>watermark_</code>, dan struktur subfolder yang terjaga rapi.</li>
+                                    <li><strong>Struktur Folder &amp; Sub-Folder Utuh / Pengelompokan Lokasi (Full Directory Tree Preserved):</strong> Jika diunggah dengan struktur subfolder atau menggunakan fitur pengelompokan koordinat GPS, saat berkas ZIP hasil diunduh dan diekstrak, seluruh susunan folder tersebut tetap tertata rapi persis seperti semula.</li>
+                                    <li><strong>Galeri Foto Visual Responsif Berkelompok (Semua Foto 100% Terlihat):</strong> Seluruh foto hasil pemrosesan menampilkan visual foto ber-watermark secara instan menggunakan thumbnail terkompresi ringan (~8 KB) dengan indikator border hijau saat dicentang.</li>
                                 </ul>
                             </li>
                             <li><strong>Proteksi Otorisasi Hak Akses (menu_akses):</strong>

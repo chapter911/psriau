@@ -1767,6 +1767,7 @@ class Dokumentasi extends BaseController
                 'cluster_radius'   => $clusterRadius,
                 'clusters'         => $clustersSummary,
                 'image_data'       => $singleImageData,
+                'batch_token'      => $batchToken,
                 'download_zip_url' => $zipDownloadUrl,
                 'images'           => array_map(static fn ($r) => [
                     'file_name'    => $r['file_name'],
@@ -1813,6 +1814,143 @@ class Dokumentasi extends BaseController
 
         $downloadName = 'foto-timemark-' . date('YmdHis') . '.zip';
         return $this->response->download($zipPath, null)->setFileName($downloadName);
+    }
+
+    /**
+     * Bangun file ZIP selektif yang hanya berisi foto-foto yang dicentang user pada galeri hasil.
+     */
+    public function prepareSelectedZip(string $token)
+    {
+        if (! $this->canAccessWatermarkMenu()) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Akses ditolak (Rule #4).',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        if (! preg_match('/^[a-zA-Z0-9_]+$/', $token)) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Token batch tidak valid.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $downloadsDir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'watermark_hasil' . DIRECTORY_SEPARATOR . 'downloads';
+        $sourceZipPath = $downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $token . '.zip';
+        if (! is_file($sourceZipPath) || ! is_readable($sourceZipPath)) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Arsip hasil pemrosesan sudah kedaluwarsa atau tidak ditemukan. Silakan proses ulang foto.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $rawEntries = (array) ($this->request->getPost('entries') ?? []);
+        $cleanEntries = [];
+        foreach ($rawEntries as $rawEntry) {
+            if (! is_string($rawEntry)) {
+                continue;
+            }
+            $norm = str_replace('\\', '/', trim(rawurldecode($rawEntry)));
+            $parts = array_filter(explode('/', $norm), static fn ($p) => $p !== '' && $p !== '.' && $p !== '..');
+            $clean = implode('/', $parts);
+            if ($clean !== '') {
+                $cleanEntries[$clean] = true;
+            }
+        }
+
+        if (empty($cleanEntries)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'     => 'error',
+                'message'    => 'Silakan centang minimal 1 foto terlebih dahulu.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        // Bersihkan file ZIP unduhan lama (> 24 jam) secara oportunistik
+        foreach (glob($downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_*.zip') ?: [] as $oldZip) {
+            if (is_file($oldZip) && (time() - @filemtime($oldZip) > 86400)) {
+                @unlink($oldZip);
+            }
+        }
+
+        $entryList = array_keys($cleanEntries);
+        sort($entryList);
+        $selHash = substr(md5(implode('|', $entryList)), 0, 10);
+        $selectedToken = $token . '_sel_' . $selHash;
+        $targetZipPath = $downloadsDir . DIRECTORY_SEPARATOR . 'watermark_batch_' . $selectedToken . '.zip';
+
+        if (! is_file($targetZipPath) || filesize($targetZipPath) === 0) {
+            $srcZip = new \ZipArchive();
+            if ($srcZip->open($sourceZipPath) !== true) {
+                return $this->response->setStatusCode(500)->setJSON([
+                    'status'     => 'error',
+                    'message'    => 'Gagal membuka arsip foto sumber di server.',
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash(),
+                ]);
+            }
+
+            $dstZip = new \ZipArchive();
+            if ($dstZip->open($targetZipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+                $srcZip->close();
+                return $this->response->setStatusCode(500)->setJSON([
+                    'status'     => 'error',
+                    'message'    => 'Gagal menyiapkan file ZIP foto terpilih.',
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash(),
+                ]);
+            }
+
+            $copiedCount = 0;
+            foreach ($entryList as $wanted) {
+                $bytes = $srcZip->getFromName($wanted);
+                $entryTarget = $wanted;
+
+                if ($bytes === false) {
+                    $baseWanted = basename($wanted);
+                    for ($i = 0; $i < $srcZip->numFiles; $i++) {
+                        $stat = $srcZip->statIndex($i);
+                        if ($stat && basename($stat['name']) === $baseWanted) {
+                            $bytes = $srcZip->getFromIndex($i);
+                            $entryTarget = $stat['name'];
+                            break;
+                        }
+                    }
+                }
+
+                if ($bytes !== false) {
+                    $dstZip->addFromString($entryTarget, $bytes);
+                    $copiedCount++;
+                }
+            }
+
+            $dstZip->close();
+            $srcZip->close();
+
+            if ($copiedCount === 0) {
+                @unlink($targetZipPath);
+                return $this->response->setStatusCode(404)->setJSON([
+                    'status'     => 'error',
+                    'message'    => 'Foto yang dipilih tidak ditemukan di dalam arsip.',
+                    'csrf_token' => csrf_token(),
+                    'csrf_hash'  => csrf_hash(),
+                ]);
+            }
+        }
+
+        return $this->response->setJSON([
+            'status'       => 'ok',
+            'download_url' => site_url('/admin/dokumentasi/watermark-foto/download-batch-zip/' . $selectedToken),
+            'csrf_token'   => csrf_token(),
+            'csrf_hash'    => csrf_hash(),
+        ]);
     }
 
     /**
@@ -2282,9 +2420,19 @@ class Dokumentasi extends BaseController
                 }
                 $allItems = $newAllItems;
             } else {
+                $usedRelPaths = [];
                 foreach ($allItems as &$it) {
                     $cleanTargetName = preg_replace('/^watermark[_\-\s]*/i', '', $it['orig_name']);
-                    $it['relative_zip_path'] = (! empty($it['sub_dir'])) ? ($it['sub_dir'] . '/' . $cleanTargetName) : $cleanTargetName;
+                    $candidateRel = (! empty($it['sub_dir'])) ? ($it['sub_dir'] . '/' . $cleanTargetName) : $cleanTargetName;
+                    if (isset($usedRelPaths[$candidateRel])) {
+                        $usedRelPaths[$candidateRel]++;
+                        $pInfo = pathinfo($cleanTargetName);
+                        $dedupName = ($pInfo['filename'] ?? 'foto') . '_' . $usedRelPaths[$candidateRel] . (! empty($pInfo['extension']) ? ('.' . $pInfo['extension']) : '');
+                        $candidateRel = (! empty($it['sub_dir'])) ? ($it['sub_dir'] . '/' . $dedupName) : $dedupName;
+                    } else {
+                        $usedRelPaths[$candidateRel] = 1;
+                    }
+                    $it['relative_zip_path'] = $candidateRel;
                 }
                 unset($it);
             }
@@ -2319,6 +2467,7 @@ class Dokumentasi extends BaseController
                 'is_grouped'       => $groupByCoords,
                 'cluster_radius'   => $clusterRadius,
                 'clusters'         => $clustersSummary,
+                'batch_token'      => $batchToken,
                 'download_zip_url' => $zipDownloadUrl,
                 'images'           => array_map(static fn ($r) => [
                     'file_name'    => basename($r['temp_path']),
