@@ -619,7 +619,7 @@
                             </div>
                         <?php endif; ?>
                         </div>
-                        <small class="text-muted d-block mt-2">Format gambar umum didukung, bisa pilih banyak foto sekaligus.</small>
+                        <small class="text-muted d-block mt-2">Format gambar umum didukung, bisa pilih banyak foto sekaligus. Foto akan dikompresi otomatis agar ukuran file tetap ringan.</small>
                     </div>
                 </div>
 
@@ -731,6 +731,97 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/summernote/0.8.20/summernote-lite.min.js"></script>
 
         <script>
+// Shared helper: kompresi gambar di sisi klien sebelum diunggah
+window.compressPerjadinImageFile = window.compressPerjadinImageFile || function (file, options) {
+    options = options || {};
+    var maxDimension = options.maxDimension || 1600;
+    var quality = typeof options.quality === 'number' ? options.quality : 0.78;
+    var skipThresholdBytes = options.skipThresholdBytes || (300 * 1024);
+
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        return Promise.resolve({ file: file, compressed: false, originalSize: file ? file.size : 0 });
+    }
+
+    return new Promise(function (resolve) {
+        var image = new Image();
+        var objectUrl = URL.createObjectURL(file);
+
+        image.onload = function () {
+            var width = image.naturalWidth || image.width || 0;
+            var height = image.naturalHeight || image.height || 0;
+
+            if (width <= 0 || height <= 0) {
+                URL.revokeObjectURL(objectUrl);
+                resolve({ file: file, compressed: false, originalSize: file.size });
+                return;
+            }
+
+            if (file.size <= skipThresholdBytes && width <= maxDimension && height <= maxDimension) {
+                URL.revokeObjectURL(objectUrl);
+                resolve({ file: file, compressed: false, originalSize: file.size });
+                return;
+            }
+
+            var targetWidth = width;
+            var targetHeight = height;
+            if (width > maxDimension || height > maxDimension) {
+                if (width >= height) {
+                    targetWidth = maxDimension;
+                    targetHeight = Math.max(1, Math.round((height / width) * maxDimension));
+                } else {
+                    targetHeight = maxDimension;
+                    targetWidth = Math.max(1, Math.round((width / height) * maxDimension));
+                }
+            }
+
+            var canvas = document.createElement('canvas');
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+
+            var ctx = canvas.getContext('2d');
+            if (!ctx) {
+                URL.revokeObjectURL(objectUrl);
+                resolve({ file: file, compressed: false, originalSize: file.size });
+                return;
+            }
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(image, 0, 0, targetWidth, targetHeight);
+
+            canvas.toBlob(function (blob) {
+                URL.revokeObjectURL(objectUrl);
+
+                if (!blob || blob.size >= file.size) {
+                    resolve({ file: file, compressed: false, originalSize: file.size });
+                    return;
+                }
+
+                var baseName = (file.name || 'foto').replace(/\.[^.]+$/, '');
+                var compressedFile = new File([blob], baseName + '.jpg', {
+                    type: 'image/jpeg',
+                    lastModified: Date.now(),
+                });
+
+                resolve({
+                    file: compressedFile,
+                    compressed: true,
+                    originalSize: file.size,
+                });
+            }, 'image/jpeg', quality);
+        };
+
+        image.onerror = function () {
+            URL.revokeObjectURL(objectUrl);
+            resolve({ file: file, compressed: false, originalSize: file.size });
+        };
+
+        image.src = objectUrl;
+    });
+};
+
 (function () {
     var periodeMulai = document.getElementById('periodeMulai');
     var periodeSelesai = document.getElementById('periodeSelesai');
@@ -862,7 +953,14 @@
         });
     }
 
-    function addFiles(fileList) {
+    function formatFileSize(bytes) {
+        if (bytes >= 1024 * 1024) {
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    async function addFiles(fileList) {
         var incomingFiles = Array.prototype.slice.call(fileList || []).filter(function (file) {
             return file && file.type && file.type.indexOf('image/') === 0;
         });
@@ -872,19 +970,42 @@
             return;
         }
 
-        incomingFiles.forEach(function (file) {
-            selectedItems.push({
-                file: file,
-                previewUrl: URL.createObjectURL(file),
-                name: file.name,
-                sizeLabel: Math.max(1, Math.round(file.size / 1024)) + ' KB',
-            });
-        });
+        if (pickButton) pickButton.disabled = true;
+        showNotice('Mengompresi ' + incomingFiles.length + ' foto...', 'info');
+
+        var compressedCount = 0;
+        try {
+            for (var i = 0; i < incomingFiles.length; i++) {
+                var rawFile = incomingFiles[i];
+                var result = await window.compressPerjadinImageFile(rawFile, { maxDimension: 1600, quality: 0.78 });
+                var finalFile = result.file || rawFile;
+                if (result.compressed) {
+                    compressedCount++;
+                }
+                var sizeLabel = formatFileSize(finalFile.size);
+                if (result.compressed) {
+                    sizeLabel += ' (dikompresi dari ' + formatFileSize(result.originalSize) + ')';
+                }
+                selectedItems.push({
+                    file: finalFile,
+                    previewUrl: URL.createObjectURL(finalFile),
+                    name: finalFile.name,
+                    sizeLabel: sizeLabel,
+                });
+            }
+        } finally {
+            if (pickButton) pickButton.disabled = false;
+        }
 
         syncFileInput();
         renderPreview();
         updateCounter();
-        showNotice('Foto siap diunggah.', 'info');
+        showNotice(
+            compressedCount > 0
+                ? compressedCount + ' foto berhasil dikompresi dan siap diunggah.'
+                : 'Foto siap diunggah.',
+            'info'
+        );
     }
 
     if (periodeMulai && periodeSelesai) {
@@ -1051,7 +1172,14 @@
         });
      }
 
-     function addFiles(fileList) {
+     function formatDocSize(bytes) {
+         if (bytes >= 1024 * 1024) {
+             return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+         }
+         return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+     }
+
+     async function addFiles(fileList) {
          var incomingFiles = Array.prototype.slice.call(fileList || []).filter(function (file) {
              return file;
          });
@@ -1061,19 +1189,36 @@
              return;
          }
 
-         incomingFiles.forEach(function (file) {
-             var pUrl = '';
-             if (file.type && file.type.indexOf('image/') === 0) {
-                 pUrl = URL.createObjectURL(file);
+         if (pickButton) pickButton.disabled = true;
+
+         try {
+             for (var i = 0; i < incomingFiles.length; i++) {
+                 var rawFile = incomingFiles[i];
+                 var finalFile = rawFile;
+                 var sizeLabel = formatDocSize(rawFile.size);
+                 var pUrl = '';
+
+                 if (rawFile.type && rawFile.type.indexOf('image/') === 0) {
+                     var result = await window.compressPerjadinImageFile(rawFile, { maxDimension: 1600, quality: 0.78 });
+                     finalFile = result.file || rawFile;
+                     sizeLabel = formatDocSize(finalFile.size);
+                     if (result.compressed) {
+                         sizeLabel += ' (dikompresi dari ' + formatDocSize(result.originalSize) + ')';
+                     }
+                     pUrl = URL.createObjectURL(finalFile);
+                 }
+
+                 selectedItems.push({
+                     file: finalFile,
+                     previewUrl: pUrl,
+                     name: finalFile.name,
+                     sizeLabel: sizeLabel,
+                     keterangan: '',
+                 });
              }
-             selectedItems.push({
-                 file: file,
-                 previewUrl: pUrl,
-                 name: file.name,
-                 sizeLabel: Math.max(1, Math.round(file.size / 1024)) + ' KB',
-                 keterangan: '',
-             });
-         });
+         } finally {
+             if (pickButton) pickButton.disabled = false;
+         }
 
         syncFileInput();
         renderPreview();

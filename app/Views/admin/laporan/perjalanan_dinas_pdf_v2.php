@@ -366,33 +366,13 @@ foreach ($photos as $photo) {
             text-align: justify;
         }
 
-        /* Tabel Utama: multi-row agar DomPDF memecah halaman dengan mulus */
+        /* Tabel Utama: multi-row agar DomPDF memecah halaman dengan mulus.
+           Penutupan border atas & bawah di setiap potongan halaman ditangani
+           melalui callback begin_frame DomPDF pada Cellmap. */
         .report-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
-        }
-
-        .report-table thead tr.border-cap td {
-            border-top: 1px solid #000;
-            border-left: none;
-            border-right: none;
-            border-bottom: none;
-            padding: 0;
-            height: 0;
-            font-size: 0;
-            line-height: 0;
-        }
-
-        .report-table tfoot tr.border-cap td {
-            border-bottom: 1px solid #000;
-            border-left: none;
-            border-right: none;
-            border-top: none;
-            padding: 0;
-            height: 0;
-            font-size: 0;
-            line-height: 0;
         }
 
         .report-table tr.header-row td {
@@ -640,16 +620,6 @@ foreach ($photos as $photo) {
     </div>
 
     <table class="report-table">
-        <thead>
-            <tr class="border-cap">
-                <td colspan="3"></td>
-            </tr>
-        </thead>
-        <tfoot>
-            <tr class="border-cap">
-                <td colspan="3"></td>
-            </tr>
-        </tfoot>
         <tbody>
             <tr class="header-row">
                 <td class="col-no">No</td>

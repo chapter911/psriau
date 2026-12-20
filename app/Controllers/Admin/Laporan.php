@@ -3430,12 +3430,83 @@ class Laporan extends BaseController
         $dompdf = new \Dompdf\Dompdf($dompdfOptions);
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
+        if ($data['format_versi'] === 'v2') {
+            $this->registerReportTablePageBorderCallback($dompdf);
+        }
         $dompdf->render();
 
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="laporan_perjalanan_dinas_' . $id . '.pdf"')
             ->setBody($dompdf->output());
+    }
+
+    /**
+     * Pastikan setiap potongan halaman pada tabel multi-halaman (.report-table)
+     * di DomPDF memiliki garis border penutup atas dan bawah yang utuh.
+     */
+    private function registerReportTablePageBorderCallback(\Dompdf\Dompdf $dompdf): void
+    {
+        $dompdf->setCallbacks([
+            [
+                'event' => 'begin_frame',
+                'f' => static function (\Dompdf\Frame $frame): void {
+                    if (! ($frame instanceof \Dompdf\FrameDecorator\Table)) {
+                        return;
+                    }
+
+                    $node = $frame->get_node();
+                    if (! ($node instanceof \DOMElement)) {
+                        return;
+                    }
+
+                    $classAttr = ' ' . $node->getAttribute('class') . ' ';
+                    if (! str_contains($classAttr, ' report-table ')) {
+                        return;
+                    }
+
+                    $cellmap = $frame->get_cellmap();
+                    $numRows = $cellmap->get_num_rows();
+                    $numCols = $cellmap->get_num_cols();
+                    if ($numRows <= 0 || $numCols <= 0) {
+                        return;
+                    }
+
+                    $borderSpec = $cellmap->get_border(0, 0, 'vertical');
+                    if (($borderSpec['width'] ?? 0) <= 0) {
+                        $borderSpec = [
+                            'width' => 0.75,
+                            'style' => 'solid',
+                            'color' => [
+                                0 => 0.0,
+                                1 => 0.0,
+                                2 => 0.0,
+                                'r' => 0.0,
+                                'g' => 0.0,
+                                'b' => 0.0,
+                                'alpha' => 1.0,
+                                'hex' => '#000000',
+                            ],
+                        ];
+                    }
+
+                    $applyCaps = \Closure::bind(
+                        function (int $rows, int $cols, array $spec): void {
+                            for ($c = 0; $c < $cols; $c++) {
+                                $this->resolve_border(0, $c, 'horizontal', $spec);
+                                $this->resolve_border($rows, $c, 'horizontal', $spec);
+                            }
+                        },
+                        $cellmap,
+                        \Dompdf\Cellmap::class
+                    );
+
+                    if ($applyCaps !== null) {
+                        $applyCaps($numRows, $numCols, $borderSpec);
+                    }
+                },
+            ],
+        ]);
     }
 
     public function perjalananDinasEdit(int $id)
@@ -4609,12 +4680,16 @@ class Laporan extends BaseController
                 return ['photos' => [], 'error' => 'Gagal menyimpan foto ke server. Periksa permission folder uploads/laporan/perjalanan_dinas.'];
             }
 
-            if (! is_file($uploadDir . DIRECTORY_SEPARATOR . $newName)) {
+            $savedAbsPath = $uploadDir . DIRECTORY_SEPARATOR . $newName;
+            if (! is_file($savedAbsPath)) {
                 return ['photos' => [], 'error' => 'Foto tidak tersimpan di server. Silakan coba lagi.'];
             }
 
+            $savedAbsPath = $this->compressPerjalananDinasImage($savedAbsPath);
+            $finalName = basename($savedAbsPath);
+
             $result[] = [
-                'file_path' => '/uploads/laporan/perjalanan_dinas/' . $newName,
+                'file_path' => '/uploads/laporan/perjalanan_dinas/' . $finalName,
                 'name'      => $file->getClientName(),
                 'keterangan'=> $desc,
             ];
@@ -4740,12 +4815,18 @@ class Laporan extends BaseController
                 return ['files' => [], 'error' => 'Gagal menyimpan file ke server. Periksa permission folder uploads/laporan/perjalanan_dinas_files.'];
             }
 
-            if (! is_file($uploadDir . DIRECTORY_SEPARATOR . $newName)) {
+            $savedAbsPath = $uploadDir . DIRECTORY_SEPARATOR . $newName;
+            if (! is_file($savedAbsPath)) {
                 return ['files' => [], 'error' => 'File tidak tersimpan di server. Silakan coba lagi.'];
             }
 
+            if (in_array($clientExtension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $savedAbsPath = $this->compressPerjalananDinasImage($savedAbsPath);
+            }
+            $finalName = basename($savedAbsPath);
+
             $result[] = [
-                'file_path'  => '/uploads/laporan/perjalanan_dinas_files/' . $newName,
+                'file_path'  => '/uploads/laporan/perjalanan_dinas_files/' . $finalName,
                 'name'       => $file->getClientName(),
                 'keterangan' => $desc,
                 'transportasi' => $trans,
@@ -4753,6 +4834,120 @@ class Laporan extends BaseController
         }
 
         return ['files' => $result, 'error' => null];
+    }
+
+    /**
+     * Kompres dan resize gambar perjalanan dinas di sisi server menggunakan GD
+     * sebagai pengaman tambahan jika kompresi sisi klien tidak berjalan.
+     */
+    private function compressPerjalananDinasImage(string $absPath, int $maxDimension = 1600, int $quality = 80): string
+    {
+        if (! is_file($absPath) || ! extension_loaded('gd')) {
+            return $absPath;
+        }
+
+        $info = @getimagesize($absPath);
+        if (! is_array($info) || empty($info[0]) || empty($info[1])) {
+            return $absPath;
+        }
+
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+        $type = (int) ($info[2] ?? 0);
+        $origSize = (int) (@filesize($absPath) ?: 0);
+
+        if ($origSize > 0 && $origSize <= 300 * 1024 && $width <= $maxDimension && $height <= $maxDimension) {
+            return $absPath;
+        }
+
+        $img = null;
+        if ($type === IMAGETYPE_JPEG && function_exists('imagecreatefromjpeg')) {
+            $img = @imagecreatefromjpeg($absPath);
+            if ($img && function_exists('exif_read_data')) {
+                $exif = @exif_read_data($absPath);
+                $orientation = (int) ($exif['Orientation'] ?? 1);
+                if ($orientation === 3) {
+                    $rotated = @imagerotate($img, 180, 0);
+                    if ($rotated) {
+                        imagedestroy($img);
+                        $img = $rotated;
+                    }
+                } elseif ($orientation === 6) {
+                    $rotated = @imagerotate($img, -90, 0);
+                    if ($rotated) {
+                        imagedestroy($img);
+                        $img = $rotated;
+                    }
+                } elseif ($orientation === 8) {
+                    $rotated = @imagerotate($img, 90, 0);
+                    if ($rotated) {
+                        imagedestroy($img);
+                        $img = $rotated;
+                    }
+                }
+                $width = imagesx($img);
+                $height = imagesy($img);
+            }
+        } elseif ($type === IMAGETYPE_PNG && function_exists('imagecreatefrompng')) {
+            $img = @imagecreatefrompng($absPath);
+        } elseif ($type === IMAGETYPE_WEBP && function_exists('imagecreatefromwebp')) {
+            $img = @imagecreatefromwebp($absPath);
+        }
+
+        if (! $img) {
+            return $absPath;
+        }
+
+        $targetWidth = $width;
+        $targetHeight = $height;
+        $needsResize = ($width > $maxDimension || $height > $maxDimension);
+        if ($needsResize) {
+            if ($width >= $height) {
+                $targetWidth = $maxDimension;
+                $targetHeight = max(1, (int) round(($height / $width) * $maxDimension));
+            } else {
+                $targetHeight = $maxDimension;
+                $targetWidth = max(1, (int) round(($width / $height) * $maxDimension));
+            }
+        }
+
+        $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+        if (! $canvas) {
+            imagedestroy($img);
+            return $absPath;
+        }
+
+        $bg = imagecolorallocate($canvas, 255, 255, 255);
+        imagefilledrectangle($canvas, 0, 0, $targetWidth, $targetHeight, $bg);
+        imagecopyresampled($canvas, $img, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        imagedestroy($img);
+
+        $tmpOut = $absPath . '.compressed.jpg';
+        $saved = @imagejpeg($canvas, $tmpOut, $quality);
+        imagedestroy($canvas);
+
+        if (! $saved || ! is_file($tmpOut)) {
+            @unlink($tmpOut);
+            return $absPath;
+        }
+
+        $newSize = (int) (@filesize($tmpOut) ?: 0);
+        if ($newSize <= 0 || ($origSize > 0 && $newSize >= $origSize)) {
+            @unlink($tmpOut);
+            return $absPath;
+        }
+
+        $jpgPath = preg_replace('/\.[^.]+$/', '', $absPath) . '.jpg';
+        if ($jpgPath !== $absPath && is_file($absPath)) {
+            @unlink($absPath);
+        }
+
+        if (@rename($tmpOut, $jpgPath)) {
+            return $jpgPath;
+        }
+
+        @unlink($tmpOut);
+        return $absPath;
     }
 
     private function deletePerjalananDinasFile(array $fileInfo): void

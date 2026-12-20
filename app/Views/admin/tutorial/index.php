@@ -360,8 +360,9 @@ graph TD
     D --> E{Tunggu Approval Pejabat}
     E -->|Approved| F[Buka Menu Laporan Perjadin]
     F --> G[Isi Seluruh Data Tab Umum Terlebih Dahulu]
-    G --> H[Unggah Foto Kegiatan & Dokumentasi Tiket/Nota di Tab Berikutnya]
+    G --> H["Unggah Foto Kegiatan & Dokumentasi Tiket/Nota (Foto Otomatis Dikompresi agar Ukuran File Ringan)"]
     H --> I[Klik Simpan Final untuk Kunci Laporan]
+    I --> J["Cetak PDF Laporan Pelaksanaan (Tabel Uraian Multi-Halaman Tertutup Border Atas & Bawah per Halaman)"]
     N1[Buka Menu Nota Dinas Perjadin] --> N2[Klik Buat Nota Dinas]
     N2 --> N3[Isi Paragraf Surat Rujukan & Tambah Baris Pegawai dengan Periode & Tujuan Masing-Masing]
     N3 --> N4[Simpan & Cetak PDF Nota Dinas SPT]
@@ -1488,9 +1489,9 @@ graph TD
                                     <li>Filter periode data secara default disetel dari <strong>awal tahun (1 Januari)</strong> hingga akhir bulan berjalan, serta dapat difilter berdasarkan <strong>Status Laporan</strong> (Selesai/Final atau Belum Selesai/Draft).</li>
                                     <li>Pilih Disposisi yang sudah disetujui, klik <strong>Buat Laporan</strong>.</li>
                                     <li>Wajib mengisi seluruh data pada <strong>Tab Umum</strong> terlebih dahulu (Pelaksana, Diketahui Oleh, Periode, Tujuan, Sasaran, & Hasil Perjadin). Pada Format Baru (v2), bagian <strong>III. Waktu dan Tempat</strong> akan terisi otomatis dari Periode &amp; Kota Tujuan yang dipilih (tetap bisa diedit manual atau di-reset lewat tombol <em>Isi Otomatis</em>). Urutan Pelaksana Perjalanan Dinas secara otomatis tersinkronisasi dengan hirarki <strong>Struktur Organisasi</strong> (`/admin/master/struktur-organisasi`).</li>
-                                    <li>Setelah Tab Umum lengkap, buka tab <strong>Dokumentasi Kegiatan</strong> (foto kegiatan) & tab <strong>Dokumentasi Tiket & Pendukung</strong> (tiket/nota).</li>
+                                    <li>Setelah Tab Umum lengkap, buka tab <strong>Dokumentasi Kegiatan</strong> (foto kegiatan) &amp; tab <strong>Dokumentasi Tiket &amp; Pendukung</strong> (tiket/nota). Setiap foto yang dipilih/diunggah akan <strong>dikompresi otomatis</strong> (baik di browser sebelum dikirim maupun di server) agar ukuran file tetap ringan tanpa mengurangi kejelasan dokumen.</li>
                                     <li>Klik <strong>Simpan Final</strong> untuk mengunci laporan.</li>
-                                    <li>Gunakan kolom <strong>Lihat Dokumen</strong> untuk mencetak PDF Laporan Pelaksanaan (Format Baru v2 otomatis memecah tabel multi-halaman secara rapi tanpa halaman kosong, dilengkapi blok tanda tangan Pelaksana SPD berborder serta lampiran grid foto Dokumentasi Kegiatan sesuai standar DOCX), dan kolom <strong>Dokumen SPT</strong> pada tabel Laporan Perjalanan Dinas (`/admin/surat/perjalanan-dinas`) untuk mengunduh/melihat berkas SPT TTD terverifikasi.</li>
+                                    <li>Gunakan kolom <strong>Lihat Dokumen</strong> untuk mencetak PDF Laporan Pelaksanaan (Format Baru v2 otomatis memecah tabel uraian multi-halaman secara rapi tanpa halaman kosong dengan border penutup atas &amp; bawah tabel yang utuh di setiap pergantian halaman, dilengkapi blok tanda tangan Pelaksana SPD berborder serta lampiran grid foto Dokumentasi Kegiatan sesuai standar DOCX), dan kolom <strong>Dokumen SPT</strong> pada tabel Laporan Perjalanan Dinas (`/admin/surat/perjalanan-dinas`) untuk mengunduh/melihat berkas SPT TTD terverifikasi.</li>
                                 </ol>
                             </div>
                         </div>
