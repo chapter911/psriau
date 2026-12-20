@@ -221,6 +221,325 @@
         background: #fecaca !important;
         color: #dc2626 !important;
     }
+
+    /* Document-style 2-column photo sorter & preview (mimics final PDF layout) */
+    .doc-photo-sheet {
+        margin-top: 16px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 18px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .doc-photo-sheet__header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        border-bottom: 2px solid #0f172a;
+    }
+
+    .doc-photo-sheet__title {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0f172a;
+    }
+
+    .doc-photo-sheet__hint {
+        font-size: 12px;
+        color: #475569;
+    }
+
+    .doc-photo-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    @media (max-width: 576px) {
+        .doc-photo-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .doc-photo-slot {
+        border: 1.5px solid #334155;
+        background: #ffffff;
+        border-radius: 4px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        cursor: grab;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        position: relative;
+        user-select: none;
+    }
+
+    .doc-photo-slot:hover {
+        border-color: #0A66C2;
+        box-shadow: 0 4px 12px rgba(10, 102, 194, 0.12);
+    }
+
+    .doc-photo-slot.is-dragging {
+        opacity: 0.42;
+        cursor: grabbing;
+        transform: scale(0.98);
+    }
+
+    .doc-photo-slot.is-drag-over {
+        border: 2px dashed #0A66C2;
+        background: #eff6ff;
+    }
+
+    .doc-photo-slot__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .doc-photo-slot__order {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e293b;
+        min-width: 0;
+    }
+
+    .doc-photo-slot__grip {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    .doc-photo-slot__pos {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+    }
+
+    .doc-photo-slot__actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .doc-photo-slot__btn {
+        width: 26px;
+        height: 26px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 12px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .doc-photo-slot__btn:hover:not(:disabled) {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .doc-photo-slot__btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    .doc-photo-slot__btn--zoom:hover {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+    }
+
+    .doc-photo-slot__btn--remove {
+        background: #fee2e2;
+        border-color: #fecaca;
+        color: #dc2626;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .doc-photo-slot__btn--remove:hover {
+        background: #fecaca !important;
+        color: #b91c1c !important;
+    }
+
+    .doc-photo-slot__img-wrap {
+        height: 195px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        cursor: zoom-in;
+        position: relative;
+    }
+
+    .doc-photo-slot__img-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+    }
+
+    .doc-photo-slot__zoom-pill {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        background: rgba(15, 23, 42, 0.72);
+        color: #fff;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        pointer-events: none;
+    }
+
+    .doc-photo-slot__img-wrap:hover .doc-photo-slot__zoom-pill {
+        opacity: 1;
+    }
+
+    .doc-photo-slot__caption input {
+        width: 100%;
+        font-size: 12px;
+        text-align: center;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        padding: 5px 8px;
+        color: #1e293b;
+        background: #ffffff;
+    }
+
+    .doc-photo-slot__caption input:focus {
+        border-color: #0A66C2;
+        box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.15);
+        outline: 0;
+    }
+
+    .doc-photo-empty {
+        text-align: center;
+        padding: 28px 16px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        color: #64748b;
+        font-size: 13px;
+        background: #f8fafc;
+    }
+
+    /* Photo Lightbox Preview */
+    .photo-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 1060;
+        background: rgba(15, 23, 42, 0.86);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .photo-lightbox.is-open {
+        display: flex;
+    }
+
+    .photo-lightbox__dialog {
+        background: #ffffff;
+        border-radius: 10px;
+        max-width: 920px;
+        width: 100%;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .photo-lightbox__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+
+    .photo-lightbox__body {
+        padding: 14px;
+        background: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        min-height: 260px;
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .photo-lightbox__body img {
+        max-width: 100%;
+        max-height: 68vh;
+        object-fit: contain;
+        border-radius: 4px;
+    }
+
+    .photo-lightbox__nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 0;
+        background: rgba(255, 255, 255, 0.88);
+        color: #0f172a;
+        font-size: 18px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .photo-lightbox__nav:hover:not(:disabled) {
+        background: #ffffff;
+    }
+
+    .photo-lightbox__nav:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    .photo-lightbox__nav--prev { left: 12px; }
+    .photo-lightbox__nav--next { right: 12px; }
+
+    .photo-lightbox__footer {
+        padding: 10px 16px;
+        border-top: 1px solid #e2e8f0;
+        background: #ffffff;
+        font-size: 13px;
+        color: #334155;
+        text-align: center;
+    }
     
     .nav-tabs .nav-link {
         border: none;
@@ -590,34 +909,49 @@
                             <div class="photo-dropzone__target text-center text-muted">
                                 Drop foto di sini untuk upload cepat.
                             </div>
-                            <div class="mt-3" id="selectedPhotoPreview"></div>
+                        </div>
 
-                        <?php if (!empty($existingFotoDokumentasi)): ?>
-                            <div class="existing-photo-section">
-                                <div class="existing-photo-title">Foto dokumentasi tersimpan (<?= count($existingFotoDokumentasi); ?> foto)</div>
-                                <div id="existingPhotoList">
-                                    <?php foreach ($existingFotoDokumentasi as $fIdx => $foto): ?>
-                                        <?php $dataUri = $resolvePhotoSrc($foto); ?>
-                                        <?php if ($dataUri !== ''): ?>
-                                            <div class="selected-photo-card existing-photo-item" data-existing-index="<?= (int) $fIdx; ?>">
-                                                <div class="selected-photo-card__preview">
-                                                    <img src="<?= esc($dataUri); ?>" alt="Dokumentasi <?= (int) $fIdx + 1; ?>">
-                                                </div>
-                                                <div class="selected-photo-card__meta">
-                                                    <div class="selected-photo-card__name">Foto Dokumentasi <?= (int) $fIdx + 1; ?></div>
-                                                    <div class="selected-photo-card__input-wrapper">
-                                                        <input type="text" name="existing_foto_keterangan[<?= (int) $fIdx; ?>]" class="form-control form-control-sm" placeholder="Keterangan foto..." value="<?= esc($foto['keterangan'] ?? ''); ?>">
-                                                    </div>
-                                                </div>
-                                                <div class="selected-photo-card__remove-wrapper">
-                                                    <button type="button" class="btn-remove-existing selected-photo-card__remove" title="Hapus foto ini">&times;</button>
-                                                </div>
-                                            </div>
-                                        <?php endif; ?>
-                                    <?php endforeach; ?>
+                        <div class="doc-photo-sheet" id="photoDocumentSheet">
+                            <div class="doc-photo-sheet__header">
+                                <div>
+                                    <div class="doc-photo-sheet__title">DOKUMENTASI KEGIATAN <span class="badge badge-primary ml-1" id="docPhotoTotalBadge">0 foto</span></div>
+                                    <div class="doc-photo-sheet__hint">Seret &amp; lepas (drag &amp; drop) kartu foto untuk mengatur urutan 2 kolom sesuai hasil akhir PDF. Klik foto untuk melihat preview penuh.</div>
                                 </div>
                             </div>
-                        <?php endif; ?>
+                            <div class="doc-photo-grid" id="photoDocumentGrid">
+                                <?php foreach ($existingFotoDokumentasi as $fIdx => $foto): ?>
+                                    <?php $dataUri = $resolvePhotoSrc($foto); ?>
+                                    <?php if ($dataUri !== ''): ?>
+                                        <div class="doc-photo-slot existing-photo-item" draggable="true" data-photo-type="existing" data-orig-index="<?= (int) $fIdx; ?>">
+                                            <div class="doc-photo-slot__bar">
+                                                <div class="doc-photo-slot__order">
+                                                    <i class="fas fa-grip-vertical doc-photo-slot__grip" title="Seret untuk mengurutkan"></i>
+                                                    <span class="doc-photo-slot__num">#<?= (int) $fIdx + 1; ?></span>
+                                                    <span class="doc-photo-slot__pos"></span>
+                                                    <span class="badge badge-light border text-muted">Tersimpan</span>
+                                                </div>
+                                                <div class="doc-photo-slot__actions">
+                                                    <button type="button" class="doc-photo-slot__btn btn-move-prev" title="Geser ke kiri/atas"><i class="fas fa-arrow-left"></i></button>
+                                                    <button type="button" class="doc-photo-slot__btn btn-move-next" title="Geser ke kanan/bawah"><i class="fas fa-arrow-right"></i></button>
+                                                    <button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--zoom btn-preview-photo" title="Preview foto"><i class="fas fa-search-plus"></i></button>
+                                                    <button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--remove btn-remove-existing" title="Hapus foto ini">&times;</button>
+                                                </div>
+                                            </div>
+                                            <div class="doc-photo-slot__img-wrap" title="Klik untuk preview penuh">
+                                                <img src="<?= esc($dataUri); ?>" alt="Dokumentasi <?= (int) $fIdx + 1; ?>">
+                                                <span class="doc-photo-slot__zoom-pill"><i class="fas fa-expand mr-1"></i>Preview</span>
+                                            </div>
+                                            <div class="doc-photo-slot__caption">
+                                                <input type="text" name="existing_foto_keterangan[<?= (int) $fIdx; ?>]" class="doc-photo-caption-input" placeholder="Keterangan foto..." value="<?= esc($foto['keterangan'] ?? ''); ?>">
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="doc-photo-empty <?= !empty($existingFotoDokumentasi) ? 'd-none' : ''; ?>" id="photoDocumentEmpty">
+                                Belum ada foto dokumentasi. Pilih atau seret foto ke area upload di atas untuk mulai menyusun.
+                            </div>
+                            <div id="newFotoKeteranganHidden" class="d-none"></div>
                         </div>
                         <small class="text-muted d-block mt-2">Format gambar umum didukung, bisa pilih banyak foto sekaligus. Foto akan dikompresi otomatis agar ukuran file tetap ringan.</small>
                     </div>
@@ -720,9 +1054,26 @@
                     </div>
                 </div>
                 <input type="hidden" name="removed_foto_indices" id="removedFotoIndices" value="">
+                <input type="hidden" name="foto_order_manifest" id="fotoOrderManifest" value="">
                 <input type="hidden" name="removed_file_indices" id="removedFileIndices" value="">
             </form>
         </div>
+    </div>
+</div>
+
+<!-- Lightbox Preview Modal untuk Foto Dokumentasi -->
+<div class="photo-lightbox" id="photoLightboxModal" role="dialog" aria-modal="true" aria-labelledby="photoLightboxTitle">
+    <div class="photo-lightbox__dialog">
+        <div class="photo-lightbox__header">
+            <div class="font-weight-bold text-dark" id="photoLightboxTitle">Preview Foto</div>
+            <button type="button" class="close" id="photoLightboxClose" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="photo-lightbox__body">
+            <button type="button" class="photo-lightbox__nav photo-lightbox__nav--prev" id="photoLightboxPrev" title="Foto sebelumnya">&#8249;</button>
+            <img src="" alt="Preview Foto" id="photoLightboxImg">
+            <button type="button" class="photo-lightbox__nav photo-lightbox__nav--next" id="photoLightboxNext" title="Foto berikutnya">&#8250;</button>
+        </div>
+        <div class="photo-lightbox__footer" id="photoLightboxCaption">-</div>
     </div>
 </div>
     <!-- CDN includes for jQuery and Summernote (loaded here for compatibility on shared hosting) -->
@@ -828,32 +1179,114 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
     var fileInput = document.getElementById('fotoDokumentasi');
     var pickButton = document.getElementById('btnPickPhotos');
     var dropzone = document.getElementById('photoDropzone');
-    var previewContainer = document.getElementById('selectedPhotoPreview');
     var counter = document.getElementById('photoCounter');
+    var photoGrid = document.getElementById('photoDocumentGrid');
+    var emptyState = document.getElementById('photoDocumentEmpty');
+    var totalBadge = document.getElementById('docPhotoTotalBadge');
+    var hiddenKetContainer = document.getElementById('newFotoKeteranganHidden');
+    var orderManifestInput = document.getElementById('fotoOrderManifest');
+
+    var lightboxModal = document.getElementById('photoLightboxModal');
+    var lightboxImg = document.getElementById('photoLightboxImg');
+    var lightboxTitle = document.getElementById('photoLightboxTitle');
+    var lightboxCaption = document.getElementById('photoLightboxCaption');
+    var lightboxClose = document.getElementById('photoLightboxClose');
+    var lightboxPrev = document.getElementById('photoLightboxPrev');
+    var lightboxNext = document.getElementById('photoLightboxNext');
+
     var selectedItems = [];
     var removedExistingIndices = [];
-    var existingList = document.getElementById('existingPhotoList');
+    var draggedSlot = null;
+    var activeLightboxIndex = -1;
 
-    // Hapus foto existing saat diklik
-    if (existingList) {
-        existingList.addEventListener('click', function (e) {
-            var btn = e.target.closest('.btn-remove-existing');
-            if (!btn) return;
-            var item = btn.closest('.existing-photo-item');
-            if (!item) return;
-            var idx = parseInt(item.getAttribute('data-existing-index'), 10);
-            if (!removedExistingIndices.includes(idx)) {
-                removedExistingIndices.push(idx);
-            }
-            item.remove();
-            updateRemovedIndices();
-        });
+    function escapeAttr(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function updateRemovedIndices() {
         var field = document.getElementById('removedFotoIndices');
         if (field) field.value = JSON.stringify(removedExistingIndices);
     }
+
+    function getSlots() {
+        if (!photoGrid) return [];
+        return Array.prototype.slice.call(photoGrid.querySelectorAll('.doc-photo-slot'));
+    }
+
+    function updateOrderManifest() {
+        if (!orderManifestInput) return;
+        var manifest = [];
+        getSlots().forEach(function (slot) {
+            var type = slot.getAttribute('data-photo-type');
+            if (type === 'existing') {
+                manifest.push({ type: 'existing', index: parseInt(slot.getAttribute('data-orig-index'), 10) });
+            } else if (type === 'new') {
+                manifest.push({ type: 'new', index: parseInt(slot.getAttribute('data-new-index'), 10) });
+            }
+        });
+        orderManifestInput.value = JSON.stringify(manifest);
+    }
+
+    function refreshGridMetadata() {
+        var slots = getSlots();
+        var total = slots.length;
+
+        if (totalBadge) {
+            totalBadge.textContent = total + ' foto';
+        }
+        if (emptyState) {
+            emptyState.classList.toggle('d-none', total > 0);
+        }
+
+        slots.forEach(function (slot, idx) {
+            var numEl = slot.querySelector('.doc-photo-slot__num');
+            var posEl = slot.querySelector('.doc-photo-slot__pos');
+            var prevBtn = slot.querySelector('.btn-move-prev');
+            var nextBtn = slot.querySelector('.btn-move-next');
+
+            var rowNum = Math.floor(idx / 2) + 1;
+            var colLabel = (idx % 2 === 0) ? 'Kiri' : 'Kanan';
+
+            if (numEl) numEl.textContent = '#' + (idx + 1);
+            if (posEl) posEl.textContent = '• Baris ' + rowNum + ' ' + colLabel;
+            if (prevBtn) prevBtn.disabled = (idx === 0);
+            if (nextBtn) nextBtn.disabled = (idx === total - 1);
+        });
+
+        updateOrderManifest();
+    }
+
+    function syncNewKeteranganHidden() {
+        if (!hiddenKetContainer) return;
+        hiddenKetContainer.innerHTML = '';
+        selectedItems.forEach(function (item) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'foto_keterangan[]';
+            input.value = item.keterangan || '';
+            hiddenKetContainer.appendChild(input);
+        });
+    }
+
+    function syncFileInput() {
+        if (typeof DataTransfer !== 'undefined' && fileInput) {
+            var dataTransfer = new DataTransfer();
+            selectedItems.forEach(function (item) {
+                dataTransfer.items.add(item.file);
+            });
+            fileInput.files = dataTransfer.files;
+        }
+        syncNewKeteranganHidden();
+        updateOrderManifest();
+    }
+
+    // Expose for use before form submit so files, captions, and order are attached
+    window.syncPhotoFileInput = syncFileInput;
 
     function syncPeriodeRules() {
         if (!periodeMulai || !periodeSelesai) {
@@ -887,69 +1320,244 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
 
     function updateCounter() {
         if (counter) {
-            counter.textContent = selectedItems.length + ' foto dipilih';
+            counter.textContent = selectedItems.length + ' foto baru dipilih';
         }
     }
 
-    function syncFileInput() {
-        if (typeof DataTransfer === 'undefined' || !fileInput) {
-            return;
-        }
-
-        var dataTransfer = new DataTransfer();
-        selectedItems.forEach(function (item) {
-            dataTransfer.items.add(item.file);
+    function reindexNewSlots() {
+        if (!photoGrid) return;
+        var newSlots = photoGrid.querySelectorAll('.doc-photo-slot[data-photo-type="new"]');
+        Array.prototype.forEach.call(newSlots, function (slot) {
+            var itemRef = slot._selectedItemRef;
+            if (!itemRef) return;
+            var newIdx = selectedItems.indexOf(itemRef);
+            if (newIdx !== -1) {
+                slot.setAttribute('data-new-index', String(newIdx));
+            }
         });
-        fileInput.files = dataTransfer.files;
     }
 
-    // Expose for use before form submit so files are attached to input
-    window.syncPhotoFileInput = syncFileInput;
+    function appendNewPhotoSlot(item, newIdx) {
+        if (!photoGrid) return;
 
-    function renderPreview() {
-        if (!previewContainer) {
-            return;
+        var slot = document.createElement('div');
+        slot.className = 'doc-photo-slot new-photo-item';
+        slot.setAttribute('draggable', 'true');
+        slot.setAttribute('data-photo-type', 'new');
+        slot.setAttribute('data-new-index', String(newIdx));
+        slot._selectedItemRef = item;
+
+        slot.innerHTML = '' +
+            '<div class="doc-photo-slot__bar">' +
+                '<div class="doc-photo-slot__order">' +
+                    '<i class="fas fa-grip-vertical doc-photo-slot__grip" title="Seret untuk mengurutkan"></i>' +
+                    '<span class="doc-photo-slot__num"></span>' +
+                    '<span class="doc-photo-slot__pos"></span>' +
+                    '<span class="badge badge-info">Baru • ' + escapeAttr(item.sizeLabel) + '</span>' +
+                '</div>' +
+                '<div class="doc-photo-slot__actions">' +
+                    '<button type="button" class="doc-photo-slot__btn btn-move-prev" title="Geser ke kiri/atas"><i class="fas fa-arrow-left"></i></button>' +
+                    '<button type="button" class="doc-photo-slot__btn btn-move-next" title="Geser ke kanan/bawah"><i class="fas fa-arrow-right"></i></button>' +
+                    '<button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--zoom btn-preview-photo" title="Preview foto"><i class="fas fa-search-plus"></i></button>' +
+                    '<button type="button" class="doc-photo-slot__btn doc-photo-slot__btn--remove btn-remove-new" title="Hapus foto ini">&times;</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="doc-photo-slot__img-wrap" title="Klik untuk preview penuh">' +
+                '<img src="' + item.previewUrl + '" alt="' + escapeAttr(item.name) + '">' +
+                '<span class="doc-photo-slot__zoom-pill"><i class="fas fa-expand mr-1"></i>Preview</span>' +
+            '</div>' +
+            '<div class="doc-photo-slot__caption">' +
+                '<input type="text" class="doc-photo-caption-input selected-photo-desc" placeholder="Keterangan foto..." value="' + escapeAttr(item.keterangan || '') + '">' +
+            '</div>';
+
+        var descInput = slot.querySelector('.selected-photo-desc');
+        if (descInput) {
+            descInput.addEventListener('input', function () {
+                item.keterangan = this.value;
+            });
         }
 
-        previewContainer.innerHTML = '';
+        photoGrid.appendChild(slot);
+    }
 
-        selectedItems.forEach(function (item, index) {
-            var card = document.createElement('div');
-            card.className = 'selected-photo-card';
-            card.innerHTML = '' +
-                '<div class="selected-photo-card__preview">' +
-                    '<img src="' + item.previewUrl + '" alt="' + item.name + '">' +
-                '</div>' +
-                '<div class="selected-photo-card__meta">' +
-                    '<div class="selected-photo-card__name">' + item.name + '</div>' +
-                    '<div class="selected-photo-card__size">' + item.sizeLabel + '</div>' +
-                    '<div class="selected-photo-card__input-wrapper">' +
-                        '<input type="text" name="foto_keterangan[]" class="form-control form-control-sm selected-photo-desc" placeholder="Keterangan foto..." value="' + (item.keterangan || '') + '">' +
-                    '</div>' +
-                '</div>' +
-                '<div class="selected-photo-card__remove-wrapper">' +
-                    '<button type="button" class="selected-photo-card__remove" aria-label="Hapus foto">&times;</button>' +
-                '</div>';
+    function openLightboxAt(index) {
+        var slots = getSlots();
+        if (!lightboxModal || slots.length === 0) return;
+        if (index < 0) index = 0;
+        if (index >= slots.length) index = slots.length - 1;
+        activeLightboxIndex = index;
 
-            var removeButton = card.querySelector('.selected-photo-card__remove');
-            if (removeButton) {
-                removeButton.addEventListener('click', function () {
-                    URL.revokeObjectURL(item.previewUrl);
-                    selectedItems.splice(index, 1);
-                    syncFileInput();
-                    renderPreview();
-                    updateCounter();
-                });
+        var slot = slots[index];
+        var img = slot.querySelector('.doc-photo-slot__img-wrap img');
+        var captionInput = slot.querySelector('.doc-photo-caption-input');
+        var rowNum = Math.floor(index / 2) + 1;
+        var colLabel = (index % 2 === 0) ? 'Kiri' : 'Kanan';
+        var statusText = slot.getAttribute('data-photo-type') === 'new' ? 'Baru' : 'Tersimpan';
+
+        if (lightboxImg && img) {
+            lightboxImg.src = img.getAttribute('src') || '';
+        }
+        if (lightboxTitle) {
+            lightboxTitle.textContent = 'Preview Foto #' + (index + 1) + ' (Baris ' + rowNum + ' • ' + colLabel + ' — ' + statusText + ')';
+        }
+        if (lightboxCaption) {
+            var capVal = captionInput ? captionInput.value.trim() : '';
+            lightboxCaption.textContent = capVal !== '' ? capVal : 'Belum ada keterangan foto.';
+        }
+        if (lightboxPrev) lightboxPrev.disabled = (index === 0);
+        if (lightboxNext) lightboxNext.disabled = (index === slots.length - 1);
+
+        lightboxModal.classList.add('is-open');
+    }
+
+    function closeLightbox() {
+        if (lightboxModal) {
+            lightboxModal.classList.remove('is-open');
+        }
+        activeLightboxIndex = -1;
+    }
+
+    if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+    if (lightboxPrev) lightboxPrev.addEventListener('click', function () { openLightboxAt(activeLightboxIndex - 1); });
+    if (lightboxNext) lightboxNext.addEventListener('click', function () { openLightboxAt(activeLightboxIndex + 1); });
+    if (lightboxModal) {
+        lightboxModal.addEventListener('click', function (e) {
+            if (e.target === lightboxModal) closeLightbox();
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (!lightboxModal || !lightboxModal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') {
+            closeLightbox();
+        } else if (e.key === 'ArrowLeft' && activeLightboxIndex > 0) {
+            openLightboxAt(activeLightboxIndex - 1);
+        } else if (e.key === 'ArrowRight') {
+            var slots = getSlots();
+            if (activeLightboxIndex < slots.length - 1) {
+                openLightboxAt(activeLightboxIndex + 1);
+            }
+        }
+    });
+
+    // Grid event delegation: delete, move prev/next, preview, and drag-and-drop
+    if (photoGrid) {
+        // Prevent dragging while typing in caption input or clicking action buttons
+        photoGrid.addEventListener('mousedown', function (e) {
+            var slot = e.target.closest('.doc-photo-slot');
+            if (!slot) return;
+            var blockDrag = !!e.target.closest('input, button');
+            slot.setAttribute('draggable', blockDrag ? 'false' : 'true');
+        });
+        photoGrid.addEventListener('mouseup', function (e) {
+            var slot = e.target.closest('.doc-photo-slot');
+            if (slot) slot.setAttribute('draggable', 'true');
+        });
+
+        photoGrid.addEventListener('click', function (e) {
+            var slot = e.target.closest('.doc-photo-slot');
+            if (!slot) return;
+
+            if (e.target.closest('.btn-remove-existing')) {
+                var origIdx = parseInt(slot.getAttribute('data-orig-index'), 10);
+                if (!removedExistingIndices.includes(origIdx)) {
+                    removedExistingIndices.push(origIdx);
+                }
+                slot.remove();
+                updateRemovedIndices();
+                refreshGridMetadata();
+                return;
             }
 
-            var descInput = card.querySelector('.selected-photo-desc');
-            if (descInput) {
-                descInput.addEventListener('input', function () {
-                    item.keterangan = this.value;
-                });
+            if (e.target.closest('.btn-remove-new')) {
+                var itemRef = slot._selectedItemRef;
+                var idxInSelected = itemRef ? selectedItems.indexOf(itemRef) : -1;
+                if (idxInSelected !== -1) {
+                    URL.revokeObjectURL(itemRef.previewUrl);
+                    selectedItems.splice(idxInSelected, 1);
+                }
+                slot.remove();
+                reindexNewSlots();
+                syncFileInput();
+                refreshGridMetadata();
+                updateCounter();
+                return;
             }
 
-            previewContainer.appendChild(card);
+            if (e.target.closest('.btn-move-prev')) {
+                var prev = slot.previousElementSibling;
+                if (prev && prev.classList.contains('doc-photo-slot')) {
+                    photoGrid.insertBefore(slot, prev);
+                    refreshGridMetadata();
+                }
+                return;
+            }
+
+            if (e.target.closest('.btn-move-next')) {
+                var next = slot.nextElementSibling;
+                if (next && next.classList.contains('doc-photo-slot')) {
+                    photoGrid.insertBefore(next, slot);
+                    refreshGridMetadata();
+                }
+                return;
+            }
+
+            if (e.target.closest('.btn-preview-photo') || e.target.closest('.doc-photo-slot__img-wrap')) {
+                var slots = getSlots();
+                var slotIdx = slots.indexOf(slot);
+                if (slotIdx !== -1) {
+                    openLightboxAt(slotIdx);
+                }
+            }
+        });
+
+        photoGrid.addEventListener('dragstart', function (e) {
+            var slot = e.target.closest('.doc-photo-slot');
+            if (!slot) return;
+            draggedSlot = slot;
+            slot.classList.add('is-dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', '');
+            }
+        });
+
+        photoGrid.addEventListener('dragover', function (e) {
+            if (!draggedSlot) return;
+            e.preventDefault();
+            var targetSlot = e.target.closest('.doc-photo-slot');
+            getSlots().forEach(function (s) {
+                s.classList.remove('is-drag-over');
+            });
+            if (targetSlot && targetSlot !== draggedSlot) {
+                targetSlot.classList.add('is-drag-over');
+                var rect = targetSlot.getBoundingClientRect();
+                var isAfter = (e.clientY > rect.top + rect.height / 2) || (e.clientX > rect.left + rect.width / 2 && Math.abs(e.clientY - (rect.top + rect.height / 2)) < rect.height / 3);
+                if (isAfter) {
+                    photoGrid.insertBefore(draggedSlot, targetSlot.nextSibling);
+                } else {
+                    photoGrid.insertBefore(draggedSlot, targetSlot);
+                }
+            }
+        });
+
+        photoGrid.addEventListener('drop', function (e) {
+            if (!draggedSlot) return;
+            e.preventDefault();
+            getSlots().forEach(function (s) {
+                s.classList.remove('is-drag-over');
+            });
+            refreshGridMetadata();
+        });
+
+        photoGrid.addEventListener('dragend', function () {
+            if (draggedSlot) {
+                draggedSlot.classList.remove('is-dragging');
+                draggedSlot = null;
+            }
+            getSlots().forEach(function (s) {
+                s.classList.remove('is-drag-over');
+            });
+            refreshGridMetadata();
         });
     }
 
@@ -986,19 +1594,23 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
                 if (result.compressed) {
                     sizeLabel += ' (dikompresi dari ' + formatFileSize(result.originalSize) + ')';
                 }
-                selectedItems.push({
+                var newItem = {
                     file: finalFile,
                     previewUrl: URL.createObjectURL(finalFile),
                     name: finalFile.name,
                     sizeLabel: sizeLabel,
-                });
+                    keterangan: ''
+                };
+                var newIdx = selectedItems.length;
+                selectedItems.push(newItem);
+                appendNewPhotoSlot(newItem, newIdx);
             }
         } finally {
             if (pickButton) pickButton.disabled = false;
         }
 
         syncFileInput();
-        renderPreview();
+        refreshGridMetadata();
         updateCounter();
         showNotice(
             compressedCount > 0
@@ -1030,6 +1642,7 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
     if (dropzone) {
         ['dragenter', 'dragover'].forEach(function (eventName) {
             dropzone.addEventListener(eventName, function (event) {
+                if (draggedSlot) return;
                 event.preventDefault();
                 dropzone.classList.add('is-dragover');
             });
@@ -1037,16 +1650,19 @@ window.compressPerjadinImageFile = window.compressPerjadinImageFile || function 
 
         ['dragleave', 'drop'].forEach(function (eventName) {
             dropzone.addEventListener(eventName, function (event) {
+                if (draggedSlot) return;
                 event.preventDefault();
                 dropzone.classList.remove('is-dragover');
             });
         });
 
         dropzone.addEventListener('drop', function (event) {
+            if (draggedSlot) return;
             addFiles(event.dataTransfer ? event.dataTransfer.files : []);
         });
     }
 
+    refreshGridMetadata();
     updateCounter();
 })();
 

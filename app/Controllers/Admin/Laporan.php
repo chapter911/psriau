@@ -3719,7 +3719,7 @@ class Laporan extends BaseController
                     $this->deletePerjalananDinasPhotoFile($removedPhoto);
                 }
             }
-            $existingPhotos = array_values(array_filter($existingPhotos, static fn ($key): bool => ! in_array($key, $removedIndices, true), ARRAY_FILTER_USE_KEY));
+            $existingPhotos = array_filter($existingPhotos, static fn ($key): bool => ! in_array($key, $removedIndices, true), ARRAY_FILTER_USE_KEY);
         }
 
         // Filter dokumen pendukung existing yang dihapus oleh user, hapus file fisiknya
@@ -3747,7 +3747,7 @@ class Laporan extends BaseController
             $errors[] = $uploadResult['error'];
         }
         $newPhotos = $uploadResult['photos'];
-        $photos = array_values(array_merge($existingPhotos, $newPhotos));
+        $photos = $this->applyPerjalananDinasPhotoOrder($existingPhotos, $newPhotos);
 
         // Upload file pendukung baru ke file fisik
         $uploadFilesResult = $this->uploadPerjalananDinasFiles('dokumen_pendukung');
@@ -4004,7 +4004,7 @@ class Laporan extends BaseController
                     $this->deletePerjalananDinasPhotoFile($removedPhoto);
                 }
             }
-            $draftPhotos = array_values(array_filter($draftPhotos, static fn ($key): bool => ! in_array($key, $removedIndices, true), ARRAY_FILTER_USE_KEY));
+            $draftPhotos = array_filter($draftPhotos, static fn ($key): bool => ! in_array($key, $removedIndices, true), ARRAY_FILTER_USE_KEY);
         }
 
         // Draft dokumen pendukung (dari sesi sebelumnya) — filter yang dihapus user
@@ -4049,6 +4049,7 @@ class Laporan extends BaseController
             $errors[] = $uploadResult['error'];
         }
         $photos = $uploadResult['photos'];
+        $orderedPhotos = $this->applyPerjalananDinasPhotoOrder($draftPhotos, $photos);
 
         // Upload file pendukung baru ke file fisik
         $uploadFilesResult = $this->uploadPerjalananDinasFiles('dokumen_pendukung');
@@ -4068,7 +4069,7 @@ class Laporan extends BaseController
                 'creator_pegawai' => $creatorPegawai,
                 'current_input' => $currentInput,
                 'form_error' => implode(' ', $errors),
-                'existing_foto_dokumentasi' => array_values(array_merge($draftPhotos, $photos)),
+                'existing_foto_dokumentasi' => $orderedPhotos,
                 'existing_dokumen_pendukung' => array_values(array_merge($draftFiles, $newDocs)),
             ]);
         }
@@ -4096,7 +4097,7 @@ class Laporan extends BaseController
             'laporan_hasil' => $currentInput['laporan_hasil'],
             'laporan_v2' => $v2Payload,
             'pelaksana' => $this->buildPegawaiRowsByIds($pegawaiRows, $currentInput['pelaksana_id']),
-            'foto_dokumentasi' => array_values(array_merge($draftPhotos, $photos)),
+            'foto_dokumentasi' => $orderedPhotos,
             'dokumen_pendukung' => array_values(array_merge($draftFiles, $newDocs)),
             'creator_name' => trim((string) (session()->get('fullName') ?: session()->get('username') ?: session()->get('name') ?: 'system')),
             'creator_pegawai' => $creatorPegawai,
@@ -4696,6 +4697,59 @@ class Laporan extends BaseController
         }
 
         return ['photos' => $result, 'error' => null];
+    }
+
+    /**
+     * Urutkan foto dokumentasi (existing & baru) sesuai manifest drag-and-drop dari form.
+     *
+     * @param array<int|string, array<string, mixed>> $existingPhotosByOrigIdx
+     * @param array<int, array<string, mixed>> $newPhotos
+     * @return array<int, array<string, mixed>>
+     */
+    private function applyPerjalananDinasPhotoOrder(array $existingPhotosByOrigIdx, array $newPhotos): array
+    {
+        $manifestRaw = trim((string) $this->request->getPost('foto_order_manifest'));
+        if ($manifestRaw === '') {
+            return array_values(array_merge(array_values($existingPhotosByOrigIdx), $newPhotos));
+        }
+
+        $manifest = json_decode($manifestRaw, true);
+        if (! is_array($manifest) || $manifest === []) {
+            return array_values(array_merge(array_values($existingPhotosByOrigIdx), $newPhotos));
+        }
+
+        $ordered = [];
+        $usedExisting = [];
+        $usedNew = [];
+
+        foreach ($manifest as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            $type = (string) ($entry['type'] ?? '');
+            $idx = isset($entry['index']) ? (int) $entry['index'] : -1;
+
+            if ($type === 'existing' && $idx >= 0 && isset($existingPhotosByOrigIdx[$idx]) && ! isset($usedExisting[$idx])) {
+                $ordered[] = $existingPhotosByOrigIdx[$idx];
+                $usedExisting[$idx] = true;
+            } elseif ($type === 'new' && $idx >= 0 && isset($newPhotos[$idx]) && ! isset($usedNew[$idx])) {
+                $ordered[] = $newPhotos[$idx];
+                $usedNew[$idx] = true;
+            }
+        }
+
+        foreach ($existingPhotosByOrigIdx as $idx => $photo) {
+            if (! isset($usedExisting[$idx])) {
+                $ordered[] = $photo;
+            }
+        }
+        foreach ($newPhotos as $idx => $photo) {
+            if (! isset($usedNew[$idx])) {
+                $ordered[] = $photo;
+            }
+        }
+
+        return array_values($ordered);
     }
 
     /**
