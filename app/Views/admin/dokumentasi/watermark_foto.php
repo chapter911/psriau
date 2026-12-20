@@ -471,6 +471,40 @@
                                     <small class="text-muted" style="font-size: 10px;">Disematkan pada watermark dan metadata foto</small>
                                 </div>
                             </div>
+
+                            <!-- Opsi Variasikan Titik Koordinat GPS per Foto (Radius 25~50m) -->
+                            <div class="bg-white border rounded p-2 px-3 mt-1">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="pr-2">
+                                        <span class="font-weight-bold text-dark small d-block">
+                                            <i class="fas fa-random text-primary mr-1"></i> Variasikan Koordinat GPS per Foto
+                                        </span>
+                                        <small class="text-muted d-block" style="font-size: 10px;">
+                                            Menggeser titik koordinat tiap foto secara acak agar tidak identik, tetap di dalam radius aman dari titik acuan.
+                                        </small>
+                                    </div>
+                                    <div class="custom-control custom-switch">
+                                        <input type="checkbox" class="custom-control-input" id="gpsJitterEnabled" name="gps_jitter" value="1">
+                                        <label class="custom-control-label font-weight-bold small text-primary" for="gpsJitterEnabled" style="cursor: pointer;">Aktif</label>
+                                    </div>
+                                </div>
+                                <div id="gpsJitterSettingsBox" class="pt-2 mt-2 border-top" style="display: none;">
+                                    <div class="form-row align-items-center">
+                                        <div class="col-7">
+                                            <label for="gpsJitterRange" class="small font-weight-bold text-dark mb-0" style="font-size: 11px;">
+                                                <i class="fas fa-bullseye text-danger mr-1"></i> Jarak Geser Acak dari Titik:
+                                            </label>
+                                        </div>
+                                        <div class="col-5">
+                                            <select class="form-control form-control-sm font-weight-bold text-dark" id="gpsJitterRange" name="gps_jitter_range">
+                                                <option value="10-25">10 – 25 Meter</option>
+                                                <option value="25-50" selected>25 – 50 Meter (Rekomendasi)</option>
+                                                <option value="50-100">50 – 100 Meter</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- 2.3 Pengelompokan Berdasarkan Lokasi Koordinat (GPS Clustering) -->
@@ -595,6 +629,7 @@
                                 <div class="col-6 mb-1">Mode Waktu: <strong class="text-dark" id="summaryWaktuMode">EXIF Kamera Asli</strong></div>
                                 <div class="col-12 mb-1">Penyesuaian Jam: <strong class="text-dark" id="summaryOffset">+0 Jam</strong></div>
                                 <div class="col-12 mb-1">Kelompok Koordinat: <strong class="text-dark" id="summaryCluster">Nonaktif (Folder Standar)</strong></div>
+                                <div class="col-12 mb-1">Variasi Koordinat GPS: <strong class="text-dark" id="summaryGpsJitter">Nonaktif (Titik Tetap)</strong></div>
                                 <div class="col-12 mb-1">Tulis EXIF Berkas: <strong class="text-success" id="summaryExif">Ya (Tanggal, GPS &amp; Catatan)</strong></div>
                             </div>
                         </div>
@@ -3496,8 +3531,30 @@ $(function() {
             $('#summaryCluster').text('Nonaktif (Folder Standar)');
         }
 
+        var isJitterOn = $('#gpsJitterEnabled').is(':checked');
+        if (isJitterOn) {
+            var jRange = $('#gpsJitterRange').val() || '25-50';
+            $('#summaryGpsJitter').html('<span class="text-primary font-weight-bold"><i class="fas fa-random mr-1"></i>Aktif (Radius ' + jRange + 'm)</span>');
+        } else {
+            $('#summaryGpsJitter').text('Nonaktif (Titik Tetap)');
+        }
+
         updateOffsetBadge(h, m);
     }
+
+    // Toggle switch variasi koordinat GPS per foto
+    $('#gpsJitterEnabled').on('change', function() {
+        if ($(this).is(':checked')) {
+            $('#gpsJitterSettingsBox').slideDown(150);
+        } else {
+            $('#gpsJitterSettingsBox').slideUp(150);
+        }
+        updateSummaryCard();
+    });
+
+    $('#gpsJitterRange').on('change', function() {
+        updateSummaryCard();
+    });
 
     // Toggle switch pengelompokan koordinat GPS
     $('#groupByCoords').on('change', function() {
@@ -3646,6 +3703,8 @@ $(function() {
         }
         formData.append('lokasi', $('#lokasi').val() || '');
         formData.append('koordinat', $('#koordinat').val() || '');
+        formData.append('gps_jitter', $('#gpsJitterEnabled').is(':checked') ? '1' : '0');
+        formData.append('gps_jitter_range', $('#gpsJitterRange').val() || '25-50');
         formData.append('catatan', $('#catatan').val() || '');
 
 
@@ -3968,6 +4027,8 @@ $(function() {
             }
             chunkFormData.append('lokasi', $('#lokasi').val() || '');
             chunkFormData.append('koordinat', $('#koordinat').val() || '');
+            chunkFormData.append('gps_jitter', $('#gpsJitterEnabled').is(':checked') ? '1' : '0');
+            chunkFormData.append('gps_jitter_range', $('#gpsJitterRange').val() || '25-50');
             chunkFormData.append('catatan', $('#catatan').val() || '');
 
             // Logo on chunk 0
@@ -4712,6 +4773,9 @@ $(function() {
         selectedFolderName = null;
         $('#groupByCoords').prop('checked', false);
         $('#clusteringSettingsBox').hide();
+        $('#gpsJitterEnabled').prop('checked', false);
+        $('#gpsJitterRange').val('25-50');
+        $('#gpsJitterSettingsBox').hide();
         $('#summaryCluster').text('Nonaktif (Folder Standar)');
         $('#batchClusterInfoBadge').addClass('d-none');
         $('#fileCountBadge').removeClass('badge-primary badge-success badge-warning badge-info').addClass('badge-secondary').text('Belum ada file');

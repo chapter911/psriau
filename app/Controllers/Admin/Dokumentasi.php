@@ -1319,6 +1319,11 @@ class Dokumentasi extends BaseController
         $useExifDate = (int) ($this->request->getPost('use_exif_date') ?? 1) === 1;
         $useExifTime = (int) ($this->request->getPost('use_exif_time') ?? 1) === 1;
         $useExifLocation = (int) ($this->request->getPost('use_exif_location') ?? 1) === 1;
+        $gpsJitter = (int) ($this->request->getPost('gps_jitter') ?? 0) === 1;
+        $gpsJitterRange = trim((string) ($this->request->getPost('gps_jitter_range') ?? '25-50'));
+        if (! preg_match('/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/', $gpsJitterRange)) {
+            $gpsJitterRange = '25-50';
+        }
         $updateExif = (int) ($this->request->getPost('update_exif') ?? 1) === 1;
         $offsetHours = (int) ($this->request->getPost('offset_hours') ?? 0);
         $offsetMinutes = (int) ($this->request->getPost('offset_minutes') ?? 0);
@@ -1679,6 +1684,8 @@ class Dokumentasi extends BaseController
                     'use_exif_date'               => $useExifDate,
                     'use_exif_time'               => $useExifTime,
                     'use_exif_location' => $useExifLocation,
+                    'gps_jitter'        => $gpsJitter,
+                    'gps_jitter_range'  => $gpsJitterRange,
                     'update_exif'       => $updateExif,
                     'location'          => $lokasi,
                     'coordinates'       => $koordinat !== '' ? $koordinat : null,
@@ -2072,6 +2079,11 @@ class Dokumentasi extends BaseController
         $useExifDate = (int) ($this->request->getPost('use_exif_date') ?? 1) === 1;
         $useExifTime = (int) ($this->request->getPost('use_exif_time') ?? 1) === 1;
         $useExifLocation = (int) ($this->request->getPost('use_exif_location') ?? 1) === 1;
+        $gpsJitter = (int) ($this->request->getPost('gps_jitter') ?? 0) === 1;
+        $gpsJitterRange = trim((string) ($this->request->getPost('gps_jitter_range') ?? '25-50'));
+        if (! preg_match('/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/', $gpsJitterRange)) {
+            $gpsJitterRange = '25-50';
+        }
         $updateExif = (int) ($this->request->getPost('update_exif') ?? 1) === 1;
         $groupByCoords = (int) ($this->request->getPost('group_by_coords') ?? 0) === 1;
         $clusterRadius = (float) ($this->request->getPost('cluster_radius') ?? 100.0);
@@ -2284,6 +2296,8 @@ class Dokumentasi extends BaseController
                 'use_exif_date'               => $useExifDate,
                 'use_exif_time'               => $useExifTime,
                 'use_exif_location' => $useExifLocation,
+                'gps_jitter'        => $gpsJitter,
+                'gps_jitter_range'  => $gpsJitterRange,
                 'update_exif'       => $updateExif,
                 'location'          => $lokasi,
                 'coordinates'       => $koordinat !== '' ? $koordinat : null,

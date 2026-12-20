@@ -458,6 +458,8 @@ class TimeMarkWatermarkService
      * @param array  $options    Pengaturan watermark:
      *                           - template: 'marki'|'timemark'|'classic' (default 'classic' untuk kompatibilitas modul lain, 'marki' di Studio Watermark)
      *                           - show_minimap: bool (default false)
+     *                           - gps_jitter: bool (default false) - geser koordinat GPS acak per foto
+     *                           - gps_jitter_range: string (default '25-50') - rentang radius geser dalam meter
      *                           - logo_path: ?string
      *                           - manual_date: ?string (YYYY-MM-DD)
      *                           - manual_time: ?string (HH:MM atau HH:MM:SS)
@@ -612,6 +614,27 @@ class TimeMarkWatermarkService
         }
         if ($effectiveDecimal === null && $useExifLocation && $exifDecimal !== null) {
             $effectiveDecimal = $exifDecimal;
+        }
+
+        // 3b. Opsional: Geser koordinat GPS secara acak dalam radius tertentu (mis. 25-50m) agar tidak identik per foto
+        if (! empty($options['gps_jitter']) && $effectiveDecimal !== null) {
+            $jitterRange = trim((string) ($options['gps_jitter_range'] ?? '25-50'));
+            [$minM, $maxM] = $this->parseGpsJitterRange($jitterRange);
+            $effectiveDecimal = $this->applyGpsCoordinateJitter(
+                (float) $effectiveDecimal['lat'],
+                (float) $effectiveDecimal['lng'],
+                $minM,
+                $maxM
+            );
+            $latRef = $effectiveDecimal['lat'] >= 0 ? 'N' : 'S';
+            $lngRef = $effectiveDecimal['lng'] >= 0 ? 'E' : 'W';
+            $coordinates = sprintf(
+                '%.6f° %s, %.6f° %s',
+                abs($effectiveDecimal['lat']),
+                $latRef,
+                abs($effectiveDecimal['lng']),
+                $lngRef
+            );
         }
 
         // 5. Terapkan Template Pilihan, Logo & Ukuran
@@ -2322,6 +2345,57 @@ class TimeMarkWatermarkService
         }
 
         return $this->sanitizeCoordinates($fallbackCoords);
+    }
+
+    /**
+     * Parse rentang radius geser GPS (format "min-max" dalam meter, default 25-50m).
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function parseGpsJitterRange(string $range): array
+    {
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*[-:]\s*(\d+(?:\.\d+)?)$/', trim($range), $m)) {
+            $min = max(1.0, (float) $m[1]);
+            $max = max($min, min(500.0, (float) $m[2]));
+            return [$min, $max];
+        }
+        return [25.0, 50.0];
+    }
+
+    /**
+     * Geser koordinat GPS secara acak dalam cincin radius [minMeters, maxMeters] dari titik acuan.
+     * Menggunakan proyeksi geodesik sferis (R = 6.378.137 m).
+     *
+     * @return array{lat: float, lng: float}
+     */
+    public function applyGpsCoordinateJitter(float $lat, float $lng, float $minMeters = 25.0, float $maxMeters = 50.0): array
+    {
+        $minM = max(0.0, $minMeters);
+        $maxM = max($minM, $maxMeters);
+
+        // Sampling jarak dalam annulus [minM, maxM] (distribusi seragam berdasarkan luas atau jarak linier)
+        $minInt = (int) round($minM * 100);
+        $maxInt = (int) round($maxM * 100);
+        $distanceMeters = ($maxInt > $minInt) ? (random_int($minInt, $maxInt) / 100.0) : $minM;
+        $bearingRad = (random_int(0, 35999) / 100.0) * (M_PI / 180.0);
+
+        $earthRadius = 6378137.0;
+        $dLat = ($distanceMeters * cos($bearingRad)) / $earthRadius;
+        $cosLat = max(0.0001, abs(cos(deg2rad($lat))));
+        $dLng = ($distanceMeters * sin($bearingRad)) / ($earthRadius * $cosLat);
+
+        $newLat = max(-89.999999, min(89.999999, $lat + rad2deg($dLat)));
+        $newLng = $lng + rad2deg($dLng);
+        if ($newLng > 180.0) {
+            $newLng -= 360.0;
+        } elseif ($newLng < -180.0) {
+            $newLng += 360.0;
+        }
+
+        return [
+            'lat' => round($newLat, 6),
+            'lng' => round($newLng, 6),
+        ];
     }
 
     /**
