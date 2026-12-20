@@ -1143,10 +1143,22 @@ class Dokumentasi extends BaseController
             // Abaikan jika default logo belum disetel
         }
 
+        $sekolahList = [];
+        try {
+            $sekolahModel = new \App\Models\MstSekolahModel();
+            $sekolahList = $sekolahModel
+                ->select('npsn, nama, jenis, kabupaten, kecamatan, latitude, longitude')
+                ->orderBy('nama', 'ASC')
+                ->findAll();
+        } catch (\Throwable $e) {
+            $sekolahList = [];
+        }
+
         return view('admin/dokumentasi/watermark_foto', [
             'pageTitle'      => 'Watermark Foto (TimeMark Studio)',
             'permissions'    => $permissions,
             'defaultLogoUrl' => $defaultLogoUrl,
+            'sekolahList'    => $sekolahList,
         ]);
     }
 

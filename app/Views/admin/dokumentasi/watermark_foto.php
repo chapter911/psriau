@@ -441,6 +441,46 @@
                                 </small>
                             </div>
 
+                            <!-- Pilih Lokasi dari Daftar Sekolah (Dropdown Select2) -->
+                            <div class="form-group mb-2">
+                                <label for="sekolahLokasiSelect" class="small font-weight-bold text-dark mb-1">
+                                    <i class="fas fa-school text-primary mr-1"></i> Pilih dari Daftar Sekolah (Opsional):
+                                </label>
+                                <select class="form-control form-control-sm select2" id="sekolahLokasiSelect" data-placeholder="-- Cari & Pilih Sekolah (atau isi manual di bawah) --" data-allow-clear="true" style="width: 100%;">
+                                    <option value=""></option>
+                                    <?php foreach ($sekolahList ?? [] as $sek): ?>
+                                        <?php
+                                            $sekNama = trim((string) ($sek['nama'] ?? ''));
+                                            if ($sekNama === '') continue;
+                                            $sekNpsn = trim((string) ($sek['npsn'] ?? ''));
+                                            $sekKec  = trim((string) ($sek['kecamatan'] ?? ''));
+                                            $sekKab  = trim((string) ($sek['kabupaten'] ?? ''));
+                                            $sekLat  = trim((string) ($sek['latitude'] ?? ''));
+                                            $sekLng  = trim((string) ($sek['longitude'] ?? ''));
+                                            $wilParts = array_filter([$sekKec, $sekKab], static fn ($v) => $v !== '' && $v !== '-');
+                                            $label = $sekNama;
+                                            if ($sekNpsn !== '') {
+                                                $label .= ' (' . $sekNpsn . ')';
+                                            }
+                                            if (! empty($wilParts)) {
+                                                $label .= ' — ' . implode(', ', $wilParts);
+                                            }
+                                        ?>
+                                        <option value="<?= esc($sekNpsn !== '' ? $sekNpsn : $sekNama); ?>"
+                                                data-nama="<?= esc($sekNama); ?>"
+                                                data-kecamatan="<?= esc($sekKec); ?>"
+                                                data-kabupaten="<?= esc($sekKab); ?>"
+                                                data-lat="<?= esc($sekLat); ?>"
+                                                data-lng="<?= esc($sekLng); ?>">
+                                            <?= esc($label); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <small class="text-muted d-block mt-1" style="font-size: 10px;">
+                                    Memilih sekolah otomatis mengisi Nama Lokasi / Alamat serta Koordinat GPS sekolah (jika tersedia).
+                                </small>
+                            </div>
+
                             <!-- Input Lokasi dengan Tombol Buka Peta & GPS Saya -->
                             <div class="form-group mb-2">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
@@ -1084,6 +1124,36 @@
                             </label>
                         </div>
                     </div>
+                </div>
+
+                <div class="form-group mb-2">
+                    <label for="editResultSekolahSelect" class="small font-weight-bold text-dark mb-1">
+                        <i class="fas fa-school text-primary mr-1"></i> Pilih dari Daftar Sekolah (Opsional):
+                    </label>
+                    <select class="form-control form-control-sm select2" id="editResultSekolahSelect" data-placeholder="-- Cari & Pilih Sekolah --" data-allow-clear="true" style="width: 100%;">
+                        <option value=""></option>
+                        <?php foreach ($sekolahList ?? [] as $sek): ?>
+                            <?php
+                                $sekNama = trim((string) ($sek['nama'] ?? ''));
+                                if ($sekNama === '') continue;
+                                $sekNpsn = trim((string) ($sek['npsn'] ?? ''));
+                                $sekKec  = trim((string) ($sek['kecamatan'] ?? ''));
+                                $sekKab  = trim((string) ($sek['kabupaten'] ?? ''));
+                                $sekLat  = trim((string) ($sek['latitude'] ?? ''));
+                                $sekLng  = trim((string) ($sek['longitude'] ?? ''));
+                                $wilParts = array_filter([$sekKec, $sekKab], static fn ($v) => $v !== '' && $v !== '-');
+                                $label = $sekNama . ($sekNpsn !== '' ? ' (' . $sekNpsn . ')' : '') . (! empty($wilParts) ? ' — ' . implode(', ', $wilParts) : '');
+                            ?>
+                            <option value="<?= esc($sekNpsn !== '' ? $sekNpsn : $sekNama); ?>"
+                                    data-nama="<?= esc($sekNama); ?>"
+                                    data-kecamatan="<?= esc($sekKec); ?>"
+                                    data-kabupaten="<?= esc($sekKab); ?>"
+                                    data-lat="<?= esc($sekLat); ?>"
+                                    data-lng="<?= esc($sekLng); ?>">
+                                <?= esc($label); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
                 <div class="form-group mb-2">
@@ -3286,6 +3356,55 @@ $(function() {
         }
     });
 
+    // Pilih lokasi dari dropdown Sekolah
+    function formatSekolahLocationText($opt) {
+        var nama = ($opt.data('nama') || '').toString().trim();
+        var kec = ($opt.data('kecamatan') || '').toString().trim();
+        var kab = ($opt.data('kabupaten') || '').toString().trim();
+        var parts = [];
+        if (nama) parts.push(nama);
+        if (kec && kec !== '-') parts.push(kec);
+        if (kab && kab !== '-') parts.push(kab);
+        return parts.join(', ');
+    }
+
+    $('#sekolahLokasiSelect').on('change', function() {
+        var val = $(this).val();
+        if (!val) return;
+        var $opt = $(this).find('option:selected');
+        var locStr = formatSekolahLocationText($opt);
+        if (locStr) {
+            $('#lokasi').val(locStr);
+        }
+
+        var lat = parseFloat($opt.data('lat'));
+        var lng = parseFloat($opt.data('lng'));
+        if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+            var formattedCoords = formatCoordinates(lat, lng);
+            $('#koordinat').val(formattedCoords);
+            setMarkerLocation(lat, lng, true);
+        }
+
+        updateLiveSimulator();
+        updateExifSummaryDisplay();
+        updateSummaryCard();
+    });
+
+    $('#editResultSekolahSelect').on('change', function() {
+        var val = $(this).val();
+        if (!val) return;
+        var $opt = $(this).find('option:selected');
+        var locStr = formatSekolahLocationText($opt);
+        if (locStr) {
+            $('#editResultLocation').val(locStr);
+        }
+        var lat = parseFloat($opt.data('lat'));
+        var lng = parseFloat($opt.data('lng'));
+        if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+            $('#editResultCoords').val(formatCoordinates(lat, lng));
+        }
+    });
+
     // Perubahan input tanggal foto mandiri (ganti tanggal saja)
     $('#manualDate').on('input change', function() {
         $('#useExifDate').prop('checked', false);
@@ -4915,6 +5034,7 @@ $(function() {
         $('#editResultDate').val(first.raw_ymd || '');
         $('#editResultTemplate').val(first.template || ($('input[name="template"]:checked').val() || 'marki'));
         $('#editResultMiniMap').prop('checked', !!first.show_minimap);
+        $('#editResultSekolahSelect').val('').trigger('change.select2');
         $('#editResultLocation').val(first.location || '');
         $('#editResultCoords').val(first.coordinates || '');
         $('#editResultNotes').val(first.notes !== undefined ? first.notes : ($('#catatan').val() || ''));
@@ -5096,6 +5216,7 @@ $(function() {
         $('#gpsJitterEnabled').prop('checked', false);
         $('#gpsJitterRange').val('25-50');
         $('#gpsJitterSettingsBox').hide();
+        $('#sekolahLokasiSelect').val('').trigger('change.select2');
         $('#summaryCluster').text('Nonaktif (Folder Standar)');
         $('#batchClusterInfoBadge').addClass('d-none');
         $('#fileCountBadge').removeClass('badge-primary badge-success badge-warning badge-info').addClass('badge-secondary').text('Belum ada file');
