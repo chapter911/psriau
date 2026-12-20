@@ -274,16 +274,17 @@ $resolvePhotoSrc = static function ($photo): string {
 
     .foto-grid td {
         width: 50%;
-        height: 250px;
         border: 1px solid #000;
-        padding: 6px;
+        padding: 5px;
         vertical-align: middle;
         text-align: center;
     }
 
     .foto-grid img {
         max-width: 100%;
-        max-height: 180px;
+        max-height: 170px;
+        width: auto;
+        height: auto;
         display: block;
         margin: 0 auto;
     }
@@ -485,39 +486,44 @@ $resolvePhotoSrc = static function ($photo): string {
         <?php endif; ?>
     </div>
 
+    <?php if (!empty($photos)): ?>
+        <?php foreach (array_chunk($photos, 8) as $pageIdx => $pagePhotos): ?>
+            <div class="page-break"></div>
+
+            <div style="text-align:center; font-weight:700; margin-bottom:8px;">LAMPIRAN DOKUMENTASI PELAKSANAAN PERJALANAN DINAS</div>
+
+            <table class="foto-grid">
+                <?php foreach (array_chunk($pagePhotos, 2) as $row): ?>
+                <tr>
+                    <?php foreach ($row as $photo): ?>
+                    <td>
+                        <?php $src = $resolvePhotoSrc($photo); ?>
+                        <?php if ($src !== ''): ?>
+                        <img src="<?= esc($src); ?>" alt="Dokumentasi">
+                        <?php else: ?>
+                        <div style="height:170px"></div>
+                        <?php endif; ?>
+                        <?php 
+                            $keterangan = '';
+                            if (is_array($photo) && isset($photo['keterangan'])) {
+                                $keterangan = trim((string) $photo['keterangan']);
+                            }
+                        ?>
+                        <?php if ($keterangan !== ''): ?>
+                        <div style="margin-top: 4px; font-size: 9pt; font-weight: bold; line-height: 1.2;"><?= esc($keterangan); ?></div>
+                        <?php endif; ?>
+                    </td>
+                    <?php endforeach; ?>
+                    <?php if (count($row) === 1): ?><td></td><?php endif; ?>
+                </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endforeach; ?>
+    <?php else: ?>
     <div class="page-break"></div>
 
     <div style="text-align:center; font-weight:700; margin-bottom:8px;">LAMPIRAN DOKUMENTASI PELAKSANAAN PERJALANAN
         DINAS</div>
-
-    <?php if (!empty($photos)): ?>
-    <table class="foto-grid">
-        <?php foreach (array_chunk($photos, 2) as $row): ?>
-        <tr>
-            <?php foreach ($row as $photo): ?>
-            <td>
-                <?php $src = $resolvePhotoSrc($photo); ?>
-                <?php if ($src !== ''): ?>
-                <img src="<?= esc($src); ?>" alt="Dokumentasi">
-                <?php else: ?>
-                <div style="height:180px"></div>
-                <?php endif; ?>
-                <?php 
-                    $keterangan = '';
-                    if (is_array($photo) && isset($photo['keterangan'])) {
-                        $keterangan = trim((string) $photo['keterangan']);
-                    }
-                ?>
-                <?php if ($keterangan !== ''): ?>
-                <div style="margin-top: 6px; font-size: 10pt; font-weight: bold;"><?= esc($keterangan); ?></div>
-                <?php endif; ?>
-            </td>
-            <?php endforeach; ?>
-            <?php if (count($row) === 1): ?><td></td><?php endif; ?>
-        </tr>
-        <?php endforeach; ?>
-    </table>
-    <?php else: ?>
     <table class="foto-grid">
         <tr>
             <td style="height:240px"></td>

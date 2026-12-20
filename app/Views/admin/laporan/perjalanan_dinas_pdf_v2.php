@@ -574,7 +574,7 @@ foreach ($photos as $photo) {
 
         .photo-grid img {
             max-width: 100%;
-            max-height: 215px;
+            max-height: 175px;
             width: auto;
             height: auto;
             display: block;
@@ -582,9 +582,10 @@ foreach ($photos as $photo) {
         }
 
         .photo-caption {
-            font-size: 9pt;
+            font-size: 8.5pt;
+            line-height: 1.2;
             color: #222;
-            margin-top: 4px;
+            margin-top: 3px;
             text-align: center;
         }
     </style>
@@ -671,26 +672,29 @@ foreach ($photos as $photo) {
     </div>
 
     <?php if ($resolvedPhotos !== []): ?>
-        <div class="page-break"></div>
-        <div class="doc-photos-title">DOKUMENTASI KEGIATAN</div>
-        <table class="photo-grid">
-            <?php $chunks = array_chunk($resolvedPhotos, 2); ?>
-            <?php foreach ($chunks as $pair): ?>
-                <tr>
-                    <?php foreach ($pair as $item): ?>
-                        <td>
-                            <img src="<?= $item['src']; ?>" alt="Dokumentasi Kegiatan">
-                            <?php if ($item['keterangan'] !== ''): ?>
-                                <div class="photo-caption"><?= esc($item['keterangan']); ?></div>
-                            <?php endif; ?>
-                        </td>
-                    <?php endforeach; ?>
-                    <?php if (count($pair) === 1): ?>
-                        <td>&nbsp;</td>
-                    <?php endif; ?>
-                </tr>
-            <?php endforeach; ?>
-        </table>
+        <?php $photoPages = array_chunk($resolvedPhotos, 8); ?>
+        <?php foreach ($photoPages as $pagePhotos): ?>
+            <div class="page-break"></div>
+            <div class="doc-photos-title">DOKUMENTASI KEGIATAN</div>
+            <table class="photo-grid">
+                <?php $chunks = array_chunk($pagePhotos, 2); ?>
+                <?php foreach ($chunks as $pair): ?>
+                    <tr>
+                        <?php foreach ($pair as $item): ?>
+                            <td>
+                                <img src="<?= $item['src']; ?>" alt="Dokumentasi Kegiatan">
+                                <?php if ($item['keterangan'] !== ''): ?>
+                                    <div class="photo-caption"><?= esc($item['keterangan']); ?></div>
+                                <?php endif; ?>
+                            </td>
+                        <?php endforeach; ?>
+                        <?php if (count($pair) === 1): ?>
+                            <td>&nbsp;</td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endforeach; ?>
     <?php endif; ?>
 </body>
 </html>
