@@ -72,130 +72,98 @@
                             <label class="font-weight-bold text-dark small mb-0">
                                 <i class="fas fa-palette text-primary mr-1"></i> Pilih Format Watermark:
                             </label>
-                            <span class="badge badge-light border text-muted" id="activeTemplateBadge">Klasik TimeMark</span>
+                            <span class="badge badge-light border text-muted" id="activeTemplateBadge">Marki Minimalis</span>
                         </div>
 
-                        <div class="row mb-3">
-                            <!-- Template 1: Classic -->
-                            <div class="col-6 mb-2">
-                                <label class="template-card active w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs" data-val="classic">
-                                    <input type="radio" name="template" value="classic" checked class="d-none">
+                        <div class="row mb-2">
+                            <!-- Template 1: Marki (Default) -->
+                            <div class="col-md-4 col-12 mb-2">
+                                <label class="template-card active w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs h-100" data-val="marki">
+                                    <input type="radio" name="template" value="marki" checked class="d-none">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                        <span class="font-weight-bold text-primary small"><i class="fas fa-signature mr-1"></i> Klasik PU</span>
+                                        <span class="font-weight-bold text-primary small"><i class="fas fa-bolt mr-1"></i> Marki</span>
                                         <span class="badge badge-primary check-badge"><i class="fas fa-check"></i></span>
                                     </div>
                                     <div class="template-mini-preview bg-dark text-white p-2 rounded small">
-                                        <div class="text-warning font-weight-bold" style="font-size: 13px;">15:06 <span class="text-white small" style="font-size: 9px;">| 27/10/2026</span></div>
-                                        <div class="text-truncate text-light mt-1" style="font-size: 10px;"><i class="fas fa-map-marker-alt text-danger"></i> Kantor Balai PPS</div>
+                                        <div class="font-weight-bold text-white" style="font-size: 14px; line-height: 1.05;">09:00</div>
+                                        <div class="text-light" style="font-size: 8.5px; border-bottom: 1.5px solid #fff; padding-bottom: 2px; margin-bottom: 3px;">Sabtu 12-12-2026</div>
+                                        <div class="text-truncate text-white" style="font-size: 8.5px;"><i class="fas fa-map-marker-alt mr-1"></i>Pekanbaru, Riau</div>
+                                        <div class="text-truncate text-light" style="font-size: 8px;"><i class="fas fa-map mr-1"></i>0.5071°N, 101.4478°E</div>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mt-1">
-                                        <span class="badge badge-warning text-dark font-weight-bold" style="font-size: 8px;">POPULER</span>
-                                        <small class="text-muted" style="font-size: 10px;">Jam besar khas PU</small>
+                                        <span class="badge badge-success text-white font-weight-bold" style="font-size: 8px;">DEFAULT</span>
+                                        <small class="text-muted" style="font-size: 10px;">Minimalis bersih</small>
                                     </div>
                                 </label>
                             </div>
 
-                            <!-- Template 2: Table / Grid -->
-                            <div class="col-6 mb-2">
-                                <label class="template-card w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs" data-val="table">
-                                    <input type="radio" name="template" value="table" class="d-none">
+                            <!-- Template 2: Timemark -->
+                            <div class="col-md-4 col-12 mb-2">
+                                <label class="template-card w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs h-100" data-val="timemark">
+                                    <input type="radio" name="template" value="timemark" class="d-none">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                        <span class="font-weight-bold text-dark small"><i class="fas fa-table mr-1"></i> Grid Inspeksi</span>
-                                        <span class="badge badge-secondary check-badge d-none"><i class="fas fa-check"></i></span>
+                                        <span class="font-weight-bold text-dark small"><i class="fas fa-clock mr-1"></i> Timemark</span>
+                                        <span class="badge badge-primary check-badge d-none"><i class="fas fa-check"></i></span>
                                     </div>
                                     <div class="template-mini-preview bg-dark text-white p-2 rounded small">
-                                        <div class="border-bottom border-secondary pb-1 font-weight-bold text-info" style="font-size: 10px;">PU SATKER RIAU</div>
-                                        <div class="d-flex justify-content-between text-warning pt-1" style="font-size: 9px;"><span>WAKTU</span><span>15:06 WIB</span></div>
-                                        <div class="d-flex justify-content-between text-light" style="font-size: 9px;"><span>LOKASI</span><span class="text-truncate">Pekanbaru</span></div>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mt-1">
-                                        <span class="badge badge-info text-white" style="font-size: 8px;">RESMI</span>
-                                        <small class="text-muted" style="font-size: 10px;">Kotak proyek teknis</small>
-                                    </div>
-                                </label>
-                            </div>
-
-                            <!-- Template 3: Badge / Modern Card -->
-                            <div class="col-6 mb-2">
-                                <label class="template-card w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs" data-val="badge">
-                                    <input type="radio" name="template" value="badge" class="d-none">
-                                    <div class="d-flex align-items-center justify-content-between mb-1">
-                                        <span class="font-weight-bold text-dark small"><i class="fas fa-id-badge mr-1"></i> Modern Badge</span>
-                                        <span class="badge badge-secondary check-badge d-none"><i class="fas fa-check"></i></span>
-                                    </div>
-                                    <div class="template-mini-preview bg-dark text-white p-2 rounded small">
-                                        <div class="badge badge-warning text-dark mb-1" style="font-size: 7px;">KEMENTERIAN PU</div>
-                                        <div class="font-weight-bold text-white" style="font-size: 13px;">15:06</div>
-                                        <div class="text-muted text-truncate" style="font-size: 9px;"><i class="fas fa-map-pin text-danger"></i> Pekanbaru, Riau</div>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mt-1">
-                                        <span class="badge badge-success text-white" style="font-size: 8px;">MODERN</span>
-                                        <small class="text-muted" style="font-size: 10px;">Kartu melayang</small>
-                                    </div>
-                                </label>
-                            </div>
-
-                            <!-- Template 4: Clean Bottom Strip -->
-                            <div class="col-6 mb-2">
-                                <label class="template-card w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs" data-val="strip">
-                                    <input type="radio" name="template" value="strip" class="d-none">
-                                    <div class="d-flex align-items-center justify-content-between mb-1">
-                                        <span class="font-weight-bold text-dark small"><i class="fas fa-bars mr-1"></i> Bottom Strip</span>
-                                        <span class="badge badge-secondary check-badge d-none"><i class="fas fa-check"></i></span>
-                                    </div>
-                                    <div class="template-mini-preview bg-dark text-white p-2 rounded small">
-                                        <div class="border-top border-warning pt-1 d-flex justify-content-between align-items-center">
-                                            <div class="font-weight-bold text-warning" style="font-size: 12px;">15:06</div>
-                                            <div class="text-truncate text-light ml-1" style="font-size: 9px;">Satker PPS Riau</div>
+                                        <div class="d-inline-flex align-items-center bg-white rounded px-1 py-0 mb-1" style="line-height: 1.15;">
+                                            <span style="display:inline-block;width:3px;height:10px;background:#f5b819;border-radius:2px;margin-right:4px;"></span>
+                                            <span class="font-weight-bold" style="color:#0d234a;font-size:11.5px;">18:41</span>
+                                        </div>
+                                        <div style="border-left: 2.5px solid #f5b819; padding-left: 5px;">
+                                            <div class="font-weight-bold text-white text-truncate" style="font-size: 8.5px;">Minggu, 13 Desember 2026</div>
+                                            <div class="text-light text-truncate" style="font-size: 8px;">Pekanbaru, Riau</div>
                                         </div>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mt-1">
-                                        <span class="badge badge-secondary text-white" style="font-size: 8px;">MINIMALIS</span>
-                                        <small class="text-muted" style="font-size: 10px;">Banner tepi bawah</small>
+                                        <span class="badge badge-info text-white" style="font-size: 8px;">MODERN</span>
+                                        <small class="text-muted" style="font-size: 10px;">Pill jam &amp; bar kiri</small>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Template 3: Klasik PU -->
+                            <div class="col-md-4 col-12 mb-2">
+                                <label class="template-card w-100 p-2 border rounded text-left cursor-pointer position-relative mb-0 shadow-xs h-100" data-val="classic">
+                                    <input type="radio" name="template" value="classic" class="d-none">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <span class="font-weight-bold text-dark small"><i class="fas fa-signature mr-1"></i> Klasik PU</span>
+                                        <span class="badge badge-primary check-badge d-none"><i class="fas fa-check"></i></span>
+                                    </div>
+                                    <div class="template-mini-preview bg-dark text-white p-2 rounded small">
+                                        <div class="d-inline-block bg-white rounded-pill px-2 mb-1 font-weight-bold" style="color:#0c356a;font-size:6.5px;line-height:1.35;">KEMENTERIAN PU</div>
+                                        <div class="d-flex align-items-center">
+                                            <span class="font-weight-bold text-white" style="font-size: 12px; line-height: 1;">15:06</span>
+                                            <span style="display:inline-block;width:2px;height:12px;background:#fdb813;margin:0 5px;"></span>
+                                            <span class="text-white" style="font-size: 7.5px; line-height: 1.05;">27/10/2026<br>Selasa</span>
+                                        </div>
+                                        <div class="text-truncate text-white mt-1" style="font-size: 8px;"><i class="fas fa-map-marker-alt text-warning mr-1"></i>Kota Pekanbaru</div>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <span class="badge badge-warning text-dark font-weight-bold" style="font-size: 8px;">RESMI PU</span>
+                                        <small class="text-muted" style="font-size: 10px;">Kapsul instansi</small>
                                     </div>
                                 </label>
                             </div>
                         </div>
 
-                        <!-- 1.2 Ukuran Watermark -->
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="font-weight-bold text-dark small mb-0">
-                                <i class="fas fa-compress-arrows-alt text-primary mr-1"></i> Ukuran Watermark:
-                            </label>
-                            <span class="badge badge-light border text-muted" id="activeSizeBadge">Sedang (Standar)</span>
-                        </div>
-
-                        <div class="row mb-3">
-                            <!-- Size: Small -->
-                            <div class="col-4">
-                                <label class="size-card w-100 p-2 border rounded text-center cursor-pointer position-relative mb-0 shadow-xs" data-val="small">
-                                    <input type="radio" name="watermark_size" value="small" class="d-none">
-                                    <div class="font-weight-bold text-dark small"><i class="fas fa-compress-alt mr-1"></i> Kecil</div>
-                                    <div class="text-muted" style="font-size: 10px;">~25% tinggi foto</div>
-                                    <span class="badge badge-primary check-badge-size d-none position-absolute" style="top: 4px; right: 4px;"><i class="fas fa-check"></i></span>
-                                </label>
+                        <!-- 1.1b Opsi Tambahan: Tampilkan Mini Peta GPS -->
+                        <div class="bg-light border rounded p-2 px-3 mb-3 d-flex justify-content-between align-items-center shadow-xs">
+                            <div class="pr-2">
+                                <div class="small font-weight-bold text-dark">
+                                    <i class="fas fa-map-marked-alt text-success mr-1"></i> Tampilkan Mini Peta Lokasi GPS
+                                </div>
+                                <small class="text-muted d-block" style="font-size: 10.5px;">
+                                    Sematkan kotak peta titik koordinat GPS dengan pin merah di pojok kanan bawah foto.
+                                </small>
                             </div>
-                            <!-- Size: Medium -->
-                            <div class="col-4">
-                                <label class="size-card active w-100 p-2 border rounded text-center cursor-pointer position-relative mb-0 shadow-xs" data-val="medium">
-                                    <input type="radio" name="watermark_size" value="medium" checked class="d-none">
-                                    <div class="font-weight-bold text-primary small"><i class="fas fa-check-circle mr-1"></i> Sedang</div>
-                                    <div class="text-muted" style="font-size: 10px;">Standar &amp; Rapi</div>
-                                    <span class="badge badge-primary check-badge-size position-absolute" style="top: 4px; right: 4px;"><i class="fas fa-check"></i></span>
-                                </label>
-                            </div>
-                            <!-- Size: Large -->
-                            <div class="col-4">
-                                <label class="size-card w-100 p-2 border rounded text-center cursor-pointer position-relative mb-0 shadow-xs" data-val="large">
-                                    <input type="radio" name="watermark_size" value="large" class="d-none">
-                                    <div class="font-weight-bold text-dark small"><i class="fas fa-expand-alt mr-1"></i> Besar</div>
-                                    <div class="text-muted" style="font-size: 10px;">Menonjol</div>
-                                    <span class="badge badge-primary check-badge-size d-none position-absolute" style="top: 4px; right: 4px;"><i class="fas fa-check"></i></span>
-                                </label>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="showMiniMap" name="show_minimap" value="1">
+                                <label class="custom-control-label font-weight-bold small text-success" for="showMiniMap" style="cursor: pointer;">Aktif</label>
                             </div>
                         </div>
 
-                        <!-- 1.3 Area Unggah Foto / File ZIP -->
+                        <!-- 1.2 Area Unggah Foto / File ZIP -->
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="font-weight-bold text-dark small mb-0">
                                 <i class="fas fa-cloud-upload-alt text-primary mr-1"></i> Unggah Foto Dokumentasi:
@@ -612,7 +580,7 @@
                                 <label class="custom-file-label small" for="logo">Pilih logo instansi (PNG/JPG)...</label>
                             </div>
                             <small class="text-muted" style="font-size: 11px;">
-                                Jika dikosongkan, logo default resmi <strong>Kementerian PU / Satker PPS</strong> akan digunakan secara otomatis.
+                                Pada format <strong>Marki</strong> &amp; <strong>Timemark</strong>, tampilan default bersih tanpa logo (logo hanya muncul jika Anda mengunggahnya di sini). Pada <strong>Klasik PU</strong>, otomatis memakai logo resmi Kementerian PU jika dikosongkan.
                             </small>
                         </div>
 
@@ -620,8 +588,9 @@
                         <div class="card border rounded-lg p-3 mb-3 shadow-none bg-white">
                             <h6 class="font-weight-bold text-dark small mb-2"><i class="fas fa-clipboard-check text-success mr-1"></i> Ringkasan Pengaturan Watermark:</h6>
                             <div class="row small text-muted">
-                                <div class="col-6 mb-1">Format: <strong class="text-dark" id="summaryTemplate">Klasik PU</strong></div>
-                                <div class="col-6 mb-1">Ukuran: <strong class="text-dark" id="summarySize">Sedang (Standar)</strong></div>
+                                <div class="col-6 mb-1">Format: <strong class="text-dark" id="summaryTemplate">Marki Minimalis</strong></div>
+                                <div class="col-6 mb-1">Ukuran: <strong class="text-success">Proporsional Otomatis</strong></div>
+                                <div class="col-6 mb-1">Mini Peta GPS: <strong class="text-dark" id="summaryMiniMap">Nonaktif</strong></div>
                                 <div class="col-6 mb-1">File Terpilih: <strong class="text-dark" id="summaryFiles">0 Berkas</strong></div>
                                 <div class="col-6 mb-1">Mode Waktu: <strong class="text-dark" id="summaryWaktuMode">EXIF Kamera Asli</strong></div>
                                 <div class="col-12 mb-1">Penyesuaian Jam: <strong class="text-dark" id="summaryOffset">+0 Jam</strong></div>
@@ -687,91 +656,80 @@
 
                             <!-- Live Mockup Overlay -->
                             <div class="simulator-overlay-wrapper" id="simulatorOverlayWrapper">
-                                <!-- TEMPLATE OVERLAY: CLASSIC -->
-                                <div class="sim-template-box sim-classic" id="simClassicOverlay">
-                                    <div class="sim-classic-top d-flex align-items-baseline">
-                                        <div class="sim-clock-big" id="simClassicClock">15:06</div>
-                                        <div class="sim-divider-line mx-2"></div>
-                                        <div class="sim-date-block">
-                                            <div class="sim-day-name font-weight-bold" id="simClassicDay">Selasa</div>
-                                            <div class="sim-date-text" id="simClassicDate">27 Okt 2026 | WIB</div>
-                                        </div>
+                                <!-- TEMPLATE OVERLAY 1: MARKI (DEFAULT) -->
+                                <div class="sim-template-box sim-marki" id="simMarkiOverlay">
+                                    <img id="simMarkiCustomLogo" src="" alt="Custom Logo" class="sim-custom-logo-above d-none mb-1">
+                                    <div class="sim-marki-clock" id="simMarkiClock">15:06</div>
+                                    <div class="sim-marki-date" id="simMarkiDate">Minggu 20-12-2026</div>
+                                    <div class="sim-marki-divider"></div>
+                                    <div class="sim-marki-meta-row">
+                                        <span class="sim-marki-icon"><i class="fas fa-map-marker-alt"></i></span>
+                                        <span id="simMarkiLocation">Kota Pekanbaru, Riau</span>
                                     </div>
-                                    <div class="sim-classic-bottom mt-2 d-flex align-items-center">
-                                        <div class="sim-accent-bar mr-2"></div>
-                                        <div class="sim-info-content">
-                                            <div class="sim-logo-tag badge badge-warning text-dark font-weight-bold mb-1" id="simClassicLogoTag">
-                                                <i class="fas fa-building mr-1"></i> PU SATKER RIAU
-                                            </div>
-                                            <div class="sim-location-text font-weight-bold text-white text-truncate" id="simClassicLocation">
-                                                0.507068° N, 101.447779° E
-                                            </div>
-                                            <div class="sim-coords-text small text-warning" id="simClassicCoords">
-                                                Pekanbaru, Riau
-                                            </div>
-                                            <div class="sim-notes-text small text-light text-truncate" id="simClassicNotes">
-                                                Dokumentasi Lapangan
-                                            </div>
-                                        </div>
+                                    <div class="sim-marki-meta-row">
+                                        <span class="sim-marki-icon"><i class="fas fa-map"></i></span>
+                                        <span id="simMarkiCoords">0.507068°N, 101.447779°E</span>
+                                    </div>
+                                    <div class="sim-marki-meta-row d-none" id="simMarkiNotesRow">
+                                        <span class="sim-marki-icon"><i class="fas fa-file-alt"></i></span>
+                                        <span id="simMarkiNotes"></span>
                                     </div>
                                 </div>
 
-                                <!-- TEMPLATE OVERLAY: TABLE / GRID -->
-                                <div class="sim-template-box sim-table d-none" id="simTableOverlay">
-                                    <div class="sim-table-inner border border-secondary rounded p-2">
-                                        <div class="sim-table-header text-info font-weight-bold border-bottom border-secondary pb-1 mb-1 d-flex justify-content-between">
-                                            <span><i class="fas fa-hard-hat mr-1"></i> INSPEKSI PU RIAU</span>
-                                            <span class="badge badge-warning text-dark" style="font-size: 8px;">KEMENTERIAN PU</span>
+                                <!-- TEMPLATE OVERLAY 2: TIMEMARK KAMERA (BERSIH) -->
+                                <div class="sim-template-box sim-timemark d-none" id="simTimemarkOverlay">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <div class="sim-tm-pill">
+                                            <span class="sim-tm-pill-bar"></span>
+                                            <span class="sim-tm-pill-clock" id="simTimemarkClock">15:06</span>
                                         </div>
-                                        <div class="sim-table-row d-flex justify-content-between text-warning small py-0">
-                                            <span class="text-muted">WAKTU</span>
-                                            <span class="font-weight-bold" id="simTableTime">15:06 WIB</span>
-                                        </div>
-                                        <div class="sim-table-row d-flex justify-content-between text-light small py-0">
-                                            <span class="text-muted">TANGGAL</span>
-                                            <span id="simTableDate">27 Okt 2026</span>
-                                        </div>
-                                        <div class="sim-table-row d-flex justify-content-between text-light small py-0">
-                                            <span class="text-muted">LOKASI</span>
-                                            <span class="text-truncate text-right ml-2" id="simTableLocation">Pekanbaru</span>
-                                        </div>
-                                        <div class="sim-table-row d-flex justify-content-between text-light small py-0">
-                                            <span class="text-muted">GPS</span>
-                                            <span id="simTableCoords">0.507068° N, 101.447779° E</span>
-                                        </div>
-                                        <div class="sim-table-row d-flex justify-content-between text-light small py-0" id="simTableNotesRow">
-                                            <span class="text-muted">PROYEK</span>
-                                            <span class="text-truncate text-right ml-2" id="simTableNotes">Kegiatan Lapangan</span>
-                                        </div>
+                                        <img id="simTimemarkCustomLogo" src="" alt="Custom Logo" class="sim-custom-logo-side d-none ml-2">
+                                    </div>
+                                    <div class="sim-tm-body">
+                                        <div class="sim-tm-date" id="simTimemarkDate">Minggu, 20 Desember 2026</div>
+                                        <div class="sim-tm-addr" id="simTimemarkLocation">Kota Pekanbaru, Riau</div>
+                                        <div class="sim-tm-addr" id="simTimemarkCoords">0.507068° N, 101.447779° E</div>
+                                        <div class="sim-tm-addr d-none" id="simTimemarkNotesRow">Catatan: <span id="simTimemarkNotes"></span></div>
                                     </div>
                                 </div>
 
-                                <!-- TEMPLATE OVERLAY: BADGE / FLOATING CARD -->
-                                <div class="sim-template-box sim-badge d-none" id="simBadgeOverlay">
-                                    <div class="sim-badge-card rounded p-2 border border-secondary">
-                                        <div class="badge badge-warning text-dark font-weight-bold mb-1" style="font-size: 8px;">
-                                            <i class="fas fa-shield-alt mr-1"></i> KEMENTERIAN PU
+                                <!-- TEMPLATE OVERLAY 3: CLASSIC PU (SESUAI HASIL RENDER GD ASLI) -->
+                                <div class="sim-template-box sim-classic d-none" id="simClassicOverlay">
+                                    <div class="sim-classic-capsule mb-2">
+                                        <?php if (! empty($defaultLogoUrl)): ?>
+                                            <img id="simClassicLogoImg" src="<?= esc($defaultLogoUrl); ?>" alt="Logo PU" class="sim-classic-capsule-logo">
+                                        <?php else: ?>
+                                            <img id="simClassicLogoImg" src="" alt="Logo PU" class="sim-classic-capsule-logo d-none">
+                                            <span id="simClassicLogoFallback" class="sim-classic-capsule-icon"><i class="fas fa-landmark"></i></span>
+                                        <?php endif; ?>
+                                        <div class="sim-classic-capsule-text">
+                                            <div>KEMENTERIAN</div>
+                                            <div>PEKERJAAN UMUM</div>
                                         </div>
-                                        <div class="sim-clock-badge font-weight-bold text-white" id="simBadgeClock">15:06</div>
-                                        <div class="text-warning small" id="simBadgeDate">Selasa, 27 Okt 2026</div>
-                                        <div class="text-white small text-truncate mt-1" id="simBadgeLocation">
-                                            <i class="fas fa-map-marker-alt text-danger mr-1"></i> <span id="simBadgeLocationText">Pekanbaru, Riau</span>
+                                    </div>
+                                    <div class="sim-classic-middle d-flex align-items-center mb-2">
+                                        <div class="sim-classic-clock" id="simClassicClock">15:06</div>
+                                        <div class="sim-classic-vbar"></div>
+                                        <div class="sim-classic-date-stack">
+                                            <div id="simClassicDate">20/12/2026</div>
+                                            <div id="simClassicDay">Minggu</div>
                                         </div>
-                                        <div class="text-muted small" id="simBadgeCoords" style="font-size: 9px;">0.507068° N, 101.447779° E</div>
+                                    </div>
+                                    <div class="sim-classic-lines">
+                                        <div class="sim-classic-line-first">
+                                            <i class="fas fa-map-marker-alt sim-classic-pin"></i>
+                                            <div id="simClassicLocation">Kota Pekanbaru, Riau</div>
+                                        </div>
+                                        <div class="sim-classic-line-sub" id="simClassicCoords">0.507068° N, 101.447779° E</div>
+                                        <div class="sim-classic-line-sub d-none" id="simClassicNotesRow">Catatan: <span id="simClassicNotes"></span></div>
                                     </div>
                                 </div>
 
-                                <!-- TEMPLATE OVERLAY: BOTTOM STRIP -->
-                                <div class="sim-template-box sim-strip d-none" id="simStripOverlay">
-                                    <div class="sim-strip-banner p-2 border-top border-warning d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <div class="text-warning font-weight-bold h6 mb-0" id="simStripClock">15:06 WIB</div>
-                                            <small class="text-light" id="simStripDate">27 Okt 2026 | PPS Riau</small>
-                                        </div>
-                                        <div class="text-right text-truncate ml-2" style="max-width: 60%;">
-                                            <div class="text-white small font-weight-bold text-truncate" id="simStripLocation">Pekanbaru, Riau</div>
-                                            <small class="text-warning text-truncate d-block" id="simStripCoords">0.507068° N, 101.447779° E</small>
-                                        </div>
+                                <!-- MINI PETA OVERLAY (KANAN BAWAH) -->
+                                <div class="sim-minimap-box d-none" id="simMiniMapBox">
+                                    <div class="sim-minimap-tiles" id="simMiniMapTiles"></div>
+                                    <div class="sim-minimap-pin">
+                                        <i class="fas fa-map-marker-alt"></i>
                                     </div>
                                 </div>
                             </div>
@@ -1126,22 +1084,6 @@
     box-shadow: 0 4px 10px rgba(10, 102, 194, 0.12);
 }
 
-/* Size Cards */
-.size-card {
-    transition: all 0.2s ease-in-out;
-    background-color: #fff;
-    border-color: #e2e8f0 !important;
-}
-.size-card:hover {
-    border-color: var(--app-primary, #0A66C2) !important;
-    transform: translateY(-2px);
-}
-.size-card.active {
-    border-color: var(--app-primary, #0A66C2) !important;
-    border-width: 2px !important;
-    background-color: #f0f7ff;
-    box-shadow: 0 4px 10px rgba(10, 102, 194, 0.12);
-}
 .cursor-pointer {
     cursor: pointer;
 }
@@ -1189,105 +1131,223 @@
     flex-direction: column;
     justify-content: flex-end;
     padding: 16px;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 54%, rgba(0,0,0,0.62) 100%);
 }
 .sim-template-box {
-    animation: fadeInOverlay 0.3s ease;
+    animation: fadeInOverlay 0.25s ease;
     transform-origin: bottom left;
-    transition: transform 0.25s ease;
+    max-width: 88%;
 }
-.simulator-overlay-wrapper.wm-size-small .sim-template-box:not(.sim-strip) {
-    transform: scale(0.80);
-}
-.simulator-overlay-wrapper.wm-size-medium .sim-template-box:not(.sim-strip) {
-    transform: scale(1.0);
-}
-.simulator-overlay-wrapper.wm-size-large .sim-template-box:not(.sim-strip) {
-    transform: scale(1.25);
-}
-.simulator-overlay-wrapper.wm-size-small .sim-strip-banner {
-    padding: 4px 8px !important;
-}
-.simulator-overlay-wrapper.wm-size-large .sim-strip-banner {
-    padding: 14px 16px !important;
+.simulator-overlay-wrapper.has-minimap .sim-template-box {
+    max-width: calc(100% - 116px);
 }
 @keyframes fadeInOverlay {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Template 1: Classic */
-.sim-classic {
-    background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.85) 100%);
-    padding: 12px 14px;
-    border-radius: 8px;
-    max-width: 90%;
-    backdrop-filter: blur(2px);
+.sim-custom-logo-above {
+    max-height: 30px;
+    max-width: 110px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55));
 }
-.sim-clock-big {
-    font-size: 28px;
-    font-weight: 800;
-    color: #facc15;
-    line-height: 1;
-    letter-spacing: 0.5px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+.sim-custom-logo-side {
+    max-height: 30px;
+    max-width: 100px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55));
 }
-.sim-divider-line {
-    width: 2px;
-    height: 24px;
-    background: rgba(255,255,255,0.4);
-}
-.sim-day-name {
-    font-size: 11px;
+
+/* Template 1: Marki */
+.sim-marki {
     color: #ffffff;
-    line-height: 1.1;
+    text-shadow: 0 1.5px 3px rgba(0,0,0,0.72);
 }
-.sim-date-text {
-    font-size: 10px;
-    color: #cbd5e1;
+.sim-marki-clock {
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 0.96;
+    letter-spacing: -0.5px;
+    color: #ffffff;
 }
-.sim-accent-bar {
-    width: 3px;
-    height: 38px;
-    background: #facc15;
+.sim-marki-date {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+    color: #ffffff;
+}
+.sim-marki-divider {
+    height: 2.2px;
+    background: #ffffff;
     border-radius: 2px;
+    margin: 6px 0 7px 0;
+    width: 100%;
+    min-width: 170px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.55);
 }
-.sim-location-text {
-    font-size: 11px;
-    line-height: 1.2;
+.sim-marki-meta-row {
+    display: flex;
+    align-items: flex-start;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.38;
+    color: #ffffff;
+}
+.sim-marki-icon {
+    width: 17px;
+    flex-shrink: 0;
+    text-align: center;
+    margin-right: 4px;
+    opacity: 0.96;
 }
 
-/* Template 2: Table */
-.sim-table {
-    max-width: 95%;
+/* Template 2: Timemark */
+.sim-timemark {
+    color: #ffffff;
+    text-shadow: 0 1.5px 3px rgba(0,0,0,0.72);
 }
-.sim-table-inner {
-    background: rgba(15, 23, 42, 0.88);
-    backdrop-filter: blur(4px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+.sim-tm-pill {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 4px 10px 4px 7px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    text-shadow: none;
 }
-
-/* Template 3: Badge */
-.sim-badge {
-    max-width: 80%;
+.sim-tm-pill-bar {
+    display: inline-block;
+    width: 5px;
+    height: 22px;
+    background: #f5b819;
+    border-radius: 3px;
+    margin-right: 8px;
 }
-.sim-badge-card {
-    background: rgba(15, 23, 42, 0.85);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-}
-.sim-clock-badge {
-    font-size: 22px;
+.sim-tm-pill-clock {
+    font-size: 25px;
+    font-weight: 800;
     line-height: 1;
-    letter-spacing: 0.5px;
+    color: #0d234a;
+    letter-spacing: 0.3px;
+}
+.sim-tm-body {
+    border-left: 3px solid #f5b819;
+    padding-left: 9px;
+}
+.sim-tm-date {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 2px;
+    color: #ffffff;
+}
+.sim-tm-addr {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: #ffffff;
 }
 
-/* Template 4: Strip */
-.sim-strip {
-    margin: -16px;
+/* Template 3: Klasik PU (Sesuai GD renderClassicTemplate) */
+.sim-classic {
+    color: #ffffff;
+    text-shadow: 0 1.5px 3px rgba(0,0,0,0.75);
 }
-.sim-strip-banner {
-    background: rgba(15, 23, 42, 0.92);
-    backdrop-filter: blur(4px);
+.sim-classic-capsule {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 999px;
+    padding: 4px 12px 4px 7px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+    text-shadow: none;
+}
+.sim-classic-capsule-logo {
+    width: 21px;
+    height: 21px;
+    object-fit: contain;
+    margin-right: 6px;
+}
+.sim-classic-capsule-icon {
+    color: #0c356a;
+    font-size: 13px;
+    margin-right: 6px;
+}
+.sim-classic-capsule-text {
+    color: #0c356a;
+    font-size: 7.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+}
+.sim-classic-clock {
+    font-size: 33px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 0.95;
+}
+.sim-classic-vbar {
+    width: 3px;
+    height: 29px;
+    background: #fdb813;
+    margin: 0 9px;
+    box-shadow: 1px 1px 2px rgba(0,0,0,0.6);
+}
+.sim-classic-date-stack {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 1.25;
+}
+.sim-classic-lines {
+    font-size: 10.5px;
+    line-height: 1.38;
+    color: #ffffff;
+}
+.sim-classic-line-first {
+    display: flex;
+    align-items: flex-start;
+}
+.sim-classic-pin {
+    color: #fdb813;
+    width: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    margin-right: 3px;
+}
+.sim-classic-line-sub {
+    padding-left: 17px;
+}
+
+/* Mini Peta GPS Overlay (Pojok Kanan Bawah) */
+.sim-minimap-box {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 96px;
+    height: 96px;
+    border-radius: 7px;
+    border: 2px solid rgba(255,255,255,0.92);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.48);
+    overflow: hidden;
+    background: #eef2e6;
+}
+.sim-minimap-tiles {
+    position: absolute;
+    inset: 0;
+    opacity: 0.94;
+}
+.sim-minimap-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -92%);
+    color: #e53935;
+    font-size: 20px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45));
 }
 
 .shadow-xs {
@@ -1469,54 +1529,40 @@ $(function() {
     });
 
     // -------------------------------------------------------------------------
-    // 2. TEMPLATE CARD SELECTION
+    // 2. TEMPLATE CARD & MINI PETA SELECTION
     // -------------------------------------------------------------------------
+    var defaultClassicLogoUrl = <?= json_encode($defaultLogoUrl ?? ''); ?>;
+    var customLogoPreviewUrl = null;
+
     var templateLabels = {
-        'classic': 'Klasik PU',
-        'table': 'Grid Inspeksi',
-        'badge': 'Modern Badge',
-        'strip': 'Bottom Strip'
+        'marki': 'Marki Minimalis',
+        'timemark': 'Timemark Kamera',
+        'classic': 'Klasik PU'
     };
 
     $('.template-card').on('click', function() {
         $('.template-card').removeClass('active');
         $('.template-card').find('.check-badge').addClass('d-none');
+        $('.template-card').find('.d-flex.align-items-center.justify-content-between.mb-1 > span:first-child')
+            .removeClass('text-primary').addClass('text-dark');
         
         $(this).addClass('active');
         $(this).find('input[type="radio"]').prop('checked', true);
         $(this).find('.check-badge').removeClass('d-none');
+        $(this).find('.d-flex.align-items-center.justify-content-between.mb-1 > span:first-child')
+            .removeClass('text-dark').addClass('text-primary');
 
         var val = $(this).data('val');
         $('#activeTemplateBadge').text(templateLabels[val] || val);
         $('#summaryTemplate').text(templateLabels[val] || val);
 
         updateLiveSimulator();
+        updateSummaryCard();
     });
 
-    // -------------------------------------------------------------------------
-    // 2.1 WATERMARK SIZE SELECTION
-    // -------------------------------------------------------------------------
-    var sizeLabels = {
-        'small': 'Kecil (~25%)',
-        'medium': 'Sedang (Standar)',
-        'large': 'Besar (Menonjol)'
-    };
-
-    $('.size-card').on('click', function() {
-        $('.size-card').removeClass('active');
-        $('.size-card').find('.check-badge-size').addClass('d-none');
-        $('.size-card').find('.font-weight-bold').removeClass('text-primary').addClass('text-dark');
-        
-        $(this).addClass('active');
-        $(this).find('input[type="radio"]').prop('checked', true);
-        $(this).find('.check-badge-size').removeClass('d-none');
-        $(this).find('.font-weight-bold').removeClass('text-dark').addClass('text-primary');
-
-        var sVal = $(this).data('val') || 'medium';
-        $('#activeSizeBadge').text(sizeLabels[sVal] || sVal);
-        $('#summarySize').text(sizeLabels[sVal] || sVal);
-
+    $('#showMiniMap').on('change', function() {
         updateLiveSimulator();
+        updateSummaryCard();
     });
 
     // -------------------------------------------------------------------------
@@ -2704,6 +2750,46 @@ $(function() {
 
     var daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     var monthsIndo = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var monthsFullIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var lastMiniMapTileKey = '';
+
+    function renderMiniMapSimulatorTiles(lat, lng) {
+        var zoom = 15;
+        var n = Math.pow(2, zoom);
+        var clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+        var latRad = clampedLat * Math.PI / 180;
+        var centerPxX = ((lng + 180) / 360) * n * 256;
+        var centerPxY = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n * 256;
+
+        var boxSize = 96;
+        var scaleRatio = boxSize / 240; // sama dengan crop 240px di server
+        var tileDisplaySize = 256 * scaleRatio;
+
+        var key = zoom + ':' + centerPxX.toFixed(1) + ':' + centerPxY.toFixed(1);
+        if (key === lastMiniMapTileKey) return;
+        lastMiniMapTileKey = key;
+
+        var leftPx = centerPxX - 120;
+        var topPx = centerPxY - 120;
+        var txMin = Math.floor(leftPx / 256);
+        var txMax = Math.floor((leftPx + 239) / 256);
+        var tyMin = Math.floor(topPx / 256);
+        var tyMax = Math.floor((topPx + 239) / 256);
+
+        var html = '';
+        for (var tx = txMin; tx <= txMax; tx++) {
+            for (var ty = tyMin; ty <= tyMax; ty++) {
+                if (ty < 0 || ty >= n) continue;
+                var wrappedTx = ((tx % n) + n) % n;
+                var offsetX = ((tx * 256) - leftPx) * scaleRatio;
+                var offsetY = ((ty * 256) - topPx) * scaleRatio;
+                html += '<img src="https://tile.openstreetmap.org/' + zoom + '/' + wrappedTx + '/' + ty + '.png" ' +
+                    'alt="" style="position:absolute;left:' + offsetX.toFixed(2) + 'px;top:' + offsetY.toFixed(2) + 'px;' +
+                    'width:' + tileDisplaySize.toFixed(2) + 'px;height:' + tileDisplaySize.toFixed(2) + 'px;max-width:none;">';
+            }
+        }
+        $('#simMiniMapTiles').html(html);
+    }
 
     function updateLiveSimulator() {
         var h = parseInt($('#offsetHours').val(), 10) || 0;
@@ -2723,17 +2809,26 @@ $(function() {
 
         var hh = String(calcDate.getHours()).padStart(2, '0');
         var mm = String(calcDate.getMinutes()).padStart(2, '0');
+        var dd = String(calcDate.getDate()).padStart(2, '0');
+        var mo = String(calcDate.getMonth() + 1).padStart(2, '0');
+        var yyyy = calcDate.getFullYear();
+
         var timeStr = hh + ':' + mm;
         var dayName = daysIndo[calcDate.getDay()] || 'Senin';
-        var dateFormatted = calcDate.getDate() + ' ' + (monthsIndo[calcDate.getMonth()] || '') + ' ' + calcDate.getFullYear();
-        var fullDateStr = dayName + ', ' + dateFormatted;
+        var slashDate = dd + '/' + mo + '/' + yyyy;
+        var dashDate = dd + '-' + mo + '-' + yyyy;
+        var longIndoDate = calcDate.getDate() + ' ' + (monthsFullIndo[calcDate.getMonth()] || '') + ' ' + yyyy;
 
-        var locInput = $('#lokasi').val() || '';
-        var coordsInput = $('#koordinat').val() || '';
-        var notesInput = $('#catatan').val() || 'Dokumentasi Lapangan';
+        var locInput = ($('#lokasi').val() || '').trim();
+        var coordsInput = ($('#koordinat').val() || '').trim();
+        var notesRaw = ($('#catatan').val() || '').trim();
 
-        var effectiveCoords = coordsInput.trim() !== '' ? coordsInput : (lastExifCoordinates ? lastExifCoordinates : '0.507068° N, 101.447779° E');
-        var effectiveLoc = locInput.trim() !== '' ? locInput : (coordsInput ? coordsInput : 'Kota Pekanbaru, Riau');
+        var effectiveCoords = coordsInput !== '' ? coordsInput : (lastExifCoordinates ? lastExifCoordinates : '0.507068° N, 101.447779° E');
+        var parsedLatLng = parseExistingCoords(effectiveCoords) || { lat: 0.507068, lng: 101.447779 };
+        var cardinalCompact = Math.abs(parsedLatLng.lat).toFixed(6) + '°' + (parsedLatLng.lat >= 0 ? 'N' : 'S') + ',' +
+            Math.abs(parsedLatLng.lng).toFixed(6) + '°' + (parsedLatLng.lng >= 0 ? 'E' : 'W');
+
+        var effectiveLoc = locInput !== '' ? locInput : 'Kota Pekanbaru, Riau';
 
         // Pisahkan nama kabupaten & kecamatan jika format terstruktur
         var kabText = '';
@@ -2748,58 +2843,89 @@ $(function() {
             kecText = mKabKec[2].trim();
         }
 
-        // 1. Classic Template
-        $('#simClassicClock').text(timeStr);
-        $('#simClassicDay').text(dayName);
-        $('#simClassicDate').text(dateFormatted + ' | WIB');
-        if (kabText && kecText) {
-            $('#simClassicLocation').html('<i class="fas fa-map-marker-alt text-warning mr-1"></i> ' + $('<div>').text(kabText).html() + '<div class="small text-white">' + $('<div>').text(kecText).html() + '</div>');
+        // Logo kustom (hanya muncul di Marki & Timemark jika diunggah user; Klasik PU fallback ke default PU)
+        if (customLogoPreviewUrl) {
+            $('#simMarkiCustomLogo').attr('src', customLogoPreviewUrl).removeClass('d-none');
+            $('#simTimemarkCustomLogo').attr('src', customLogoPreviewUrl).removeClass('d-none');
+            $('#simClassicLogoImg').attr('src', customLogoPreviewUrl).removeClass('d-none');
+            $('#simClassicLogoFallback').addClass('d-none');
         } else {
-            $('#simClassicLocation').html('<i class="fas fa-map-marker-alt text-warning mr-1"></i> ' + $('<div>').text(effectiveLoc).html());
+            $('#simMarkiCustomLogo').attr('src', '').addClass('d-none');
+            $('#simTimemarkCustomLogo').attr('src', '').addClass('d-none');
+            if (defaultClassicLogoUrl) {
+                $('#simClassicLogoImg').attr('src', defaultClassicLogoUrl).removeClass('d-none');
+                $('#simClassicLogoFallback').addClass('d-none');
+            } else {
+                $('#simClassicLogoImg').attr('src', '').addClass('d-none');
+                $('#simClassicLogoFallback').removeClass('d-none');
+            }
+        }
+
+        // 1. Marki Template (Default)
+        $('#simMarkiClock').text(timeStr);
+        $('#simMarkiDate').text(dayName + ' ' + dashDate);
+        $('#simMarkiLocation').text((kabText && kecText) ? (kecText + ', ' + kabText) : effectiveLoc);
+        $('#simMarkiCoords').text(cardinalCompact);
+        if (notesRaw !== '') {
+            $('#simMarkiNotes').text(notesRaw);
+            $('#simMarkiNotesRow').removeClass('d-none');
+        } else {
+            $('#simMarkiNotes').text('');
+            $('#simMarkiNotesRow').addClass('d-none');
+        }
+
+        // 2. Timemark Template
+        $('#simTimemarkClock').text(timeStr);
+        $('#simTimemarkDate').text(dayName + ', ' + longIndoDate);
+        if (kabText && kecText) {
+            $('#simTimemarkLocation').html(escapeHtml(kecText) + ',<br>' + escapeHtml(kabText) + ', Riau');
+        } else {
+            $('#simTimemarkLocation').text(effectiveLoc);
+        }
+        $('#simTimemarkCoords').text(effectiveCoords);
+        if (notesRaw !== '') {
+            $('#simTimemarkNotes').text(notesRaw);
+            $('#simTimemarkNotesRow').removeClass('d-none');
+        } else {
+            $('#simTimemarkNotes').text('');
+            $('#simTimemarkNotesRow').addClass('d-none');
+        }
+
+        // 3. Klasik PU Template (Persis renderClassicTemplate di server)
+        $('#simClassicClock').text(timeStr);
+        $('#simClassicDate').text(slashDate);
+        $('#simClassicDay').text(dayName);
+        if (kabText && kecText) {
+            $('#simClassicLocation').html(escapeHtml(kabText) + '<div>' + escapeHtml(kecText) + '</div>');
+        } else {
+            $('#simClassicLocation').text(effectiveLoc);
         }
         $('#simClassicCoords').text(effectiveCoords);
-        $('#simClassicNotes').text(notesInput);
-
-        // 2. Table Template
-        $('#simTableTime').text(timeStr + ' WIB');
-        $('#simTableDate').text(dateFormatted);
-        if (kabText && kecText) {
-            $('#simTableLocation').html($('<div>').text(kabText).html() + '<br><small class="text-warning">' + $('<div>').text(kecText).html() + '</small>');
+        if (notesRaw !== '') {
+            $('#simClassicNotes').text(notesRaw);
+            $('#simClassicNotesRow').removeClass('d-none');
         } else {
-            $('#simTableLocation').text(effectiveLoc);
+            $('#simClassicNotes').text('');
+            $('#simClassicNotesRow').addClass('d-none');
         }
-        $('#simTableCoords').text(effectiveCoords);
-        $('#simTableNotes').text(notesInput);
-
-        // 3. Badge Template
-        $('#simBadgeClock').text(timeStr);
-        $('#simBadgeDate').text(fullDateStr);
-        if (kabText && kecText) {
-            $('#simBadgeLocationText').html('<i class="fas fa-map-marker-alt text-warning mr-1"></i> ' + $('<div>').text(kabText).html() + ' - ' + $('<div>').text(kecText).html());
-        } else {
-            $('#simBadgeLocationText').html('<i class="fas fa-map-marker-alt text-warning mr-1"></i> ' + $('<div>').text(effectiveLoc).html());
-        }
-        $('#simBadgeCoords').text(effectiveCoords);
-
-        // 4. Strip Template
-        $('#simStripClock').text(timeStr + ' WIB');
-        $('#simStripDate').text(dateFormatted + ' | PPS Riau');
-        $('#simStripLocation').text((kabText && kecText) ? (kabText + ' - ' + kecText) : effectiveLoc);
-        $('#simStripCoords').text(effectiveCoords);
 
         // Ganti overlay aktif sesuai radio template
-        var selectedTemplate = $('input[name="template"]:checked').val() || 'classic';
+        var selectedTemplate = $('input[name="template"]:checked').val() || 'marki';
         $('.sim-template-box').addClass('d-none');
-        if (selectedTemplate === 'classic') $('#simClassicOverlay').removeClass('d-none');
-        else if (selectedTemplate === 'table') $('#simTableOverlay').removeClass('d-none');
-        else if (selectedTemplate === 'badge') $('#simBadgeOverlay').removeClass('d-none');
-        else if (selectedTemplate === 'strip') $('#simStripOverlay').removeClass('d-none');
+        if (selectedTemplate === 'marki') $('#simMarkiOverlay').removeClass('d-none');
+        else if (selectedTemplate === 'timemark') $('#simTimemarkOverlay').removeClass('d-none');
+        else $('#simClassicOverlay').removeClass('d-none');
 
-        // Ganti kelas ukuran watermark simulator
-        var selectedSize = $('input[name="watermark_size"]:checked').val() || 'medium';
-        $('#simulatorOverlayWrapper')
-            .removeClass('wm-size-small wm-size-medium wm-size-large')
-            .addClass('wm-size-' + selectedSize);
+        // Mini Peta GPS Live Simulator
+        var isMiniMapOn = $('#showMiniMap').is(':checked');
+        if (isMiniMapOn) {
+            $('#simMiniMapBox').removeClass('d-none');
+            $('#simulatorOverlayWrapper').addClass('has-minimap');
+            renderMiniMapSimulatorTiles(parsedLatLng.lat, parsedLatLng.lng);
+        } else {
+            $('#simMiniMapBox').addClass('d-none');
+            $('#simulatorOverlayWrapper').removeClass('has-minimap');
+        }
 
         updateExifSummaryDisplay();
     }
@@ -2858,10 +2984,13 @@ $(function() {
     }
 
     function updateSummaryCard() {
-        var tpl = $('input[name="template"]:checked').val() || 'classic';
+        var tpl = $('input[name="template"]:checked').val() || 'marki';
         $('#summaryTemplate').text(templateLabels[tpl] || tpl);
-        var sz = $('input[name="watermark_size"]:checked').val() || 'medium';
-        $('#summarySize').text(sizeLabels[sz] || sz);
+        var mmOn = $('#showMiniMap').is(':checked');
+        $('#summaryMiniMap')
+            .text(mmOn ? 'Aktif (Pojok Kanan Bawah)' : 'Nonaktif')
+            .toggleClass('text-success', mmOn)
+            .toggleClass('text-dark', !mmOn);
         var total = selectedFiles.length;
         var h = parseInt($('#offsetHours').val(), 10) || 0;
         var m = parseInt($('#offsetMinutes').val(), 10) || 0;
@@ -2927,10 +3056,18 @@ $(function() {
         updateSummaryCard();
     });
 
-    // Logo label update
+    // Logo label & live simulator preview update
     $('#logo').on('change', function() {
         var fileName = $(this).val().split('\\').pop();
         $(this).next('.custom-file-label').html(fileName || 'Pilih logo instansi (PNG/JPG)...');
+        if (customLogoPreviewUrl) {
+            URL.revokeObjectURL(customLogoPreviewUrl);
+            customLogoPreviewUrl = null;
+        }
+        if (this.files && this.files[0]) {
+            customLogoPreviewUrl = URL.createObjectURL(this.files[0]);
+        }
+        updateLiveSimulator();
     });
 
     // -------------------------------------------------------------------------
@@ -3006,8 +3143,8 @@ $(function() {
         }
 
         // Form Fields
-        formData.append('template', $('input[name="template"]:checked').val() || 'classic');
-        formData.append('watermark_size', $('input[name="watermark_size"]:checked').val() || 'medium');
+        formData.append('template', $('input[name="template"]:checked').val() || 'marki');
+        formData.append('show_minimap', $('#showMiniMap').is(':checked') ? '1' : '0');
         formData.append('use_exif_date', $('#useExifDate').is(':checked') ? '1' : '0');
         formData.append('use_exif_time', $('#useExifTime').is(':checked') ? '1' : '0');
         formData.append('use_exif_location', $('#useExifLocation').is(':checked') ? '1' : '0');
@@ -3326,8 +3463,8 @@ $(function() {
             chunkFormData.append('is_last_chunk', isLast ? '1' : '0');
 
             // Form parameters
-            chunkFormData.append('template', $('input[name="template"]:checked').val() || 'classic');
-            chunkFormData.append('watermark_size', $('input[name="watermark_size"]:checked').val() || 'medium');
+            chunkFormData.append('template', $('input[name="template"]:checked').val() || 'marki');
+            chunkFormData.append('show_minimap', $('#showMiniMap').is(':checked') ? '1' : '0');
             chunkFormData.append('use_exif_date', $('#useExifDate').is(':checked') ? '1' : '0');
             chunkFormData.append('use_exif_time', $('#useExifTime').is(':checked') ? '1' : '0');
             chunkFormData.append('use_exif_location', $('#useExifLocation').is(':checked') ? '1' : '0');
@@ -3708,6 +3845,15 @@ $(function() {
         updateDateTimeStatusText();
         $('#fileInput').val('');
         $('#folderInput').val('');
+        $('#logo').val('');
+        $('#logo').next('.custom-file-label').html('Pilih logo instansi (PNG/JPG)...');
+        if (customLogoPreviewUrl) {
+            URL.revokeObjectURL(customLogoPreviewUrl);
+            customLogoPreviewUrl = null;
+        }
+        $('#showMiniMap').prop('checked', false);
+        updateLiveSimulator();
+        updateSummaryCard();
         selectedFolderName = null;
         $('#groupByCoords').prop('checked', false);
         $('#clusteringSettingsBox').hide();
@@ -3755,6 +3901,12 @@ $(function() {
 
     function parseExistingCoords(str) {
         if (!str || typeof str !== 'string') return null;
+        var fullDms = str.match(/(\d+)\s*°\s*(\d+)\s*['\u2019]\s*([\d\.]+)\s*["\u201D]\s*([NS])[,\s]+(\d+)\s*°\s*(\d+)\s*['\u2019]\s*([\d\.]+)\s*["\u201D]\s*([EW])/i);
+        if (fullDms) {
+            var dLat = (parseInt(fullDms[1], 10) + parseInt(fullDms[2], 10) / 60 + parseFloat(fullDms[3]) / 3600) * (fullDms[4].toUpperCase() === 'S' ? -1 : 1);
+            var dLng = (parseInt(fullDms[5], 10) + parseInt(fullDms[6], 10) / 60 + parseFloat(fullDms[7]) / 3600) * (fullDms[8].toUpperCase() === 'W' ? -1 : 1);
+            if (!isNaN(dLat) && !isNaN(dLng)) return { lat: dLat, lng: dLng };
+        }
         var dmsMatch = str.match(/([\d\.]+)\s*°?\s*([NS])\s*,\s*([\d\.]+)\s*°?\s*([EW])/i);
         if (dmsMatch) {
             var lat = parseFloat(dmsMatch[1]) * (dmsMatch[2].toUpperCase() === 'S' ? -1 : 1);

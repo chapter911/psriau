@@ -1086,24 +1086,20 @@ graph TD
             <div class="mermaid-container mb-4">
                 <pre class="mermaid">
 graph TD
-    A["Buka Menu: Dokumentasi &gt; Watermark Foto (/admin/dokumentasi/watermark-foto)"] --> W1["Langkah 1: Format, Ukuran &amp; Unggah Foto"]
-    W1 --> B{"Pilih Format Template TimeMark"}
-    B -->|Format 1| C["Gaya Klasik PU: Jam Besar, Garis Kuning, Kapsul Logo PU"]
-    B -->|Format 2| D["Gaya Grid Inspeksi: Tabel Resmi PU Kotak Lapangan &amp; GPS"]
-    B -->|Format 3| E["Gaya Modern Badge: Kartu Melayang Elegan di Sudut Foto"]
-    B -->|Format 4| F["Gaya Bottom Strip: Banner Bawah Bersih &amp; Garis Aksen Emas"]
+    A["Buka Menu: Dokumentasi &gt; Watermark Foto (/admin/dokumentasi/watermark-foto)"] --> W1["Langkah 1: Format, Mini Peta &amp; Unggah Foto"]
+    W1 --> B{"Pilih Format Template Watermark"}
+    B -->|Format 1 - Default| C1["Gaya Marki Minimalis: Jam Putih Besar, Hari-Tanggal, Garis Horizontal Putih, Ikon Pin &amp; Peta Lipat Koordinat (Bersih Tanpa Branding)"]
+    B -->|Format 2| C2["Gaya Timemark Kamera: Kotak Pill Putih Jam + Aksen Bar Kuning Kiri &amp; Alamat Lengkap (Bersih Tanpa Teks Verifikasi)"]
+    B -->|Format 3| C3["Gaya Klasik PU: Kapsul Putih Logo Kementerian PU, Jam Putih Besar, Garis Vertikal Kuning &amp; Pin Lokasi"]
 
-    C --> SZ{"Pilih Ukuran Watermark"}
-    D --> SZ
-    E --> SZ
-    F --> SZ
-    SZ -->|Kecil| SZ1["Ukuran Kecil: ~25% Tinggi Foto (Kompak, Objek Bangunan Terlihat Luas)"]
-    SZ -->|Sedang| SZ2["Ukuran Sedang: ~29% Tinggi Foto (Standar Rekomendasi, Rapi &amp; Proporsional)"]
-    SZ -->|Besar| SZ3["Ukuran Besar: ~38% Tinggi Foto (Menonjol &amp; Tegas untuk Cetak/Resolusi Tinggi)"]
+    C1 --> MM{"Saklar Mini Peta Lokasi GPS"}
+    C2 --> MM
+    C3 --> MM
+    MM -->|Aktif| MM1["Sematkan Kotak Mini Peta OSM + Pin Merah di Pojok Kanan Bawah Foto (Tanpa Altitude/Index)"]
+    MM -->|Nonaktif| AUTO_SZ["Skala Proporsional Otomatis: Menyesuaikan Resolusi &amp; Orientasi Foto Tanpa Pilih Ukuran Manual"]
+    MM1 --> AUTO_SZ
 
-    SZ1 --> G{"Metode Unggah Foto Dokumentasi"}
-    SZ2 --> G
-    SZ3 --> G
+    AUTO_SZ --> G{"Metode Unggah Foto Dokumentasi"}
 
     G -->|Pilih Berkas Foto| G1["Unggah Foto Satuan / Multi-Foto (JPG, PNG, WebP, HEIC/HEIF)"]
     G -->|Pilih Satu Folder| G2["Pilih Folder Langsung dari Laptop/PC (webkitdirectory)"]
@@ -2560,29 +2556,27 @@ graph TD
                         <ol class="pl-3 small mb-0 text-secondary">
                             <li><strong>Antarmuka Studio Modern Berbasis Tab Langkah (Step Wizard):</strong>
                                 <ul>
-                                    <li><strong>Langkah 1 (Foto, Format &amp; Ukuran):</strong> Memilih salah satu dari 4 gaya template TimeMark, menentukan ukuran watermark proporsional (Kecil, Sedang/Standar, Besar), dan memilih/tarik-lepas file foto (JPG, PNG, WebP, iPhone HEIC, arsip ZIP, atau <strong>pilih satu folder langsung</strong>).</li>
+                                    <li><strong>Langkah 1 (Foto, Format &amp; Mini Peta):</strong> Memilih salah satu dari 3 gaya template watermark (<strong>Marki</strong> sebagai default, <strong>Timemark</strong>, atau <strong>Klasik PU</strong>), mengaktifkan/menonaktifkan saklar <strong>Tampilkan Mini Peta Lokasi GPS</strong> di pojok kanan bawah, dan memilih/tarik-lepas file foto (JPG, PNG, WebP, iPhone HEIC, arsip ZIP, atau <strong>pilih satu folder langsung</strong>) tanpa perlu lagi memilih ukuran watermark secara manual.</li>
                                     <li><strong>Langkah 2 (Waktu, Lokasi &amp; Pengelompokan):</strong> Deteksi EXIF &amp; <strong>Acuan Rentang Waktu Foto (Awal–Akhir)</strong> beserta estimasi hasil real-time, <strong>Mode Urutan Jam Manual Berurutan</strong> (Geser Relatif EXIF / Interval Tetap &amp; Acak), tombol cepat offset jam (-3j, -2j, -1j, +0j, +1j, +2j, +3j, +5j, kustom), penentuan titik lokasi &amp; koordinat GPS via popup peta interaktif Leaflet, serta opsi <strong>GPS Clustering</strong>.</li>
-                                    <li><strong>Langkah 3 (Logo &amp; Proses):</strong> Opsi unggah logo instansi kustom opsional, tinjauan ringkasan konfigurasi sebelum memproses, serta tombol eksekusi pemrosesan watermark.</li>
+                                    <li><strong>Langkah 3 (Logo &amp; Proses):</strong> Opsi unggah logo instansi kustom opsional (pada Marki &amp; Timemark tampilan default bersih tanpa logo dan hanya muncul jika logo kustom diunggah; pada Klasik PU otomatis memakai logo resmi Kementerian PU jika dikosongkan), tinjauan ringkasan konfigurasi sebelum memproses, serta tombol eksekusi pemrosesan watermark.</li>
                                 </ul>
                             </li>
-                            <li><strong>Interactive Live Preview Simulator (Real-Time Canvas):</strong>
+                            <li><strong>Interactive Live Preview Simulator (1:1 Sinkron dengan Hasil Render Server):</strong>
                                 <ul>
-                                    <li>Menyediakan simulator visual realistis di panel kanan yang langsung memperbarui stempel watermark, teks jam (+offset terhitung), hari, tanggal bahasa Indonesia, dan lokasi secara instan saat formulir diedit sebelum tombol proses ditekan.</li>
+                                    <li>Menyediakan simulator visual realistis di panel kanan yang diselaraskan persis dengan output engine GD server untuk seluruh template (termasuk kapsul putih Kementerian PU pada <strong>Klasik PU</strong>, garis pemisah putih pada <strong>Marki</strong>, pill jam pada <strong>Timemark</strong>, logo kustom, serta pratinjau tile <strong>Mini Peta GPS</strong> live).</li>
                                     <li>Dilengkapi <strong>Dual-View Switcher</strong> (<em>Simulasi Live</em> vs <em>Hasil Akhir</em>). Ketika pemrosesan selesai, sistem otomatis beralih menampilkan pratinjau resolusi asli atau galeri unduh ZIP.</li>
                                 </ul>
                             </li>
-                            <li><strong>Pilihan 4 Format Watermark TimeMark:</strong>
+                            <li><strong>Pilihan 3 Format Watermark &amp; Opsi Mini Peta GPS:</strong>
                                 <ul>
-                                    <li><strong>Gaya Klasik TimeMark:</strong> Format signature Kementerian PU dengan angka jam besar tebal, bilah aksen kuning vertikal, tanggal &amp; nama hari Indonesia, kapsul logo resmi, serta alamat lengkap berlatar gradien lembut.</li>
-                                    <li><strong>Gaya Grid Inspeksi Proyek:</strong> Format tabel/grid resmi kotak inspeksi lapangan yang memuat baris Waktu &amp; Tanggal, Lokasi, Koordinat GPS, dan Catatan Proyek.</li>
-                                    <li><strong>Gaya Modern Floating Badge:</strong> Kartu melayang (floating card) berlatar semi-transparan modern dengan tag instansi, jam digital besar, dan pin GPS di sudut foto.</li>
-                                    <li><strong>Gaya Clean Bottom Strip:</strong> Banner horizontal elegan di sepanjang tepi bawah foto dengan garis aksen emas dan tata letak minimalis yang tidak menutupi objek foto.</li>
-                                    <li><strong>Pilihan Skala Ukuran Watermark Proporsional (Kecil, Sedang, Besar):</strong>
+                                    <li><strong>Gaya Marki Minimalis (Default):</strong> Format bersih tanpa kotak latar dan tanpa teks branding/verifikasi, menampilkan jam putih berukuran besar, hari &amp; tanggal (<code>DD-MM-YYYY</code>), garis horizontal putih tegas, serta baris berikon pin lokasi dan ikon peta lipat koordinat kardinal (<code>0.480029°N, 101.395764°E</code>).</li>
+                                    <li><strong>Gaya Timemark Kamera (Bersih):</strong> Menampilkan kotak pill putih berisi aksen bar vertikal kuning dan jam biru tua tegas di atas blok tanggal lengkap (<code>Hari, DD Bulan YYYY</code>) dan alamat wilayah yang dibingkai garis vertikal kuning di sisi kiri (tanpa teks branding pojok kanan atas maupun kode verifikasi tepi kanan).</li>
+                                    <li><strong>Gaya Klasik PU:</strong> Format resmi Kementerian PU dengan kapsul putih logo Kementerian Pekerjaan Umum di bagian atas, angka jam putih besar dengan pemisah vertikal kuning terhadap tanggal (<code>DD/MM/YYYY</code>) &amp; hari, serta pin kuning lokasi wilayah dan koordinat di bagian bawah.</li>
+                                    <li><strong>Saklar Mini Peta Lokasi GPS (Pojok Kanan Bawah):</strong> Opsi tambahan pada semua template untuk menyematkan kotak thumbnail peta OpenStreetMap titik koordinat GPS lengkap dengan pin merah penanda lokasi di pojok kanan bawah foto (dilengkapi cache tile lokal cepat &amp; fallback peta vektor offline, tanpa data teknis altitude/index number).</li>
+                                    <li><strong>Skala Ukuran Watermark Proporsional Otomatis (Tanpa Pilih Ukuran Manual):</strong>
                                         <ul class="mt-1">
-                                            <li><strong>Kecil (~25% tinggi foto):</strong> Format ramping dan kompak, dirancang khusus agar tidak menutupi fitur fisik bangunan atau objek konstruksi pada foto mendatar (landscape).</li>
-                                            <li><strong>Sedang (~29% tinggi foto - Rekomendasi/Standar):</strong> Ukuran default yang proporsional, rapi, dan seimbang antara keterbacaan teks informasi dan luas area foto proyek.</li>
-                                            <li><strong>Besar (~38% tinggi foto):</strong> Format tegas dan jelas yang sangat ideal untuk foto beresolusi super tinggi atau kebutuhan cetak laporan fisik.</li>
-                                            <li><strong>Kalkulasi Skala Adaptif Berbasis Aspek Rasio:</strong> Sistem secara cerdas mengkalkulasi rasio tinggi foto sehingga foto format widescreen (16:9 / panorama) tidak lagi mengalami pembesaran teks vertikal yang berlebihan.</li>
+                                            <li><strong>Terkalibrasi Langsung terhadap Standar Kamera Lapangan:</strong> Seluruh ukuran huruf jam, tanggal, ketebalan garis pemisah, ikon vektor, pill jam putih, hingga kotak Mini Peta dihitung otomatis secara linier berdasarkan sisi pendek dan orientasi (portrait/landscape) foto.</li>
+                                            <li><strong>Konsisten di Semua Resolusi:</strong> Baik foto kompresi WhatsApp (<code>720x960</code>, <code>1152x1536</code>) maupun foto resolusi penuh kamera HP/DSLR (<code>3024x4032</code>, 12MP–48MP), proporsi visual watermark selalu seragam tanpa perlu mengatur Kecil/Sedang/Besar secara manual.</li>
                                         </ul>
                                     </li>
                                 </ul>

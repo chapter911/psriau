@@ -1129,9 +1129,24 @@ class Dokumentasi extends BaseController
 
         $permissions = $this->getWatermarkPermissions();
 
+        $defaultLogoUrl = '';
+        try {
+            $homeSettingModel = new \App\Models\HomeSettingModel();
+            $homeSetting = $homeSettingModel->first();
+            if ($homeSetting && ! empty($homeSetting['logo_url'])) {
+                $defaultLogoPath = FCPATH . ltrim((string) $homeSetting['logo_url'], '/');
+                if (is_file($defaultLogoPath)) {
+                    $defaultLogoUrl = base_url(ltrim((string) $homeSetting['logo_url'], '/'));
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika default logo belum disetel
+        }
+
         return view('admin/dokumentasi/watermark_foto', [
-            'pageTitle'   => 'Watermark Foto (TimeMark Style)',
-            'permissions' => $permissions,
+            'pageTitle'      => 'Watermark Foto (TimeMark Studio)',
+            'permissions'    => $permissions,
+            'defaultLogoUrl' => $defaultLogoUrl,
         ]);
     }
 
@@ -1290,14 +1305,15 @@ class Dokumentasi extends BaseController
         }
 
         // 2. Ambil Parameter Form
-        $template = trim((string) $this->request->getPost('template'));
-        if (! in_array($template, ['classic', 'table', 'badge', 'strip'], true)) {
-            $template = 'classic';
+        $template = strtolower(trim((string) $this->request->getPost('template')));
+        if (! in_array($template, ['marki', 'timemark', 'classic'], true)) {
+            $template = 'marki';
         }
+        $showMiniMap = (int) ($this->request->getPost('show_minimap') ?? 0) === 1;
 
-        $watermarkSize = trim((string) $this->request->getPost('watermark_size'));
-        if (! in_array($watermarkSize, ['small', 'medium', 'large'], true)) {
-            $watermarkSize = 'medium';
+        $watermarkSize = strtolower(trim((string) ($this->request->getPost('watermark_size') ?? 'auto')));
+        if (! in_array($watermarkSize, ['auto', 'small', 'medium', 'large'], true)) {
+            $watermarkSize = 'auto';
         }
 
         $useExifDate = (int) ($this->request->getPost('use_exif_date') ?? 1) === 1;
@@ -1648,6 +1664,7 @@ class Dokumentasi extends BaseController
 
                 $processOptions = [
                     'template'                    => $template,
+                    'show_minimap'                => $showMiniMap,
                     'watermark_size'              => $watermarkSize,
                     'logo_path'                   => $customLogoPath,
                     'manual_date'                 => $manualDate,
@@ -1903,14 +1920,15 @@ class Dokumentasi extends BaseController
         $isLastChunk = (int) ($this->request->getPost('is_last_chunk') ?? 0) === 1;
 
         // Parameter Form
-        $template = trim((string) $this->request->getPost('template'));
-        if (! in_array($template, ['classic', 'table', 'badge', 'strip'], true)) {
-            $template = 'classic';
+        $template = strtolower(trim((string) $this->request->getPost('template')));
+        if (! in_array($template, ['marki', 'timemark', 'classic'], true)) {
+            $template = 'marki';
         }
+        $showMiniMap = (int) ($this->request->getPost('show_minimap') ?? 0) === 1;
 
-        $watermarkSize = trim((string) $this->request->getPost('watermark_size'));
-        if (! in_array($watermarkSize, ['small', 'medium', 'large'], true)) {
-            $watermarkSize = 'medium';
+        $watermarkSize = strtolower(trim((string) ($this->request->getPost('watermark_size') ?? 'auto')));
+        if (! in_array($watermarkSize, ['auto', 'small', 'medium', 'large'], true)) {
+            $watermarkSize = 'auto';
         }
 
         $useExifDate = (int) ($this->request->getPost('use_exif_date') ?? 1) === 1;
@@ -2113,6 +2131,7 @@ class Dokumentasi extends BaseController
 
             $processOptions = [
                 'template'                    => $template,
+                'show_minimap'                => $showMiniMap,
                 'watermark_size'              => $watermarkSize,
                 'logo_path'                   => $customLogoPath,
                 'manual_date'                 => $manualDate,

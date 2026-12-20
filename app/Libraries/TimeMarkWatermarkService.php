@@ -456,7 +456,8 @@ class TimeMarkWatermarkService
      *
      * @param string $sourcePath Path file gambar asli
      * @param array  $options    Pengaturan watermark:
-     *                           - template: 'classic'|'table'|'badge'|'strip' (default 'classic')
+     *                           - template: 'marki'|'timemark'|'classic' (default 'classic' untuk kompatibilitas modul lain, 'marki' di Studio Watermark)
+     *                           - show_minimap: bool (default false)
      *                           - logo_path: ?string
      *                           - manual_date: ?string (YYYY-MM-DD)
      *                           - manual_time: ?string (HH:MM atau HH:MM:SS)
@@ -582,10 +583,9 @@ class TimeMarkWatermarkService
         // Cek apakah lokasi yang dikirim form merupakan koordinat mentah atau mengandung karakter mojibake
         $isLokasiRawCoords = false;
         if ($lokasi !== '') {
-            $cleanTest = $this->sanitizeCoordinates($lokasi);
-            $cleanCoordsTest = $this->sanitizeCoordinates($coordinates);
-            $cleanExifTest = $exifCoords ? $this->sanitizeCoordinates($exifCoords) : '';
-            if ($cleanTest !== '' && ($cleanTest === $cleanCoordsTest || $cleanTest === $cleanExifTest || preg_match('/^[0-9\.\,\s°NSEWnsew\+\-\:\'\"\°]+$/u', $cleanTest))) {
+            $trimmedLok = $this->sanitizeTextForFont($lokasi);
+            // Hanya anggap sebagai koordinat mentah jika benar-benar berupa pasangan koordinat lat,lng (bukan Plus Code "F9JW+26P", "No.58", atau "STA 0+250")
+            if ($this->parseCoordinateString($trimmedLok) !== null && preg_match('/^[0-9\.\,\s°NSEWnsew\+\-\:\'\"\°]+$/u', $trimmedLok)) {
                 $isLokasiRawCoords = true;
             }
         }
@@ -605,42 +605,77 @@ class TimeMarkWatermarkService
         }
         $notes = trim((string) ($options['notes'] ?? ''));
 
-        // 5. Muat Logo
-        $logoImage = $this->loadLogoImage($options['logo_path'] ?? null);
+        // Koordinat desimal efektif untuk format kardinal & Mini Peta
+        $effectiveDecimal = null;
+        if ($coordinates !== '') {
+            $effectiveDecimal = $this->parseCoordinateString($coordinates);
+        }
+        if ($effectiveDecimal === null && $useExifLocation && $exifDecimal !== null) {
+            $effectiveDecimal = $exifDecimal;
+        }
 
-        // 6. Terapkan Template Pilihan & Ukuran
+        // 5. Terapkan Template Pilihan, Logo & Ukuran
         $template = strtolower(trim((string) ($options['template'] ?? 'classic')));
-        
-        $sizeSetting = strtolower(trim((string) ($options['watermark_size'] ?? $options['size'] ?? 'medium')));
-        $sizeMultipliers = [
-            'small'  => 0.65,
-            'medium' => 0.80,
-            'large'  => 1.05,
-        ];
-        $sizeMultiplier = $sizeMultipliers[$sizeSetting] ?? 0.80;
+        $customLogoPath = isset($options['logo_path']) && is_string($options['logo_path']) && trim($options['logo_path']) !== ''
+            ? trim($options['logo_path'])
+            : null;
+        $hasCustomLogo = ($customLogoPath !== null && is_file($customLogoPath) && is_readable($customLogoPath));
 
-        // Normalisasi dimensi acuan adaptif (agar foto landscape 16:9 / 4:3 tidak menghasilkan watermark raksasa)
-        $effectiveDim = min($width, (int) ($height * 1.5));
-        $baseScale = max(0.40, $effectiveDim / 1080);
-        $scale = $baseScale * $sizeMultiplier;
+        // Untuk template baru (marki & timemark), bersih tanpa logo secara default; hanya muat jika user mengunggah logo kustom
+        if (in_array($template, ['marki', 'timemark'], true)) {
+            $logoImage = $hasCustomLogo ? $this->loadLogoImage($customLogoPath) : null;
+        } else {
+            $logoImage = $this->loadLogoImage($customLogoPath);
+        }
+
+        // Skala proporsional otomatis berbasis sisi pendek foto (acuan 1152px sesuai foto kamera referensi 1152x1536)
+        $shortSide = max(1, min($width, $height));
+        $isLandscape = ($width > $height);
+        $baseScale = ($shortSide / 1152.0) * ($isLandscape ? 0.88 : 1.0);
+
+        $sizeSetting = strtolower(trim((string) ($options['watermark_size'] ?? $options['size'] ?? 'auto')));
+        $sizeMultipliers = [
+            'small'  => 0.82,
+            'auto'   => 1.00,
+            'medium' => 1.00,
+            'large'  => 1.18,
+        ];
+        $scale = $baseScale * ($sizeMultipliers[$sizeSetting] ?? 1.00);
+
+        $showMiniMap = ! empty($options['show_minimap']);
+        $miniMapReservedWidth = 0;
+        if ($showMiniMap && $effectiveDecimal !== null) {
+            $miniMapSize = (int) max(64, round(230 * $scale));
+            $miniMapReservedWidth = $miniMapSize + (int) max(12, round(30 * $scale));
+        }
 
         switch ($template) {
+            case 'marki':
+                $this->renderMarkiTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo, $effectiveDecimal, $miniMapReservedWidth);
+                break;
+            case 'timemark':
+                $this->renderTimemarkTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo, $miniMapReservedWidth);
+                break;
             case 'table':
-                $this->renderTableTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
+                $this->renderTableTemplate($sourceImage, $width, $height, $scale * 0.85, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
                 break;
             case 'badge':
-                $this->renderBadgeTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
+                $this->renderBadgeTemplate($sourceImage, $width, $height, $scale * 0.85, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
                 break;
             case 'strip':
-                $this->renderStripTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
+                $this->renderStripTemplate($sourceImage, $width, $height, $scale * 0.85, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
                 break;
             case 'classic':
             default:
-                $this->renderClassicTemplate($sourceImage, $width, $height, $scale, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo);
+                $this->renderClassicTemplate($sourceImage, $width, $height, $scale * 0.92, $dateTimeMeta, $lokasi, $coordinates, $notes, $logoImage, $wilayahInfo, $miniMapReservedWidth);
                 break;
         }
 
-        if ($logoImage !== null && is_resource($logoImage)) {
+        if ($showMiniMap && $effectiveDecimal !== null) {
+            $this->renderMiniMapOverlay($sourceImage, $width, $height, $scale, (float) $effectiveDecimal['lat'], (float) $effectiveDecimal['lng']);
+        }
+
+        if ($logoImage !== null && (is_resource($logoImage) || (is_object($logoImage) && $logoImage instanceof \GdImage))) {
             imagedestroy($logoImage);
         }
 
@@ -1271,7 +1306,327 @@ class TimeMarkWatermarkService
     // =========================================================================
     // TEMPLATE 1: CLASSIC (PU SIGNATURE / TIMEMARK CLASSIC)
     // =========================================================================
-    private function renderClassicTemplate($image, int $width, int $height, float $scale, array $dt, string $lokasi, string $coords, string $notes, $logoImage, ?array $wilayahInfo = null): void
+    // =========================================================================
+    // TEMPLATE BARU 1: MARKI (PROPORSIONAL PERSIS REFERENSI 1152x1536)
+    // =========================================================================
+    private function renderMarkiTemplate($image, int $width, int $height, float $scale, array $dt, string $lokasi, string $coords, string $notes, $logoImage, ?array $wilayahInfo = null, ?array $decimalCoords = null, int $miniMapReservedWidth = 0): void
+    {
+        $fontBold = $this->getFont(self::FONT_BOLD);
+        $fontMedium = $this->getFont(self::FONT_MEDIUM);
+
+        // Gradient halus di bagian bawah agar teks putih selalu kontras
+        $this->drawGradientOverlay($image, 0, (int) ($height * 0.56), $width, $height, 0, 72);
+
+        $colorWhite = imagecolorallocate($image, 255, 255, 255);
+        $colorShadow = imagecolorallocatealpha($image, 0, 0, 0, 62);
+        $colorPinHole = imagecolorallocatealpha($image, 25, 35, 50, 18);
+
+        // Ukuran terkalibrasi piksel-per-piksel dari referensi Marki (1152x1536 -> scale = 1.0)
+        $shadowOffset = (int) max(1, round(2.0 * $scale));
+        $paddingX = (int) max(8, round(38 * $scale));
+        $paddingY = (int) max(10, round(46 * $scale));
+
+        $timeFontSize = (int) max(12, round(76 * $scale)); // CapH ~73px pada 1152x1536
+        $dateFontSize = (int) max(8, round(31 * $scale));  // CapH ~29px pada 1152x1536
+        $metaFontSize = (int) max(7, round(28 * $scale));  // CapH ~26px pada 1152x1536
+        $metaLineHeight = (int) max(12, round(58 * $scale)); // 58px antar baris pada 1152x1536
+        $iconOffsetX = (int) max(2, round(9 * $scale));    // Ikon mulai di x=47 saat paddingX=38
+        $iconSlotWidth = (int) max(16, round(64 * $scale)); // Teks mulai di x=102 saat paddingX=38
+
+        $availWidth = max(120, $width - (2 * $paddingX) - $miniMapReservedWidth);
+        $maxTextWidth = max((int) ($width * 0.30), $availWidth - $iconSlotWidth);
+
+        $cleanLokasi = $this->sanitizeTextForFont($lokasi);
+        $cleanNotes = $this->sanitizeTextForFont($notes);
+        $formattedCoords = $this->formatCardinalDecimal($decimalCoords, $coords);
+
+        // Susun teks lokasi yang ringkas & rapi ala Marki
+        $locationDisplay = $cleanLokasi;
+        if ($wilayahInfo !== null) {
+            $kabVal = $wilayahInfo['kabupaten'] ?? null;
+            $kecVal = $wilayahInfo['kecamatan'] ?? null;
+            $kelVal = $wilayahInfo['kelurahan'] ?? null;
+            if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
+                $kelVal = null;
+            }
+            if ($cleanLokasi === '' || $cleanLokasi === ($wilayahInfo['display'] ?? '')) {
+                $parts = array_values(array_filter([$kelVal, $kecVal, $kabVal], static fn($v) => $v !== null && trim((string) $v) !== ''));
+                if (! empty($parts)) {
+                    $locationDisplay = implode(', ', $parts);
+                }
+            }
+        }
+
+        $metaRows = [];
+        if ($locationDisplay !== '' && $locationDisplay !== $formattedCoords) {
+            $wrappedLoc = $this->wrapText($metaFontSize, $fontMedium, $locationDisplay, $maxTextWidth);
+            foreach ($wrappedLoc as $idx => $wLine) {
+                $metaRows[] = [
+                    'icon' => ($idx === 0) ? 'pin' : 'indent',
+                    'text' => $wLine,
+                ];
+            }
+        }
+
+        if ($formattedCoords !== '') {
+            $metaRows[] = [
+                'icon' => 'map',
+                'text' => $formattedCoords,
+            ];
+        }
+
+        if ($cleanNotes !== '') {
+            $wrappedNotes = $this->wrapText($metaFontSize, $fontMedium, $cleanNotes, $maxTextWidth);
+            foreach ($wrappedNotes as $idx => $wLine) {
+                $metaRows[] = [
+                    'icon' => ($idx === 0) ? 'note' : 'indent',
+                    'text' => $wLine,
+                ];
+            }
+        }
+
+        // Panjang garis horizontal putih pemisah (default 528px pada 1152x1536 seperti referensi Marki)
+        $targetDividerW = (int) round(528 * $scale);
+        foreach ($metaRows as $row) {
+            $rBox = @imagettfbbox($metaFontSize, 0, $fontMedium, $row['text']);
+            if ($rBox !== false) {
+                $rw = abs($rBox[2] - $rBox[0]) + $iconSlotWidth;
+                if ($rw > $targetDividerW) {
+                    $targetDividerW = $rw;
+                }
+            }
+        }
+
+        $dashDate = str_replace('/', '-', (string) ($dt['date'] ?? ''));
+        $dayDateStr = trim(($dt['day'] ?? '') . ' ' . $dashDate);
+        $dBox = @imagettfbbox($dateFontSize, 0, $fontMedium, $dayDateStr);
+        if ($dBox !== false) {
+            $dw = abs($dBox[2] - $dBox[0]);
+            if ($dw > $targetDividerW) {
+                $targetDividerW = $dw;
+            }
+        }
+
+        // Render baris metadata dari bawah ke atas
+        $numRows = count($metaRows);
+        $yBottom = $height - $paddingY;
+        $iconSizePx = (int) max(10, round(34 * $scale));
+
+        for ($i = 0; $i < $numRows; $i++) {
+            $row = $metaRows[$i];
+            $yLine = $yBottom - (($numRows - 1 - $i) * $metaLineHeight);
+            $iconX = $paddingX + $iconOffsetX;
+            $textX = $paddingX + $iconSlotWidth;
+
+            if ($row['icon'] === 'pin') {
+                $this->drawMarkiPinIcon($image, $iconX, $yLine, $iconSizePx, $colorWhite, $colorPinHole, $colorShadow);
+            } elseif ($row['icon'] === 'map') {
+                $this->drawFoldedMapIcon($image, $iconX, $yLine + (int) round(4 * $scale), $iconSizePx, $colorWhite, $colorShadow);
+            } elseif ($row['icon'] === 'note') {
+                $this->drawNoteIcon($image, $iconX, $yLine + (int) round(3 * $scale), $iconSizePx, $colorWhite, $colorShadow);
+            }
+
+            $this->drawTextWithShadow($image, $metaFontSize, 0, $textX, $yLine, $colorWhite, $colorShadow, $fontMedium, $row['text'], $shadowOffset);
+        }
+
+        $metaCapH = (int) round(26 * $scale);
+        $yTopMeta = $numRows > 0
+            ? ($yBottom - (($numRows - 1) * $metaLineHeight) - $metaCapH)
+            : $yBottom;
+
+        // Garis horizontal putih pemisah khas Marki (ketebalan 6px pada 1152x1536)
+        $lineGapBottom = (int) max(6, round(26 * $scale));
+        $lineThickness = (int) max(2, round(6 * $scale));
+        $lineY2 = $yTopMeta - $lineGapBottom;
+        $lineY1 = $lineY2 - $lineThickness;
+        $lineWidth = min($availWidth, $targetDividerW);
+        $lineX2 = $paddingX + max((int) round(140 * $scale), $lineWidth);
+        $lineRadius = (int) floor($lineThickness / 2);
+
+        $this->drawFilledRoundedRectangle($image, $paddingX + $shadowOffset, $lineY1 + $shadowOffset, $lineX2 + $shadowOffset, $lineY2 + $shadowOffset, $lineRadius, $colorShadow);
+        $this->drawFilledRoundedRectangle($image, $paddingX, $lineY1, $lineX2, $lineY2, $lineRadius, $colorWhite);
+
+        // Hari & Tanggal di atas garis pemisah (jarak 24px di atas garis pada 1152x1536)
+        $yDate = $lineY1 - (int) max(6, round(24 * $scale));
+        $this->drawTextWithShadow($image, $dateFontSize, 0, $paddingX, $yDate, $colorWhite, $colorShadow, $fontMedium, $dayDateStr, $shadowOffset);
+
+        $dateCapH = ($dBox !== false) ? abs($dBox[7]) : (int) round(29 * $scale);
+
+        // Jam berukuran besar di atas Hari & Tanggal (jarak 36px dari atas tanggal pada 1152x1536)
+        $yTime = $yDate - $dateCapH - (int) max(8, round(36 * $scale));
+        $timeText = (string) ($dt['time'] ?? '00:00');
+        $this->drawTextWithShadow($image, $timeFontSize, 0, $paddingX, $yTime, $colorWhite, $colorShadow, $fontBold, $timeText, $shadowOffset + 1);
+
+        // Logo kustom (hanya tampil jika user mengunggah logo kustom di Langkah 3; tinggi ~96px pada 1152x1536)
+        if ($logoImage !== null) {
+            $tBox = @imagettfbbox($timeFontSize, 0, $fontBold, $timeText);
+            $timeCapH = ($tBox !== false) ? abs($tBox[7]) : (int) round(73 * $scale);
+            $srcW = max(1, imagesx($logoImage));
+            $srcH = max(1, imagesy($logoImage));
+            $targetH = (int) max(20, round(96 * $scale));
+            $targetW = (int) max(16, min(round(260 * $scale), round(($srcW / $srcH) * $targetH)));
+            $logoY = $yTime - $timeCapH - (int) max(8, round(46 * $scale)) - $targetH;
+            if ($logoY > 6) {
+                $this->copyResampledImage($image, $logoImage, $paddingX + (int) round(8 * $scale), $logoY, $targetW, $targetH);
+            }
+        }
+    }
+
+    // =========================================================================
+    // TEMPLATE BARU 2: TIMEMARK (PROPORSIONAL PERSIS REFERENSI 1152x1536)
+    // =========================================================================
+    private function renderTimemarkTemplate($image, int $width, int $height, float $scale, array $dt, string $lokasi, string $coords, string $notes, $logoImage, ?array $wilayahInfo = null, int $miniMapReservedWidth = 0): void
+    {
+        $fontBold = $this->getFont(self::FONT_BOLD);
+        $fontRegular = $this->getFont(self::FONT_REGULAR);
+
+        $this->drawGradientOverlay($image, 0, (int) ($height * 0.56), $width, $height, 0, 74);
+
+        $colorWhite = imagecolorallocate($image, 255, 255, 255);
+        $colorShadow = imagecolorallocatealpha($image, 0, 0, 0, 60);
+        $colorPillShadow = imagecolorallocatealpha($image, 0, 0, 0, 82);
+        $colorYellow = imagecolorallocate($image, 245, 184, 25);
+        $colorDarkNavy = imagecolorallocate($image, 11, 37, 78);
+
+        // Ukuran terkalibrasi piksel-per-piksel dari referensi Timemark (1152x1536 -> scale = 1.0)
+        $shadowOffset = (int) max(1, round(2.0 * $scale));
+        $paddingX = (int) max(8, round(27 * $scale));
+        $paddingY = (int) max(10, round(46 * $scale));
+
+        $pillTimeSize = (int) max(12, round(64 * $scale)); // CapH ~61px di dalam pill 96px
+        $dateFontSize = (int) max(8, round(30 * $scale));  // CapH ~28px
+        $addrFontSize = (int) max(8, round(30 * $scale));  // CapH ~28-30px
+        $addrLineHeight = (int) max(12, round(52 * $scale)); // 52px antar baris alamat
+
+        $leftBarW = (int) max(2, round(6 * $scale));
+        $barGapX = (int) max(6, round(20 * $scale));
+        $textStartX = $paddingX + $leftBarW + $barGapX;
+
+        $availWidth = max(120, $width - $textStartX - $paddingX - $miniMapReservedWidth);
+        $maxTextWidth = max((int) ($width * 0.30), $availWidth);
+
+        $cleanLokasi = $this->sanitizeTextForFont($lokasi);
+        $cleanCoords = $this->sanitizeCoordinates($coords);
+        $cleanNotes = $this->sanitizeTextForFont($notes);
+
+        // Susun alamat lengkap ala Timemark
+        $addressParagraphs = [];
+        if ($wilayahInfo !== null) {
+            $kabVal = $wilayahInfo['kabupaten'] ?? null;
+            $kecVal = $wilayahInfo['kecamatan'] ?? null;
+            $kelVal = $wilayahInfo['kelurahan'] ?? null;
+            if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
+                $kelVal = null;
+            }
+            if ($cleanLokasi === '' || $cleanLokasi === ($wilayahInfo['display'] ?? '')) {
+                $line1Parts = array_values(array_filter([$kelVal, $kecVal], static fn($v) => $v !== null && trim((string) $v) !== ''));
+                $line2Parts = array_values(array_filter([$kabVal, 'Riau'], static fn($v) => $v !== null && trim((string) $v) !== ''));
+                if (! empty($line1Parts)) {
+                    $addressParagraphs[] = implode(', ', $line1Parts) . (! empty($line2Parts) ? ',' : '');
+                }
+                if (! empty($line2Parts)) {
+                    $addressParagraphs[] = implode(', ', $line2Parts);
+                }
+            } else {
+                $addressParagraphs[] = $cleanLokasi;
+            }
+        } elseif ($cleanLokasi !== '' && $cleanLokasi !== $cleanCoords) {
+            $addressParagraphs[] = $cleanLokasi;
+        }
+
+        $bodyLines = [];
+        foreach ($addressParagraphs as $para) {
+            foreach ($this->wrapText($addrFontSize, $fontRegular, $para, $maxTextWidth) as $wl) {
+                $bodyLines[] = $wl;
+            }
+        }
+
+        if ($cleanCoords !== '') {
+            $bodyLines[] = $cleanCoords;
+        }
+        if ($cleanNotes !== '') {
+            foreach ($this->wrapText($addrFontSize, $fontRegular, 'Catatan: ' . $cleanNotes, $maxTextWidth) as $wl) {
+                $bodyLines[] = $wl;
+            }
+        }
+
+        // Render blok bawah: Bar Vertikal Kuning Kiri + Hari/Tanggal Bold + Alamat
+        $numBody = count($bodyLines);
+        $yBottom = $height - $paddingY;
+
+        for ($i = 0; $i < $numBody; $i++) {
+            $yLine = $yBottom - (($numBody - 1 - $i) * $addrLineHeight);
+            $this->drawTextWithShadow($image, $addrFontSize, 0, $textStartX, $yLine, $colorWhite, $colorShadow, $fontRegular, $bodyLines[$i], $shadowOffset);
+        }
+
+        $yFirstBody = $numBody > 0
+            ? ($yBottom - (($numBody - 1) * $addrLineHeight))
+            : ($yBottom + $addrLineHeight);
+
+        // Jeda khas Timemark antara baris Hari/Tanggal tebal dan baris pertama Alamat (~68px baseline-to-baseline pada 1152x1536)
+        $fullLongDate = trim(($dt['day'] ?? '') . ', ' . ($dt['long_date'] ?? ($dt['date'] ?? '')));
+        $yDateLine = $yFirstBody - (int) max(14, round(68 * $scale));
+        $this->drawTextWithShadow($image, $dateFontSize, 0, $textStartX, $yDateLine, $colorWhite, $colorShadow, $fontBold, $fullLongDate, $shadowOffset);
+
+        $dBox = @imagettfbbox($dateFontSize, 0, $fontBold, $fullLongDate);
+        $dateCapH = ($dBox !== false) ? abs($dBox[7]) : (int) round(28 * $scale);
+
+        $barTopY = $yDateLine - $dateCapH - (int) round(8 * $scale);
+        $barBottomY = $yBottom + (int) round(10 * $scale);
+        $barRadius = (int) floor($leftBarW / 2);
+        $this->drawFilledRoundedRectangle($image, $paddingX + $shadowOffset, $barTopY + $shadowOffset, $paddingX + $leftBarW + $shadowOffset, $barBottomY + $shadowOffset, $barRadius, $colorShadow);
+        $this->drawFilledRoundedRectangle($image, $paddingX, $barTopY, $paddingX + $leftBarW, $barBottomY, $barRadius, $colorYellow);
+
+        // Render Pill Putih Jam di atas blok tanggal/alamat (230x96px pada 1152x1536)
+        $timeText = (string) ($dt['time'] ?? '00:00');
+        $tBox = @imagettfbbox($pillTimeSize, 0, $fontBold, $timeText);
+        $tWidth = ($tBox !== false) ? abs($tBox[2] - $tBox[0]) : (int) round(154 * $scale);
+        $tHeight = ($tBox !== false) ? abs($tBox[7]) : (int) round(61 * $scale);
+
+        $innerLeftPad = (int) max(4, round(10 * $scale));
+        $innerBarW = (int) max(4, round(18 * $scale));
+        $innerGap = (int) max(6, round(16 * $scale));
+        $innerRightPad = (int) max(8, round(24 * $scale));
+
+        $pillW = $innerLeftPad + $innerBarW + $innerGap + $tWidth + $innerRightPad;
+        $pillH = (int) max(24, round(96 * $scale));
+        $pillRadius = (int) max(4, round(14 * $scale));
+
+        $pillX1 = $paddingX;
+        $pillY2 = $barTopY - (int) max(8, round(28 * $scale));
+        $pillY1 = $pillY2 - $pillH;
+        $pillX2 = $pillX1 + $pillW;
+
+        // Bayangan & kotak pill putih
+        $this->drawFilledRoundedRectangle($image, $pillX1 + $shadowOffset, $pillY1 + $shadowOffset + 1, $pillX2 + $shadowOffset, $pillY2 + $shadowOffset + 1, $pillRadius, $colorPillShadow);
+        $this->drawFilledRoundedRectangle($image, $pillX1, $pillY1, $pillX2, $pillY2, $pillRadius, $colorWhite);
+
+        // Aksen kuning vertikal bulat di dalam pill putih (18x78px pada 1152x1536)
+        $ibX1 = $pillX1 + $innerLeftPad;
+        $ibX2 = $ibX1 + $innerBarW;
+        $ibInsetY = (int) max(3, round(9 * $scale));
+        $ibY1 = $pillY1 + $ibInsetY;
+        $ibY2 = $pillY2 - $ibInsetY;
+        $this->drawFilledRoundedRectangle($image, $ibX1, $ibY1, $ibX2, $ibY2, (int) max(2, round(6 * $scale)), $colorYellow);
+
+        // Teks jam biru tua gelap di dalam pill
+        $timeDrawX = $ibX2 + $innerGap;
+        $timeDrawY = $pillY1 + (int) round(($pillH + $tHeight) / 2) - (int) round(1 * $scale);
+        @imagettftext($image, $pillTimeSize, 0, $timeDrawX, $timeDrawY, $colorDarkNavy, $fontBold, $timeText);
+
+        // Logo kustom (hanya tampil di samping pill jam jika user mengunggah logo kustom di Langkah 3)
+        if ($logoImage !== null) {
+            $srcW = max(1, imagesx($logoImage));
+            $srcH = max(1, imagesy($logoImage));
+            $targetH = (int) round($pillH * 0.88);
+            $targetW = (int) max(16, min(round(220 * $scale), round(($srcW / $srcH) * $targetH)));
+            $logoX = $pillX2 + (int) max(8, round(20 * $scale));
+            $logoY = $pillY1 + (int) round(($pillH - $targetH) / 2);
+            $this->copyResampledImage($image, $logoImage, $logoX, $logoY, $targetW, $targetH);
+        }
+    }
+
+    private function renderClassicTemplate($image, int $width, int $height, float $scale, array $dt, string $lokasi, string $coords, string $notes, $logoImage, ?array $wilayahInfo = null, int $miniMapReservedWidth = 0): void
     {
         $fontBold = $this->getFont(self::FONT_BOLD);
         $fontMedium = $this->getFont(self::FONT_MEDIUM);
@@ -1306,7 +1661,7 @@ class TimeMarkWatermarkService
         $kabVal = $wilayahInfo['kabupaten'] ?? null;
         $kecVal = $wilayahInfo['kecamatan'] ?? null;
         $kelVal = $wilayahInfo['kelurahan'] ?? null;
-        if ($kelVal === '-') {
+        if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
             $kelVal = null;
         }
 
@@ -1336,7 +1691,8 @@ class TimeMarkWatermarkService
                 $lineItems[] = ['text' => $cleanLokasi, 'type' => 'sublocation'];
             }
         } elseif ($cleanLokasi !== '' && $cleanLokasi !== $cleanCoords) {
-            $wrapped = $this->wrapText($addressFontSize, $fontRegular, $cleanLokasi, (int) ($width * 0.70) - $pinReserveWidth);
+            $classicMaxW = max((int) ($width * 0.35), min((int) ($width * 0.70), $width - (2 * $paddingX) - $miniMapReservedWidth) - $pinReserveWidth);
+            $wrapped = $this->wrapText($addressFontSize, $fontRegular, $cleanLokasi, $classicMaxW);
             foreach ($wrapped as $idx => $wLine) {
                 $lineItems[] = ['text' => $wLine, 'type' => ($idx === 0 ? 'location' : 'text')];
             }
@@ -1431,7 +1787,8 @@ class TimeMarkWatermarkService
             $this->copyResampledImage($image, $logoImage, (int) $logoX, (int) $logoY, $logoSize, $logoSize);
         }
 
-        $capsuleLineSpacing = (int) max(1, 2 * $scale);
+        $capsuleLineSpacing = (int) max(3, round(5 * $scale));
+        $cTextHeight = abs($cBox1[7]);
         $totalTextHeight = (2 * $cTextHeight) + $capsuleLineSpacing;
         $textY = $capsuleTop + (($capsuleHeight - $totalTextHeight) / 2) + $cTextHeight;
 
@@ -1467,7 +1824,7 @@ class TimeMarkWatermarkService
         $kabVal = $wilayahInfo['kabupaten'] ?? null;
         $kecVal = $wilayahInfo['kecamatan'] ?? null;
         $kelVal = $wilayahInfo['kelurahan'] ?? null;
-        if ($kelVal === '-') {
+        if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
             $kelVal = null;
         }
 
@@ -1604,7 +1961,7 @@ class TimeMarkWatermarkService
         $kabVal = $wilayahInfo['kabupaten'] ?? null;
         $kecVal = $wilayahInfo['kecamatan'] ?? null;
         $kelVal = $wilayahInfo['kelurahan'] ?? null;
-        if ($kelVal === '-') {
+        if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
             $kelVal = null;
         }
 
@@ -1777,7 +2134,7 @@ class TimeMarkWatermarkService
         $kabVal = $wilayahInfo['kabupaten'] ?? null;
         $kecVal = $wilayahInfo['kecamatan'] ?? null;
         $kelVal = $wilayahInfo['kelurahan'] ?? null;
-        if ($kelVal === '-') {
+        if ($kelVal !== null && preg_match('/^(Kelurahan|Desa)?\s*[\-]+$/i', trim((string) $kelVal))) {
             $kelVal = null;
         }
 
@@ -1949,6 +2306,374 @@ class TimeMarkWatermarkService
         }
 
         return $pinW + (int) ($fontSize * 0.35); // spacing ke teks
+    }
+
+    /**
+     * Format koordinat ke notasi Cardinal Decimal ringkas khas Marki (misal: "0.480029°N,101.395764°E").
+     */
+    private function formatCardinalDecimal(?array $decimalCoords, string $fallbackCoords): string
+    {
+        if ($decimalCoords !== null && isset($decimalCoords['lat'], $decimalCoords['lng'])) {
+            $lat = (float) $decimalCoords['lat'];
+            $lng = (float) $decimalCoords['lng'];
+            $latRef = $lat >= 0 ? 'N' : 'S';
+            $lngRef = $lng >= 0 ? 'E' : 'W';
+            return sprintf('%.6f°%s,%.6f°%s', abs($lat), $latRef, abs($lng), $lngRef);
+        }
+
+        return $this->sanitizeCoordinates($fallbackCoords);
+    }
+
+    /**
+     * Gambar ikon pin lokasi bulat-teardrop proporsional khas Marki (30x37px pada 1152x1536).
+     */
+    private function drawMarkiPinIcon($image, int $x, int $yBaseline, int $size, int $pinColor, int $holeColor, int $shadowColor): void
+    {
+        $pinH = max(10, (int) round($size * 1.08));
+        $pinW = max(8, (int) round($pinH * 0.81));
+        $r = (int) round($pinW / 2);
+        $cx = $x + $r;
+        $topY = $yBaseline - (int) round($pinH * 0.86);
+        $cy = $topY + $r;
+        $tipY = $topY + $pinH;
+
+        $tangentY = $cy + (int) round($r * 0.42);
+        $halfChord = max(2, (int) round($r * 0.90));
+
+        // Shadow
+        $sPts = [
+            $cx - $halfChord + 1, $tangentY + 1,
+            $cx + $halfChord + 1, $tangentY + 1,
+            $cx + 1, $tipY + 1,
+        ];
+        imagefilledpolygon($image, $sPts, $shadowColor);
+        imagefilledellipse($image, $cx + 1, $cy + 1, $pinW, $pinW, $shadowColor);
+
+        // Pin body
+        $pts = [
+            $cx - $halfChord, $tangentY,
+            $cx + $halfChord, $tangentY,
+            $cx, $tipY,
+        ];
+        imagefilledpolygon($image, $pts, $pinColor);
+        imagefilledellipse($image, $cx, $cy, $pinW, $pinW, $pinColor);
+
+        // Inner circular cutout
+        $innerD = max(3, (int) round($pinW * 0.36));
+        imagefilledellipse($image, $cx, $cy, $innerD, $innerD, $holeColor);
+    }
+
+    /**
+     * Gambar ikon peta lipat 3-panel vektor secara native di GD (khas Marki).
+     */
+    private function drawFoldedMapIcon($image, int $x, int $yBaseline, int $size, int $color, int $shadowColor): void
+    {
+        $h = max(8, (int) round($size * 0.88));
+        $w = max(9, (int) round($size * 1.02));
+        $topY = $yBaseline - $h;
+        $slant = max(1, (int) round($h * 0.16));
+        $gap = max(1, (int) round($w * 0.08));
+        $panelW = max(2, (int) floor(($w - (2 * $gap)) / 3));
+
+        $panels = [
+            // Panel kiri
+            [
+                $x, $topY + $slant,
+                $x + $panelW, $topY,
+                $x + $panelW, $topY + $h - $slant,
+                $x, $topY + $h,
+            ],
+            // Panel tengah
+            [
+                $x + $panelW + $gap, $topY,
+                $x + (2 * $panelW) + $gap, $topY + $slant,
+                $x + (2 * $panelW) + $gap, $topY + $h,
+                $x + $panelW + $gap, $topY + $h - $slant,
+            ],
+            // Panel kanan
+            [
+                $x + (2 * $panelW) + (2 * $gap), $topY + $slant,
+                $x + (3 * $panelW) + (2 * $gap), $topY,
+                $x + (3 * $panelW) + (2 * $gap), $topY + $h - $slant,
+                $x + (2 * $panelW) + (2 * $gap), $topY + $h,
+            ],
+        ];
+
+        foreach ($panels as $pts) {
+            $shadowPts = [
+                $pts[0] + 1, $pts[1] + 1,
+                $pts[2] + 1, $pts[3] + 1,
+                $pts[4] + 1, $pts[5] + 1,
+                $pts[6] + 1, $pts[7] + 1,
+            ];
+            imagefilledpolygon($image, $shadowPts, $shadowColor);
+            imagefilledpolygon($image, $pts, $color);
+        }
+    }
+
+    /**
+     * Gambar ikon catatan/dokumen kecil vektor secara native di GD.
+     */
+    private function drawNoteIcon($image, int $x, int $yBaseline, int $size, int $color, int $shadowColor): void
+    {
+        $h = max(8, (int) round($size * 0.90));
+        $w = max(7, (int) round($h * 0.78));
+        $topY = $yBaseline - $h;
+
+        imagefilledrectangle($image, $x + 1, $topY + 1, $x + $w + 1, $topY + $h + 1, $shadowColor);
+        imagefilledrectangle($image, $x, $topY, $x + $w, $topY + $h, $color);
+
+        $lineCol = imagecolorallocatealpha($image, 30, 41, 59, 25);
+        $pad = max(1, (int) round($w * 0.22));
+        for ($row = 1; $row <= 3; $row++) {
+            $ly = $topY + (int) round(($h / 4) * $row);
+            imageline($image, $x + $pad, $ly, $x + $w - $pad, $ly, $lineCol);
+        }
+    }
+
+    /**
+     * Render kotak Mini Peta GPS di pojok kanan bawah menggunakan tile OpenStreetMap
+     * (dengan cache lokal di do_not_upload/temp/osm_tiles_cache serta fallback peta vektor offline).
+     */
+    private function renderMiniMapOverlay($image, int $width, int $height, float $scale, float $lat, float $lng): void
+    {
+        $paddingX = (int) max(8, round(38 * $scale));
+        $paddingY = (int) max(10, round(46 * $scale));
+        $mapW = (int) max(64, round(230 * $scale));
+        $mapH = (int) max(64, round(230 * $scale));
+
+        if ($mapW + (2 * $paddingX) > $width || $mapH + (2 * $paddingY) > $height) {
+            return;
+        }
+
+        $dstX = $width - $paddingX - $mapW;
+        $dstY = $height - $paddingY - $mapH;
+
+        $mapCanvas = $this->buildOsmMiniMapCanvas($lat, $lng, $mapW, $mapH);
+        if ($mapCanvas === null) {
+            $mapCanvas = $this->buildFallbackVectorMapCanvas($lat, $lng, $mapW, $mapH, $scale);
+        }
+
+        if ($mapCanvas === null) {
+            return;
+        }
+
+        $framePad = (int) max(2, round(3 * $scale));
+        $radius = (int) max(5, round(10 * $scale));
+
+        $shadowCol = imagecolorallocatealpha($image, 0, 0, 0, 84);
+        $frameCol = imagecolorallocatealpha($image, 255, 255, 255, 24);
+
+        $this->drawFilledRoundedRectangle(
+            $image,
+            $dstX - $framePad + 2,
+            $dstY - $framePad + 2,
+            $dstX + $mapW + $framePad + 2,
+            $dstY + $mapH + $framePad + 2,
+            $radius,
+            $shadowCol
+        );
+        $this->drawFilledRoundedRectangle(
+            $image,
+            $dstX - $framePad,
+            $dstY - $framePad,
+            $dstX + $mapW + $framePad,
+            $dstY + $mapH + $framePad,
+            $radius,
+            $frameCol
+        );
+
+        // Salin kanvas peta semi-transparan (~86%) seperti contoh referensi agar menyatu natural dengan latar foto
+        imagecopymerge($image, $mapCanvas, $dstX, $dstY, 0, 0, $mapW, $mapH, 86);
+        imagedestroy($mapCanvas);
+
+        // Gambar Pin Merah GPS tepat menunjuk titik pusat koordinat
+        $centerX = $dstX + (int) round($mapW / 2);
+        $centerY = $dstY + (int) round($mapH / 2);
+        $pinFontSize = (int) max(14, round(34 * $scale));
+        $pinW = (int) max(6, round($pinFontSize * 1.05 * 0.68));
+
+        $pinDotShadow = imagecolorallocatealpha($image, 0, 0, 0, 75);
+        imagefilledellipse($image, $centerX, $centerY + 1, max(4, (int) round($pinW * 0.5)), max(2, (int) round($pinW * 0.25)), $pinDotShadow);
+
+        $colorRedPin = imagecolorallocate($image, 229, 57, 53);
+        $colorPinCenter = imagecolorallocate($image, 136, 19, 19);
+        $this->drawMapPin($image, $centerX - (int) round($pinW / 2), $centerY, $pinFontSize, $colorRedPin, $colorPinCenter);
+    }
+
+    /**
+     * Ambil & gabungkan tile OpenStreetMap zoom 15 yang berpusat persis di (lat, lng).
+     */
+    private function buildOsmMiniMapCanvas(float $lat, float $lng, int $targetW, int $targetH)
+    {
+        $zoom = 15;
+        $n = pow(2, $zoom);
+        $clampedLat = max(-85.0511, min(85.0511, $lat));
+        $latRad = deg2rad($clampedLat);
+
+        $centerPxX = (($lng + 180.0) / 360.0) * $n * 256.0;
+        $centerPxY = (1.0 - log(tan($latRad) + (1.0 / cos($latRad))) / M_PI) / 2.0 * $n * 256.0;
+
+        $cropW = 240;
+        $cropH = 240;
+        $leftPx = (int) round($centerPxX - ($cropW / 2));
+        $topPx = (int) round($centerPxY - ($cropH / 2));
+
+        $txMin = (int) floor($leftPx / 256);
+        $txMax = (int) floor(($leftPx + $cropW - 1) / 256);
+        $tyMin = (int) floor($topPx / 256);
+        $tyMax = (int) floor(($topPx + $cropH - 1) / 256);
+
+        $cacheDir = ROOTPATH . 'do_not_upload/temp/osm_tiles_cache';
+        if (! is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0775, true);
+        }
+
+        $maxTileIdx = (int) $n;
+        $neededFetches = [];
+        $tileFiles = [];
+
+        for ($tx = $txMin; $tx <= $txMax; $tx++) {
+            for ($ty = $tyMin; $ty <= $tyMax; $ty++) {
+                if ($ty < 0 || $ty >= $maxTileIdx) {
+                    continue;
+                }
+                $wrappedTx = (($tx % $maxTileIdx) + $maxTileIdx) % $maxTileIdx;
+                $key = "{$zoom}_{$wrappedTx}_{$ty}";
+                $cacheFile = $cacheDir . DIRECTORY_SEPARATOR . $key . '.png';
+                $tileFiles["{$tx}_{$ty}"] = $cacheFile;
+
+                $isCachedValid = is_file($cacheFile) && filesize($cacheFile) > 200 && (time() - filemtime($cacheFile) < 2592000);
+                if (! $isCachedValid) {
+                    $neededFetches[$key] = [
+                        'url'  => "https://tile.openstreetmap.org/{$zoom}/{$wrappedTx}/{$ty}.png",
+                        'file' => $cacheFile,
+                    ];
+                }
+            }
+        }
+
+        if (! empty($neededFetches) && function_exists('curl_multi_init')) {
+            $mh = curl_multi_init();
+            $handles = [];
+            foreach ($neededFetches as $k => $info) {
+                $ch = curl_init($info['url']);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER    => true,
+                    CURLOPT_TIMEOUT_MS        => 1800,
+                    CURLOPT_CONNECTTIMEOUT_MS => 900,
+                    CURLOPT_FOLLOWLOCATION    => true,
+                    CURLOPT_HTTPHEADER        => [
+                        'User-Agent: PSRiau-TimeMarkWatermark/1.0 (contact: info@satkerpps-riau.online)',
+                    ],
+                ]);
+                curl_multi_add_handle($mh, $ch);
+                $handles[$k] = $ch;
+            }
+
+            $running = null;
+            do {
+                curl_multi_exec($mh, $running);
+                if ($running > 0) {
+                    curl_multi_select($mh, 0.05);
+                }
+            } while ($running > 0);
+
+            foreach ($handles as $k => $ch) {
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $body = curl_multi_getcontent($ch);
+                if ($code === 200 && is_string($body) && strlen($body) > 200 && substr($body, 1, 3) === 'PNG') {
+                    @file_put_contents($neededFetches[$k]['file'], $body);
+                }
+                curl_multi_remove_handle($mh, $ch);
+                curl_close($ch);
+            }
+            curl_multi_close($mh);
+        }
+
+        $cropCanvas = imagecreatetruecolor($cropW, $cropH);
+        if (! $cropCanvas) {
+            return null;
+        }
+        $bgCol = imagecolorallocate($cropCanvas, 238, 242, 230);
+        imagefilledrectangle($cropCanvas, 0, 0, $cropW, $cropH, $bgCol);
+
+        $loadedAny = false;
+        for ($tx = $txMin; $tx <= $txMax; $tx++) {
+            for ($ty = $tyMin; $ty <= $tyMax; $ty++) {
+                $file = $tileFiles["{$tx}_{$ty}"] ?? null;
+                if ($file === null || ! is_file($file)) {
+                    continue;
+                }
+                $tileImg = @imagecreatefrompng($file);
+                if (! $tileImg) {
+                    continue;
+                }
+                $loadedAny = true;
+                $pasteX = ($tx * 256) - $leftPx;
+                $pasteY = ($ty * 256) - $topPx;
+                imagecopy($cropCanvas, $tileImg, $pasteX, $pasteY, 0, 0, 256, 256);
+                imagedestroy($tileImg);
+            }
+        }
+
+        if (! $loadedAny) {
+            imagedestroy($cropCanvas);
+            return null;
+        }
+
+        $out = imagecreatetruecolor($targetW, $targetH);
+        if (! $out) {
+            imagedestroy($cropCanvas);
+            return null;
+        }
+        imagecopyresampled($out, $cropCanvas, 0, 0, 0, 0, $targetW, $targetH, $cropW, $cropH);
+        imagedestroy($cropCanvas);
+
+        return $out;
+    }
+
+    /**
+     * Fallback Mini Peta Vektor bergaya kartografi apabila server sedang offline / tanpa internet.
+     */
+    private function buildFallbackVectorMapCanvas(float $lat, float $lng, int $w, int $h, float $scale)
+    {
+        $canvas = imagecreatetruecolor($w, $h);
+        if (! $canvas) {
+            return null;
+        }
+
+        $land = imagecolorallocate($canvas, 242, 239, 233);
+        $park = imagecolorallocate($canvas, 205, 235, 197);
+        $water = imagecolorallocate($canvas, 170, 211, 223);
+        $minorRoad = imagecolorallocate($canvas, 255, 255, 255);
+        $majorRoad = imagecolorallocate($canvas, 252, 214, 138);
+
+        imagefilledrectangle($canvas, 0, 0, $w, $h, $land);
+
+        // Variasi blok taman & sungai deterministik berdasarkan desimal koordinat
+        $seed = (int) round((abs($lat) * 10000) + (abs($lng) * 10000));
+        $offset = $seed % 28;
+
+        imagefilledrectangle($canvas, 0, 0, (int) ($w * 0.34), (int) ($h * 0.38), $park);
+        imagefilledrectangle($canvas, (int) ($w * 0.64), (int) ($h * 0.60), $w, $h, $park);
+
+        imagesetthickness($canvas, max(4, (int) round(6 * $scale)));
+        imageline($canvas, 0, (int) ($h * 0.78) - $offset, $w, (int) ($h * 0.22) + $offset, $water);
+
+        imagesetthickness($canvas, max(2, (int) round(2.5 * $scale)));
+        for ($i = 1; $i <= 3; $i++) {
+            $pos = (int) round(($w / 4) * $i);
+            imageline($canvas, $pos, 0, $pos, $h, $minorRoad);
+            imageline($canvas, 0, $pos, $w, $pos, $minorRoad);
+        }
+
+        imagesetthickness($canvas, max(3, (int) round(4.5 * $scale)));
+        imageline($canvas, 0, (int) ($h * 0.48), $w, (int) ($h * 0.54), $majorRoad);
+        imageline($canvas, (int) ($w * 0.46), 0, (int) ($w * 0.52), $h, $majorRoad);
+        imagesetthickness($canvas, 1);
+
+        return $canvas;
     }
 
     private function drawGradientOverlay($image, int $x1, int $y1, int $x2, int $y2, int $alphaStart, int $alphaEnd): void
