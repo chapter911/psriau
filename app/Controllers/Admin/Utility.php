@@ -281,8 +281,11 @@ class Utility extends BaseController
             ]);
         }
 
+        $pegawaiIdToSave = $mode === 'pegawai' && isset($pegawai['id']) ? (int) $pegawai['id'] : null;
+        $pegawaiFotoToSave = $mode === 'pegawai' && ! empty($pegawai['foto']) ? (string) $pegawai['foto'] : null;
+
         try {
-            $model->insert([
+            $insertData = [
                 'username' => $username,
                 'full_name' => $fullName,
                 'role' => $role,
@@ -290,7 +293,14 @@ class Utility extends BaseController
                 'akses_web' => $this->request->getPost('akses_web') !== null ? ($this->request->getPost('akses_web') ? 1 : 0) : 1,
                 'akses_mobile' => $this->request->getPost('akses_mobile') !== null ? ($this->request->getPost('akses_mobile') ? 1 : 0) : 1,
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-            ]);
+            ];
+            if (db_connect()->fieldExists('pegawai_id', 'users')) {
+                $insertData['pegawai_id'] = $pegawaiIdToSave;
+            }
+            if (db_connect()->fieldExists('foto', 'users')) {
+                $insertData['foto'] = $pegawaiFotoToSave;
+            }
+            $model->insert($insertData);
         } catch (\Throwable $e) {
             return $this->response->setStatusCode(500)->setJSON([
                 'status' => 'error',

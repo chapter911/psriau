@@ -504,6 +504,7 @@ class AuthFilter implements FilterInterface
         $mappings = [
             'admin/master/kop-surat' => ['table' => 'kop_surat', 'pk' => 'id'],
             'admin/utility/user' => ['table' => 'users', 'pk' => 'id'],
+            'admin/profil' => ['table' => 'users', 'pk' => 'id'],
             'admin/laporan/harian/sekolah' => ['table' => 'laporan_sekolah', 'pk' => 'id'],
             'admin/laporan/harian' => ['table' => 'laporan_harian_reports', 'pk' => 'id'],
             'admin/laporan/mingguan' => ['table' => 'laporan_mingguan_reports', 'pk' => 'id'],

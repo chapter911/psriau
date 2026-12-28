@@ -95,6 +95,10 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->get('password', 'Admin\\Password::index');
 	$routes->post('password/update', 'Admin\\Password::update');
 
+	// Profil saya (self-service user)
+	$routes->get('profil', 'Admin\\Profile::index');
+	$routes->post('profil/update', 'Admin\\Profile::update');
+
 	$routes->match(['get', 'post'], 'pengaturan-home', 'Admin\\HomeSetting::index');
 	$routes->match(['get', 'post'], 'pengaturan/application', 'Admin\\Setting::application');
 	$routes->post('pengaturan/application/reset-sidebar', 'Admin\\Setting::resetSidebarDefaults');

@@ -243,6 +243,14 @@ class Auth extends BaseController
             }
 
             $pegawaiModel = new MstPegawaiModel();
+            $pegawaiId = (int) ($user['pegawai_id'] ?? 0);
+            if ($pegawaiId > 0) {
+                $pegawaiById = $pegawaiModel->select('nip, nama')->find($pegawaiId);
+                if (is_array($pegawaiById)) {
+                    return trim((string) ($pegawaiById['nip'] ?? '')) ?: null;
+                }
+            }
+
             $pegawai = $pegawaiModel
                 ->select('nip, nama')
                 ->groupStart()

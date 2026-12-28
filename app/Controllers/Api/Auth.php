@@ -202,6 +202,7 @@ class Auth extends BaseController
                 return null;
             }
 
+            $pegawaiId = (int) ($user['pegawai_id'] ?? 0);
             $username = strtolower(trim((string) ($user['username'] ?? '')));
             $fullName = strtolower(trim((string) ($user['full_name'] ?? '')));
 
@@ -214,19 +215,23 @@ class Auth extends BaseController
                     ->join('mst_jabatan jp', 'jp.id = p.jabatan_perbendaharaan_id', 'left');
             }
 
-            $builder->groupStart();
-            if ($username !== '') {
-                $builder->where('LOWER(p.nip)', $username);
-            }
-            if ($fullName !== '') {
-                $username !== ''
-                    ? $builder->orWhere('LOWER(p.nama)', $fullName)
-                    : $builder->where('LOWER(p.nama)', $fullName);
-            }
-            $builder->groupEnd();
+            if ($pegawaiId > 0) {
+                $builder->where('p.id', $pegawaiId);
+            } else {
+                if ($username === '' && $fullName === '') {
+                    return null;
+                }
 
-            if ($username === '' && $fullName === '') {
-                return null;
+                $builder->groupStart();
+                if ($username !== '') {
+                    $builder->where('LOWER(p.nip)', $username);
+                }
+                if ($fullName !== '') {
+                    $username !== ''
+                        ? $builder->orWhere('LOWER(p.nama)', $fullName)
+                        : $builder->where('LOWER(p.nama)', $fullName);
+                }
+                $builder->groupEnd();
             }
 
             $pegawai = $builder->orderBy('p.id', 'ASC')->get()->getRowArray();

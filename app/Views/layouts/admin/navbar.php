@@ -93,8 +93,13 @@
                 <i class="fas fa-user-circle mr-1 flex-shrink-0"></i>
                 <span class="navbar-user-name"><?= esc((string) session()->get('fullName')); ?></span>
                 <span class="text-muted d-none d-sm-inline ml-1" style="font-size:0.9em;">(<?= esc((string) session()->get('role')); ?>)</span>
+                <span class="badge badge-info ml-1 js-profil-new-badge" style="font-size: 0.65rem;">Baru</span>
             </a>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
+                <a class="dropdown-item" href="<?= site_url('/admin/profil'); ?>">
+                    <i class="fas fa-id-card mr-1 text-primary"></i> Profil Saya
+                    <span class="badge badge-info ml-1 js-profil-new-badge" style="font-size: 0.68rem;">Baru</span>
+                </a>
                 <a class="dropdown-item" href="#" data-toggle="modal" data-target="#modalUpdatePassword" role="button">
                     <i class="fas fa-key mr-1"></i> Update Password
                 </a>
