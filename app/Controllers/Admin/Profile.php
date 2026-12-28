@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Models\MstJabatanModel;
 use App\Models\MstPegawaiModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\Files\UploadedFile;
@@ -25,12 +26,17 @@ class Profile extends BaseController
 
         $pegawai = $this->resolveLinkedPegawai($user);
         $currentFoto = $this->resolveCurrentFoto($user, $pegawai);
+        $jabatanOptions = $this->resolveJabatanOptions();
 
         return view('admin/profile/index', [
-            'title'       => 'Profil Saya',
-            'user'        => $user,
-            'pegawai'     => $pegawai,
-            'currentFoto' => $currentFoto,
+            'title'                       => 'Profil Saya',
+            'user'                        => $user,
+            'pegawai'                     => $pegawai,
+            'currentFoto'                 => $currentFoto,
+            'jabatanUtamaOptions'         => $jabatanOptions['utama'],
+            'jabatanPerbendaharaanOptions'=> $jabatanOptions['perbendaharaan'],
+            'eselonOptions'               => ['Eselon I', 'Eselon II', 'Eselon III', 'Eselon IV', 'Non Eselon'],
+            'golonganOptions'             => ['I/a', 'I/b', 'I/c', 'I/d', 'II/a', 'II/b', 'II/c', 'II/d', 'III/a', 'III/b', 'III/c', 'III/d', 'IV/a', 'IV/b', 'IV/c', 'IV/d', 'IV/e'],
         ]);
     }
 
@@ -47,8 +53,12 @@ class Profile extends BaseController
         $pegawai = $this->resolveLinkedPegawai($user);
 
         $rules = [
-            'full_name' => 'required|min_length[2]|max_length[120]',
-            'email'     => 'permit_empty|valid_email|max_length[150]',
+            'full_name'                    => 'required|min_length[2]|max_length[120]',
+            'email'                        => 'permit_empty|valid_email|max_length[150]',
+            'jabatan_utama_input'          => 'permit_empty|max_length[150]',
+            'jabatan_perbendaharaan_input' => 'permit_empty|max_length[150]',
+            'eselon'                       => 'permit_empty|max_length[50]',
+            'golongan'                     => 'permit_empty|max_length[50]',
         ];
 
         $messages = [
@@ -60,6 +70,12 @@ class Profile extends BaseController
             'email' => [
                 'valid_email' => 'Format email tidak valid.',
                 'max_length'  => 'Email maksimal 150 karakter.',
+            ],
+            'eselon' => [
+                'max_length' => 'Eselon maksimal 50 karakter.',
+            ],
+            'golongan' => [
+                'max_length' => 'Golongan maksimal 50 karakter.',
             ],
         ];
 
@@ -87,6 +103,12 @@ class Profile extends BaseController
         $fullName = trim((string) $this->request->getPost('full_name'));
         $email = trim((string) $this->request->getPost('email'));
         $email = $email === '' ? null : $email;
+        $eselon = trim((string) $this->request->getPost('eselon'));
+        $eselon = $eselon === '' ? null : $eselon;
+        $golongan = trim((string) $this->request->getPost('golongan'));
+        $golongan = $golongan === '' ? null : $golongan;
+        $jabatanUtamaInput = trim((string) $this->request->getPost('jabatan_utama_input'));
+        $jabatanPerbendaharaanInput = trim((string) $this->request->getPost('jabatan_perbendaharaan_input'));
         $removeFoto = (int) $this->request->getPost('remove_foto') === 1;
 
         $oldFoto = $this->resolveCurrentFoto($user, $pegawai);
@@ -121,13 +143,21 @@ class Profile extends BaseController
         $userModel->update($userId, $userUpdate);
 
         if (is_array($pegawai) && ! empty($pegawai['id']) && $db->tableExists('mst_pegawai')) {
+            $actorName = $fullName !== '' ? $fullName : (string) ($user['username'] ?? 'user');
+            $jabatanUtamaId = $this->resolveOrCreateJabatanId($jabatanUtamaInput, 'fungsional', $actorName);
+            $jabatanPerbendaharaanId = $this->resolveOrCreateJabatanId($jabatanPerbendaharaanInput, 'perbendaharaan', $actorName);
+
             $pegawaiModel = new MstPegawaiModel();
             $pegawaiUpdate = [
-                'nama'         => $fullName,
-                'email'        => $email,
-                'foto'         => $newFoto,
-                'updated_by'   => $fullName !== '' ? $fullName : (string) ($user['username'] ?? 'user'),
-                'updated_date' => date('Y-m-d H:i:s'),
+                'nama'                      => $fullName,
+                'email'                     => $email,
+                'jabatan_utama_id'          => $jabatanUtamaId,
+                'jabatan_perbendaharaan_id' => $jabatanPerbendaharaanId,
+                'eselon'                    => $eselon,
+                'golongan'                  => $golongan,
+                'foto'                      => $newFoto,
+                'updated_by'                => $actorName,
+                'updated_date'              => date('Y-m-d H:i:s'),
             ];
             $pegawaiModel->update((int) $pegawai['id'], $pegawaiUpdate);
         }
@@ -341,5 +371,95 @@ class Profile extends BaseController
         if (is_file($absolutePath)) {
             @unlink($absolutePath);
         }
+    }
+
+    /**
+     * @return array{utama: array<int, array{id:int, label:string}>, perbendaharaan: array<int, array{id:int, label:string}>}
+     */
+    private function resolveJabatanOptions(): array
+    {
+        $db = db_connect();
+        if (! $db->tableExists('mst_jabatan')) {
+            return ['utama' => [], 'perbendaharaan' => []];
+        }
+
+        $rows = (new MstJabatanModel())
+            ->orderBy('jabatan', 'ASC')
+            ->findAll();
+
+        $utama = [];
+        $perbendaharaan = [];
+
+        foreach ($rows as $row) {
+            $id = (int) ($row['id'] ?? 0);
+            $label = trim((string) ($row['jabatan'] ?? ''));
+            $jenis = strtolower(trim((string) ($row['jenis_jabatan'] ?? '')));
+            $isActive = (int) ($row['is_active'] ?? 1) === 1;
+
+            if ($id <= 0 || $label === '' || ! $isActive) {
+                continue;
+            }
+
+            if (in_array($jenis, ['fungsional', 'pelaksana'], true)) {
+                $utama[] = ['id' => $id, 'label' => $label];
+            }
+
+            if ($jenis === 'perbendaharaan') {
+                $perbendaharaan[] = ['id' => $id, 'label' => $label];
+            }
+        }
+
+        return [
+            'utama'          => $utama,
+            'perbendaharaan' => $perbendaharaan,
+        ];
+    }
+
+    private function resolveOrCreateJabatanId(string $input, string $defaultJenis, string $actorName): ?int
+    {
+        $value = trim($input);
+        if ($value === '') {
+            return null;
+        }
+
+        $db = db_connect();
+        if (! $db->tableExists('mst_jabatan')) {
+            return null;
+        }
+
+        $jabatanModel = new MstJabatanModel();
+
+        if (ctype_digit($value)) {
+            $existingById = $jabatanModel->find((int) $value);
+            if (is_array($existingById) && ! empty($existingById['id'])) {
+                return (int) $existingById['id'];
+            }
+        }
+
+        $builder = $db->table('mst_jabatan')
+            ->select('id')
+            ->where('LOWER(TRIM(jabatan))', strtolower($value));
+
+        if ($defaultJenis === 'perbendaharaan') {
+            $builder->where('LOWER(TRIM(jenis_jabatan))', 'perbendaharaan');
+        } else {
+            $builder->whereIn('LOWER(TRIM(jenis_jabatan))', ['fungsional', 'pelaksana']);
+        }
+
+        $existingByName = $builder->orderBy('id', 'ASC')->get()->getRowArray();
+        if (is_array($existingByName) && ! empty($existingByName['id'])) {
+            return (int) $existingByName['id'];
+        }
+
+        $jabatanModel->insert([
+            'jabatan'       => $value,
+            'jenis_jabatan' => $defaultJenis,
+            'is_active'     => 1,
+            'created_by'    => $actorName,
+            'created_date'  => date('Y-m-d H:i:s'),
+        ]);
+
+        $newId = (int) $jabatanModel->getInsertID();
+        return $newId > 0 ? $newId : null;
     }
 }

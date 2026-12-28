@@ -8,6 +8,14 @@
     $fotoUrl = $currentFoto !== '' ? media_url($currentFoto) : '';
     $fullNameValue = old('full_name', (string) ($user['full_name'] ?? ''));
     $emailValue = old('email', (string) ($pegawai['email'] ?? ''));
+    $jabatanUtamaValue = (string) old('jabatan_utama_input', (string) ($pegawai['jabatan_utama_id'] ?? ''));
+    $jabatanPerbendaharaanValue = (string) old('jabatan_perbendaharaan_input', (string) ($pegawai['jabatan_perbendaharaan_id'] ?? ''));
+    $eselonValue = trim((string) old('eselon', (string) ($pegawai['eselon'] ?? '')));
+    $golonganValue = trim((string) old('golongan', (string) ($pegawai['golongan'] ?? '')));
+    $jabatanUtamaOptions = is_array($jabatanUtamaOptions ?? null) ? $jabatanUtamaOptions : [];
+    $jabatanPerbendaharaanOptions = is_array($jabatanPerbendaharaanOptions ?? null) ? $jabatanPerbendaharaanOptions : [];
+    $eselonOptions = is_array($eselonOptions ?? null) ? $eselonOptions : ['Eselon I', 'Eselon II', 'Eselon III', 'Eselon IV', 'Non Eselon'];
+    $golonganOptions = is_array($golonganOptions ?? null) ? $golonganOptions : [];
 ?>
 
 <div class="row">
@@ -68,7 +76,7 @@
                 <div class="card-body">
                     <div class="alert alert-info py-2 px-3 small">
                         <i class="fas fa-info-circle mr-1"></i>
-                        Anda dapat memperbarui <strong>Nama Lengkap</strong>, <strong>Email</strong>, dan <strong>Foto Formal</strong> secara mandiri.
+                        Anda dapat memperbarui <strong>Nama Lengkap</strong>, <strong>Email</strong>, <strong>Jabatan</strong>, <strong>Eselon</strong>, <strong>Golongan</strong>, dan <strong>Foto Formal</strong> secara mandiri.
                         Foto yang diunggah akan otomatis diperkecil dan dikompresi agar ringan.
                     </div>
 
@@ -98,23 +106,77 @@
 
                         <div class="form-row">
                             <div class="form-group col-md-6">
-                                <label>Jabatan Utama</label>
-                                <input type="text" class="form-control" value="<?= esc((string) ($pegawai['jabatan_utama'] ?? '-')); ?>" readonly>
+                                <label for="profile_jabatan_utama">Jabatan Utama</label>
+                                <select name="jabatan_utama_input" id="profile_jabatan_utama" class="form-control js-select2-manual" data-placeholder="Pilih atau ketik jabatan utama...">
+                                    <option value=""></option>
+                                    <?php
+                                        $utamaIds = [];
+                                        foreach ($jabatanUtamaOptions as $opt):
+                                            $optId = (string) ($opt['id'] ?? '');
+                                            $optLabel = (string) ($opt['label'] ?? '');
+                                            $utamaIds[] = $optId;
+                                    ?>
+                                        <option value="<?= esc($optId); ?>" <?= $jabatanUtamaValue === $optId ? 'selected' : ''; ?>>
+                                            <?= esc($optLabel); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <?php if ($jabatanUtamaValue !== '' && ! in_array($jabatanUtamaValue, $utamaIds, true)): ?>
+                                        <option value="<?= esc($jabatanUtamaValue); ?>" selected><?= esc($jabatanUtamaValue); ?></option>
+                                    <?php endif; ?>
+                                </select>
+                                <small class="form-text text-muted">Pilih dari daftar atau ketik manual lalu tekan Enter.</small>
                             </div>
                             <div class="form-group col-md-6">
-                                <label>Jabatan Perbendaharaan</label>
-                                <input type="text" class="form-control" value="<?= esc((string) ($pegawai['jabatan_perbendaharaan'] ?? '-')); ?>" readonly>
+                                <label for="profile_jabatan_perbendaharaan">Jabatan Perbendaharaan</label>
+                                <select name="jabatan_perbendaharaan_input" id="profile_jabatan_perbendaharaan" class="form-control js-select2-manual" data-placeholder="Pilih atau ketik jabatan perbendaharaan...">
+                                    <option value=""></option>
+                                    <?php
+                                        $perbIds = [];
+                                        foreach ($jabatanPerbendaharaanOptions as $opt):
+                                            $optId = (string) ($opt['id'] ?? '');
+                                            $optLabel = (string) ($opt['label'] ?? '');
+                                            $perbIds[] = $optId;
+                                    ?>
+                                        <option value="<?= esc($optId); ?>" <?= $jabatanPerbendaharaanValue === $optId ? 'selected' : ''; ?>>
+                                            <?= esc($optLabel); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <?php if ($jabatanPerbendaharaanValue !== '' && ! in_array($jabatanPerbendaharaanValue, $perbIds, true)): ?>
+                                        <option value="<?= esc($jabatanPerbendaharaanValue); ?>" selected><?= esc($jabatanPerbendaharaanValue); ?></option>
+                                    <?php endif; ?>
+                                </select>
+                                <small class="form-text text-muted">Pilih dari daftar atau ketik manual lalu tekan Enter.</small>
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group col-md-4">
-                                <label>Eselon</label>
-                                <input type="text" class="form-control" value="<?= esc((string) ($pegawai['eselon'] ?? '-')); ?>" readonly>
+                                <label for="profile_eselon">Eselon</label>
+                                <select name="eselon" id="profile_eselon" class="form-control js-select2-manual" data-placeholder="Pilih atau ketik eselon...">
+                                    <option value=""></option>
+                                    <?php foreach ($eselonOptions as $esOpt): ?>
+                                        <option value="<?= esc($esOpt); ?>" <?= $eselonValue === $esOpt ? 'selected' : ''; ?>>
+                                            <?= esc($esOpt); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <?php if ($eselonValue !== '' && ! in_array($eselonValue, $eselonOptions, true)): ?>
+                                        <option value="<?= esc($eselonValue); ?>" selected><?= esc($eselonValue); ?></option>
+                                    <?php endif; ?>
+                                </select>
                             </div>
                             <div class="form-group col-md-4">
-                                <label>Golongan</label>
-                                <input type="text" class="form-control" value="<?= esc((string) ($pegawai['golongan'] ?? '-')); ?>" readonly>
+                                <label for="profile_golongan">Golongan</label>
+                                <select name="golongan" id="profile_golongan" class="form-control js-select2-manual" data-placeholder="Pilih atau ketik golongan...">
+                                    <option value=""></option>
+                                    <?php foreach ($golonganOptions as $golOpt): ?>
+                                        <option value="<?= esc($golOpt); ?>" <?= $golonganValue === $golOpt ? 'selected' : ''; ?>>
+                                            <?= esc($golOpt); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <?php if ($golonganValue !== '' && ! in_array($golonganValue, $golonganOptions, true)): ?>
+                                        <option value="<?= esc($golonganValue); ?>" selected><?= esc($golonganValue); ?></option>
+                                    <?php endif; ?>
+                                </select>
                             </div>
                             <div class="form-group col-md-4">
                                 <label>Masa Kerja</label>
@@ -187,6 +249,32 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             };
             reader.readAsDataURL(file);
+        });
+    }
+});
+
+window.addEventListener('load', function () {
+    if (typeof jQuery !== 'undefined' && typeof jQuery.fn.select2 === 'function') {
+        jQuery('.js-select2-manual').each(function () {
+            const $el = jQuery(this);
+            $el.select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                tags: true,
+                allowClear: true,
+                placeholder: $el.data('placeholder') || 'Pilih atau ketik manual...',
+                createTag: function (params) {
+                    const term = jQuery.trim(params.term || '');
+                    if (term === '') {
+                        return null;
+                    }
+                    return {
+                        id: term,
+                        text: term,
+                        newTag: true
+                    };
+                }
+            });
         });
     }
 });
