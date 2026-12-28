@@ -6,7 +6,15 @@
 <style>
 .admin-dashboard {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+    width: 100%;
+    max-width: 100%;
+}
+
+.admin-dashboard > * {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .dashboard-hero {
@@ -230,6 +238,7 @@
 
 .metric-split {
     display: flex;
+    flex-wrap: wrap;
     gap: .5rem;
     font-size: .85rem;
 }

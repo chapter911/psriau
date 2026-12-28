@@ -97,6 +97,48 @@
             --sidebar-active-text: <?= esc($appSetting['sidebar_active_text_color'] ?? '#FFFFFF'); ?>;
         }
 
+        html,
+        body,
+        .wrapper,
+        .content-wrapper {
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
+        .main-header.navbar {
+            max-width: 100vw;
+        }
+
+        .main-header .navbar-nav.ml-auto {
+            min-width: 0;
+            max-width: calc(100% - 92px);
+        }
+
+        .main-header #userDropdown {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        .main-header .navbar-user-name {
+            display: inline-block;
+            max-width: 175px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        @media (min-width: 768px) {
+            .main-header .navbar-nav.ml-auto {
+                max-width: none;
+            }
+
+            .main-header .navbar-user-name {
+                max-width: none;
+            }
+        }
+
         .brand-image-custom {
             width: 33px;
             height: 33px;
