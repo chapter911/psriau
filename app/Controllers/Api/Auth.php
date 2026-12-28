@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
+use App\Libraries\LoginSecurityService;
 use App\Models\LoginHistoryModel;
 use App\Models\UserModel;
 use App\Models\UserTokenModel;
@@ -32,32 +33,32 @@ class Auth extends BaseController
 
         $deviceName = $deviceName ?: 'API Token';
 
-        // Rate Limiting / Brute-force Protection via Throttler (Maks 5 percobaan gagal per 15 menit per IP)
+        $security = new LoginSecurityService();
         $ip = (string) ($this->request->getIPAddress() ?? '');
-        $throttleKey = md5('login_api_' . $ip);
-        try {
-            $throttler = service('throttler');
-            if ($throttler->check($throttleKey, 5, 900) === false) {
-                $seconds = $throttler->getTokenTime();
-                $minutes = (int) ceil($seconds / 60);
-                $context = $this->buildLoginContext($usernameInput, $passwordInput);
-                $this->logLoginAttempt(false, 'rate_limited', $context, null);
+        $access = $security->checkAccess($ip);
 
-                return $this->response
-                    ->setStatusCode(ResponseInterface::HTTP_TOO_MANY_REQUESTS)
-                    ->setHeader('Retry-After', (string) $seconds)
-                    ->setJSON([
-                        'status' => 'error',
-                        'message' => "Terlalu banyak percobaan login gagal dari IP Anda ({$ip}). Silakan coba lagi dalam {$minutes} menit ({$seconds} detik).",
-                        'retry_after' => $seconds,
-                    ]);
+        if (! $access['allowed']) {
+            if (($access['reason'] ?? '') === 'blocked_ip' && ! empty($access['block_rule']['id'])) {
+                $security->incrementBlockedHits((int) $access['block_rule']['id']);
             }
-        } catch (\Throwable $e) {
-            log_message('error', 'API Login Throttler error: ' . $e->getMessage());
+
+            $statusCode = ($access['reason'] ?? '') === 'blocked_ip'
+                ? ResponseInterface::HTTP_FORBIDDEN
+                : ResponseInterface::HTTP_TOO_MANY_REQUESTS;
+
+            return $this->response
+                ->setStatusCode($statusCode)
+                ->setHeader('Retry-After', (string) ($access['retry_after'] ?? 900))
+                ->setJSON([
+                    'status'      => 'error',
+                    'message'     => (string) ($access['message'] ?? 'Terlalu banyak percobaan login gagal.'),
+                    'retry_after' => (int) ($access['retry_after'] ?? 900),
+                ]);
         }
 
         // 1. Validation
         if ($usernameInput === '' || $passwordInput === '') {
+            $security->recordFailure($ip, 'validation_failed', $usernameInput);
             $context = $this->buildLoginContext($usernameInput, $passwordInput);
             $this->logLoginAttempt(false, 'validation_failed', $context, null);
 
@@ -67,12 +68,25 @@ class Auth extends BaseController
             ]);
         }
 
+        // 1b. Alphanumeric username validation
+        if (! $security->isValidAlphanumericUsername($usernameInput)) {
+            $security->recordFailure($ip, 'invalid_characters', $usernameInput);
+            $context = $this->buildLoginContext($usernameInput, $passwordInput);
+            $this->logLoginAttempt(false, 'invalid_characters', $context, null);
+
+            return $this->response->setStatusCode(ResponseInterface::HTTP_BAD_REQUEST)->setJSON([
+                'status' => 'error',
+                'message' => 'Username / NIP hanya boleh berisi huruf dan angka (tanpa spasi atau karakter spesial).'
+            ]);
+        }
+
         // 2. Fetch User
         $userModel = new UserModel();
         $user = $userModel->where('username', $usernameInput)->first();
 
         // 3. Verify Password
         if (! $user || ! password_verify($passwordInput, $user['password_hash'])) {
+            $security->recordFailure($ip, 'invalid_credentials', $usernameInput);
             $context = $this->buildLoginContext($usernameInput, $passwordInput);
             $this->logLoginAttempt(false, 'invalid_credentials', $context, is_array($user) ? $user : null);
 
@@ -84,6 +98,7 @@ class Auth extends BaseController
 
         // 4. Verify Active Status
         if ((int) ($user['is_active'] ?? 1) !== 1) {
+            $security->recordFailure($ip, 'inactive_account', $usernameInput);
             $context = $this->buildLoginContext($usernameInput, $passwordInput);
             $this->logLoginAttempt(false, 'inactive_account', $context, $user);
 
@@ -95,6 +110,7 @@ class Auth extends BaseController
 
         // 4b. Verify Mobile Access
         if ((int) ($user['akses_mobile'] ?? 1) !== 1) {
+            $security->recordFailure($ip, 'no_mobile_access', $usernameInput);
             $context = $this->buildLoginContext($usernameInput, $passwordInput);
             $this->logLoginAttempt(false, 'no_mobile_access', $context, $user);
 
@@ -120,12 +136,8 @@ class Auth extends BaseController
         $context = $this->buildLoginContext($usernameInput, $passwordInput);
         $this->logLoginAttempt(true, null, $context, $user);
 
-        // Reset throttle counter on success
-        try {
-            service('throttler')->remove($throttleKey);
-        } catch (\Throwable $e) {
-            // Ignore throttler cache reset error
-        }
+        // Reset security failure counter on success
+        $security->recordSuccess($ip);
 
         $pegawai = $this->resolvePegawaiData($user);
 

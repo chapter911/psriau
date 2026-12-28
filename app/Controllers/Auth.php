@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginSecurityService;
 use App\Models\LoginHistoryModel;
 use App\Models\MstPegawaiModel;
 use App\Models\UserModel;
@@ -14,66 +15,121 @@ class Auth extends BaseController
             return redirect()->to('/admin');
         }
 
-        return view('public/login');
+        $security = new LoginSecurityService();
+        $ip = (string) ($this->request->getIPAddress() ?? '');
+        $access = $security->checkAccess($ip);
+        $requireCaptcha = (bool) ($access['require_captcha'] ?? false);
+        $turnstileSiteKey = $security->isTurnstileConfigured() ? $security->getTurnstileSiteKey() : '';
+        $captchaQuestion = '';
+        if ($requireCaptcha && $turnstileSiteKey === '') {
+            $captchaQuestion = $security->generateMathCaptcha()['question'];
+        }
+
+        return view('public/login', [
+            'ip_blocked'         => (! $access['allowed'] && ($access['reason'] ?? '') === 'blocked_ip'),
+            'ip_block_message'   => (string) ($access['message'] ?? ''),
+            'require_captcha'    => $requireCaptcha,
+            'turnstile_site_key' => $turnstileSiteKey,
+            'captcha_question'   => $captchaQuestion,
+        ]);
     }
 
     public function login()
     {
-        $usernameInput = trim((string) $this->request->getPost('username'));
+        $usernameRaw = (string) $this->request->getPost('username');
+        $usernameInput = trim($usernameRaw);
         $context = $this->buildLoginContext($usernameInput);
 
-        // Rate Limiting / Brute-force Protection via Throttler (Maks 5 percobaan gagal per 15 menit per IP)
+        $security = new LoginSecurityService();
         $ip = (string) ($this->request->getIPAddress() ?? '');
-        $throttleKey = md5('login_web_' . $ip);
-        try {
-            $throttler = service('throttler');
-            if ($throttler->check($throttleKey, 5, 900) === false) {
-                $seconds = $throttler->getTokenTime();
-                $minutes = (int) ceil($seconds / 60);
-                $this->logLoginAttempt(false, 'rate_limited', $context, null);
+        $access = $security->checkAccess($ip);
 
-                return redirect()->back()->withInput()->with(
-                    'error',
-                    "Terlalu banyak percobaan login gagal dari IP Anda ({$ip}). Demi keamanan sistem, silakan tunggu {$minutes} menit ({$seconds} detik) sebelum mencoba kembali."
-                );
+        // 1. Cek apakah IP diblokir permanen/sementara atau sedang dalam masa Hard Lockout
+        if (! $access['allowed']) {
+            if (($access['reason'] ?? '') === 'blocked_ip' && ! empty($access['block_rule']['id'])) {
+                $security->incrementBlockedHits((int) $access['block_rule']['id']);
             }
-        } catch (\Throwable $e) {
-            log_message('error', 'Login Throttler error: ' . $e->getMessage());
+
+            return redirect()->to('/masuk')->with('error', (string) ($access['message'] ?? 'Akses login ditolak sementara.'));
         }
 
+        // 2. Verifikasi CAPTCHA / Turnstile jika sudah >= 2x gagal
+        if (! empty($access['require_captcha'])) {
+            $captchaValid = false;
+            if ($security->isTurnstileConfigured()) {
+                $turnstileToken = (string) $this->request->getPost('cf-turnstile-response');
+                $captchaValid = $security->verifyTurnstile($turnstileToken, $ip);
+            } else {
+                $captchaAnswer = (string) $this->request->getPost('captcha_answer');
+                $captchaValid = $security->verifyMathCaptcha($captchaAnswer);
+            }
+
+            if (! $captchaValid) {
+                $secResult = $security->recordFailure($ip, 'captcha_failed', $usernameRaw);
+                $this->logLoginAttempt(false, 'captcha_failed', $context, null);
+
+                $msg = ! empty($secResult['auto_banned'])
+                    ? 'IP Anda diblokir karena terlalu banyak percobaan gagal.'
+                    : 'Verifikasi keamanan (CAPTCHA) gagal atau belum diselesaikan. Silakan coba lagi.';
+
+                return redirect()->to('/masuk')->with('error', $msg);
+            }
+        }
+
+        // 3. Validasi input wajib diisi
         $rules = [
             'username' => 'required',
             'password' => 'required',
         ];
 
         if (! $this->validate($rules)) {
+            $security->recordFailure($ip, 'validation_failed', $usernameRaw);
             $this->logLoginAttempt(false, 'validation_failed', $context, null);
             return redirect()->back()->withInput()->with('error', 'Username dan password wajib diisi.');
+        }
+
+        // 4. Validasi ketat: Username / NIP hanya boleh huruf dan angka (tanpa spasi / karakter spesial)
+        if (! $security->isValidAlphanumericUsername($usernameInput)) {
+            $secResult = $security->recordFailure($ip, 'invalid_characters', $usernameRaw);
+            $this->logLoginAttempt(false, 'invalid_characters', $context, null);
+
+            $msg = ! empty($secResult['auto_banned'])
+                ? 'IP Anda diblokir karena terdeteksi input karakter tidak valid berulang.'
+                : 'Username / NIP hanya boleh berisi huruf dan angka (tanpa spasi atau karakter spesial).';
+
+            return redirect()->to('/masuk')->with('error', $msg);
         }
 
         $user = (new UserModel())->where('username', $usernameInput)->first();
 
         if (! $user || ! password_verify((string) $this->request->getPost('password'), $user['password_hash'])) {
+            $secResult = $security->recordFailure($ip, 'invalid_credentials', $usernameRaw);
             $this->logLoginAttempt(false, 'invalid_credentials', $context, is_array($user) ? $user : null);
-            return redirect()->back()->withInput()->with('error', 'Kredensial tidak valid.');
+
+            $msg = 'Kredensial tidak valid.';
+            if (! empty($secResult['auto_banned'])) {
+                $msg = 'Kredensial tidak valid. IP Anda diblokir sementara karena terlalu banyak percobaan gagal.';
+            } elseif (! empty($secResult['locked'])) {
+                $msg = 'Kredensial tidak valid. IP Anda dikunci selama 15 menit karena mencapai batas 5x percobaan gagal.';
+            }
+
+            return redirect()->back()->withInput()->with('error', $msg);
         }
 
         if ((int) ($user['is_active'] ?? 1) !== 1) {
+            $security->recordFailure($ip, 'inactive_account', $usernameRaw);
             $this->logLoginAttempt(false, 'inactive_account', $context, $user);
             return redirect()->back()->withInput()->with('error', 'Akun Anda nonaktif. Hubungi administrator untuk aktivasi.');
         }
 
         if ((int) ($user['akses_web'] ?? 1) !== 1) {
+            $security->recordFailure($ip, 'no_web_access', $usernameRaw);
             $this->logLoginAttempt(false, 'no_web_access', $context, $user);
             return redirect()->back()->withInput()->with('error', 'Akun Anda tidak memiliki akses ke platform Web.');
         }
 
-        // Reset hitungan throttle jika login berhasil
-        try {
-            service('throttler')->remove($throttleKey);
-        } catch (\Throwable $e) {
-            // Abaikan kesalahan reset cache throttler
-        }
+        // Reset hitungan gagal jika login berhasil
+        $security->recordSuccess($ip);
 
         session()->set([
             'isLoggedIn' => true,

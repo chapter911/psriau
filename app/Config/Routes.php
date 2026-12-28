@@ -137,6 +137,9 @@ $routes->group('admin', ['filter' => 'auth:admin,editor'], static function ($rou
 	$routes->get('history', 'Admin\\History::index');
 	$routes->get('history/activity', 'Admin\\History::index');
 	$routes->get('history/login', 'Admin\\History::login');
+	$routes->post('history/login/ip-block', 'Admin\\History::ipBlock');
+	$routes->post('history/login/ip-whitelist', 'Admin\\History::ipWhitelist');
+	$routes->post('history/login/ip-remove', 'Admin\\History::ipRuleRemove');
 	$routes->get('history/edit', 'Admin\\History::edit');
 	$routes->get('history/delete', 'Admin\\History::delete');
 	$routes->get('kontrak/paket', 'Admin\\Kontrak::paket');

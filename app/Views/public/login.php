@@ -327,26 +327,85 @@
             <p>Gunakan akun yang telah terdaftar (username / nip)</p>
         </div>
 
+        <?php
+        $ipBlocked = (bool) ($ip_blocked ?? false);
+        $ipBlockMessage = (string) ($ip_block_message ?? '');
+        $requireCaptcha = (bool) ($require_captcha ?? false);
+        $turnstileSiteKey = (string) ($turnstile_site_key ?? '');
+        $captchaQuestion = (string) ($captcha_question ?? '');
+        $sanitizedOldUsername = preg_replace('/[^a-zA-Z0-9]/', '', (string) old('username')) ?? '';
+        ?>
+
         <?php $loginMessage = session()->getFlashdata('message') ?: session()->getFlashdata('success'); ?>
-        <?php if ($loginMessage): ?>
+        <?php if ($ipBlocked && $ipBlockMessage !== ''): ?>
+            <div class="alert alert-danger">✕ <?= esc($ipBlockMessage); ?></div>
+        <?php elseif ($loginMessage): ?>
             <div class="alert alert-success">✓ <?= esc($loginMessage); ?></div>
         <?php elseif (session()->getFlashdata('error')): ?>
             <div class="alert alert-danger">✕ <?= esc(session()->getFlashdata('error')); ?></div>
         <?php endif; ?>
 
-        <form action="<?= site_url('/masuk'); ?>" method="post">
+        <form action="<?= site_url('/masuk'); ?>" method="post" id="loginForm">
             <?= csrf_field(); ?>
             <div class="form-group">
                 <label for="username">Username / NIP</label>
-                <input type="text" id="username" name="username" placeholder="Masukkan username / nip" value="<?= old('username'); ?>" required>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Masukkan username / nip"
+                    value="<?= esc($sanitizedOldUsername); ?>"
+                    pattern="[A-Za-z0-9]+"
+                    title="Username / NIP hanya boleh berisi huruf dan angka (tanpa spasi atau karakter spesial)"
+                    autocomplete="username"
+                    <?= $ipBlocked ? 'disabled' : 'required'; ?>
+                >
+                <small style="display: block; margin-top: 0.35rem; color: #657780; font-size: 0.75rem;">
+                    Hanya huruf dan angka (tanpa spasi atau karakter spesial).
+                </small>
             </div>
 
             <div class="form-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="Masukkan password Anda" required>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Masukkan password Anda"
+                    autocomplete="current-password"
+                    <?= $ipBlocked ? 'disabled' : 'required'; ?>
+                >
             </div>
 
-            <button type="submit" class="btn-login">Login</button>
+            <?php if ($requireCaptcha && ! $ipBlocked): ?>
+                <div class="form-group" style="background: #f8fafc; border: 1px solid #d8e2ec; border-radius: 8px; padding: 0.85rem;">
+                    <label style="margin-bottom: 0.5rem; color: #1f546f;">
+                        <i class="fas fa-shield-alt"></i> Verifikasi Keamanan
+                    </label>
+                    <?php if ($turnstileSiteKey !== ''): ?>
+                        <div class="cf-turnstile" data-sitekey="<?= esc($turnstileSiteKey); ?>"></div>
+                    <?php else: ?>
+                        <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem;">
+                            <span style="display: inline-block; background: #1f546f; color: #fff; font-weight: 700; padding: 0.45rem 0.8rem; border-radius: 6px; letter-spacing: 1px; font-size: 0.95rem;">
+                                <?= esc($captchaQuestion); ?>
+                            </span>
+                            <span style="font-size: 0.8rem; color: #657780;">Jawab hitungan di samping</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="captcha_answer"
+                            name="captcha_answer"
+                            inputmode="numeric"
+                            pattern="[0-9]+"
+                            placeholder="Masukkan hasil angka"
+                            autocomplete="off"
+                            required
+                        >
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <button type="submit" class="btn-login" <?= $ipBlocked ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ''; ?>>Login</button>
         </form>
 
         <div class="login-footer">
@@ -357,5 +416,30 @@
     </div>
 </div>
 
+<?php if ($requireCaptcha && ! $ipBlocked && $turnstileSiteKey !== ''): ?>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php endif; ?>
+<script>
+(() => {
+    const usernameEl = document.getElementById('username');
+    if (usernameEl) {
+        const sanitize = () => {
+            const cleaned = usernameEl.value.replace(/[^a-zA-Z0-9]/g, '');
+            if (usernameEl.value !== cleaned) {
+                usernameEl.value = cleaned;
+            }
+        };
+        usernameEl.addEventListener('input', sanitize);
+        usernameEl.addEventListener('paste', () => setTimeout(sanitize, 0));
+    }
+
+    const captchaEl = document.getElementById('captcha_answer');
+    if (captchaEl) {
+        captchaEl.addEventListener('input', () => {
+            captchaEl.value = captchaEl.value.replace(/[^0-9]/g, '');
+        });
+    }
+})();
+</script>
 </body>
 </html>

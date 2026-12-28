@@ -3,6 +3,8 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\LoginSecurityService;
+use App\Models\IpAccessRuleModel;
 
 class History extends BaseController
 {
@@ -256,17 +258,133 @@ class History extends BaseController
             'today'   => (int) db_connect()->table('login_histories')->where('DATE(attempted_at)', date('Y-m-d'))->countAllResults(),
         ];
 
+        $security = new LoginSecurityService();
+        $ipRulesReady = $security->tableReady();
+        $ipRules = [];
+        if ($ipRulesReady) {
+            $ipRules = (new IpAccessRuleModel())
+                ->orderBy('updated_at', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->findAll();
+        }
+        $ipStatusMap = $security->getRuleStatusMapForIps(array_column($rows, 'ip_address'));
+
         return view('admin/history/login', [
-            'title'       => 'History Login',
-            'table_ready' => true,
-            'rows'        => $rows,
-            'filters'     => [
+            'title'            => 'History Login',
+            'table_ready'      => true,
+            'rows'             => $rows,
+            'filters'          => [
                 'status'    => $status,
                 'username'  => $username,
                 'date_from' => $dateFrom,
                 'date_to'   => $dateTo,
             ],
-            'stats'       => $stats,
+            'stats'            => $stats,
+            'ip_rules_ready'   => $ipRulesReady,
+            'ip_rules'         => $ipRules,
+            'ip_status_map'    => $ipStatusMap,
+            'current_admin_ip' => (string) ($this->request->getIPAddress() ?? ''),
         ]);
+    }
+
+    public function ipBlock()
+    {
+        $ip = trim((string) $this->request->getPost('ip_address'));
+        $reason = trim((string) $this->request->getPost('reason'));
+        $duration = strtolower(trim((string) $this->request->getPost('duration')));
+        $currentIp = trim((string) ($this->request->getIPAddress() ?? ''));
+
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Format IP Address tidak valid.');
+        }
+
+        if ($ip === $currentIp) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Tidak dapat memblokir IP Anda sendiri yang sedang aktif.');
+        }
+
+        $expiresAt = match ($duration) {
+            '1h'  => date('Y-m-d H:i:s', time() + 3600),
+            '24h' => date('Y-m-d H:i:s', time() + 86400),
+            '7d'  => date('Y-m-d H:i:s', time() + 604800),
+            default => null,
+        };
+
+        $security = new LoginSecurityService();
+        if (! $security->tableReady()) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Tabel ip_access_rules belum tersedia. Jalankan migration terlebih dahulu.');
+        }
+
+        $adminId = session()->get('userId') ? (int) session()->get('userId') : null;
+        $adminName = (string) (session()->get('fullName') ?: session()->get('username') ?: 'Administrator');
+
+        $ok = $security->blockIp(
+            $ip,
+            $reason !== '' ? $reason : 'Diblokir manual oleh administrator',
+            $expiresAt,
+            $adminId,
+            $adminName,
+            'manual'
+        );
+
+        if (! $ok) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Gagal memblokir IP Address.');
+        }
+
+        return redirect()->to(site_url('admin/history/login'))->with('message', "IP {$ip} berhasil diblokir.");
+    }
+
+    public function ipWhitelist()
+    {
+        $ip = trim((string) $this->request->getPost('ip_address'));
+        $reason = trim((string) $this->request->getPost('reason'));
+
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Format IP Address tidak valid.');
+        }
+
+        $security = new LoginSecurityService();
+        if (! $security->tableReady()) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Tabel ip_access_rules belum tersedia. Jalankan migration terlebih dahulu.');
+        }
+
+        $adminId = session()->get('userId') ? (int) session()->get('userId') : null;
+        $adminName = (string) (session()->get('fullName') ?: session()->get('username') ?: 'Administrator');
+
+        $ok = $security->whitelistIp(
+            $ip,
+            $reason !== '' ? $reason : 'IP terpercaya (Whitelist manual)',
+            $adminId,
+            $adminName
+        );
+
+        if (! $ok) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Gagal menambahkan IP ke Whitelist.');
+        }
+
+        return redirect()->to(site_url('admin/history/login'))->with('message', "IP {$ip} berhasil ditambahkan ke Whitelist.");
+    }
+
+    public function ipRuleRemove()
+    {
+        $ruleId = (int) $this->request->getPost('rule_id');
+        $ip = trim((string) $this->request->getPost('ip_address'));
+
+        $security = new LoginSecurityService();
+        if (! $security->tableReady()) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Tabel ip_access_rules belum tersedia.');
+        }
+
+        $ok = false;
+        if ($ruleId > 0) {
+            $ok = $security->removeRuleById($ruleId);
+        } elseif ($ip !== '') {
+            $ok = $security->removeRuleByIp($ip);
+        }
+
+        if (! $ok) {
+            return redirect()->to(site_url('admin/history/login'))->with('error', 'Aturan IP tidak ditemukan atau gagal dihapus.');
+        }
+
+        return redirect()->to(site_url('admin/history/login'))->with('message', 'Aturan IP berhasil dihapus / di-unblock.');
     }
 }
